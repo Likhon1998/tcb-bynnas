@@ -1,0 +1,1161 @@
+import './bootstrap';
+import {
+    Chart,
+    ArcElement,
+    BarController,
+    BarElement,
+    CategoryScale,
+    DoughnutController,
+    Filler,
+    Legend,
+    LineController,
+    LineElement,
+    LinearScale,
+    PointElement,
+    Tooltip,
+} from 'chart.js';
+import {
+    createIcons,
+    LayoutDashboard,
+    MapPin,
+    Package,
+    Warehouse,
+    Truck,
+    ShoppingCart,
+    HardHat,
+    Car,
+    SlidersHorizontal,
+    ArrowLeftRight,
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    Layers,
+    Image,
+    Upload,
+    AlignLeft,
+    CircleDollarSign,
+    FileBarChart,
+    CalendarCheck,
+    TrendingUp,
+    ScrollText,
+    Users,
+    Settings,
+    Bell,
+    Menu,
+    X,
+    ChevronDown,
+    Inbox,
+    LogIn,
+    LogOut,
+    Info,
+    CircleCheck,
+    TriangleAlert,
+    CircleAlert,
+    Construction,
+    Search,
+    Plus,
+    Pencil,
+    Eye,
+    EyeOff,
+    Filter,
+    Power,
+    Trash2,
+    Printer,
+    BadgeDollarSign,
+    ClipboardList,
+    ClipboardCheck,
+    Boxes,
+    ChartColumn,
+    History,
+    UserCog,
+    Mail,
+    Lock,
+    Ruler,
+    Tag,
+} from 'lucide';
+
+Chart.register(
+    ArcElement,
+    BarController,
+    BarElement,
+    CategoryScale,
+    DoughnutController,
+    Filler,
+    Legend,
+    LineController,
+    LineElement,
+    LinearScale,
+    PointElement,
+    Tooltip,
+);
+
+const chartPalette = ['#00471B', '#148A45', '#C40000', '#E11D2E', '#36A05F', '#9B0000', '#0D6B32', '#F04444', '#30415D', '#053816'];
+const chartFills = [
+    'rgba(0, 71, 27, 0.16)',
+    'rgba(20, 138, 69, 0.14)',
+    'rgba(196, 0, 0, 0.12)',
+    'rgba(225, 29, 46, 0.12)',
+];
+
+const makeChart = (canvas, type, payload, stacked = false) => {
+    if (!canvas || !payload?.labels) {
+        return;
+    }
+
+    const labels = payload.labels;
+    const rawDatasets = payload.datasets || [];
+    const datasets = rawDatasets.map((dataset, index) => {
+        const color = chartPalette[index % chartPalette.length];
+        const perBarColors = labels.map((_, i) => chartPalette[i % chartPalette.length]);
+        const isSingleBarSeries = type === 'bar' && rawDatasets.length === 1;
+
+        return {
+            ...dataset,
+            backgroundColor: type === 'line'
+                ? chartFills[index % chartFills.length]
+                : (type === 'doughnut' || isSingleBarSeries ? perBarColors : color),
+            borderColor: type === 'line' ? color : (type === 'doughnut' ? '#ffffff' : color),
+            borderWidth: type === 'line' ? 3 : (type === 'doughnut' ? 3 : 0),
+            borderRadius: type === 'bar' ? 10 : 0,
+            pointBackgroundColor: type === 'line' ? color : undefined,
+            pointBorderColor: type === 'line' ? '#ffffff' : undefined,
+            pointBorderWidth: type === 'line' ? 2 : undefined,
+            pointRadius: type === 'line' ? 4 : undefined,
+            pointHoverRadius: type === 'line' ? 6 : undefined,
+            tension: 0.4,
+            fill: type === 'line',
+            maxBarThickness: 44,
+            cutout: type === 'doughnut' ? '68%' : undefined,
+        };
+    });
+
+    return new Chart(canvas, {
+        type,
+        data: {
+            labels,
+            datasets,
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: type === 'doughnut' || datasets.length > 1,
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 10,
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        font: { family: "'Noto Sans Bengali', 'Plus Jakarta Sans'", size: 11 },
+                        color: '#475569',
+                    },
+                },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    titleFont: { family: "'Noto Sans Bengali', 'Plus Jakarta Sans'", weight: '700', size: 12 },
+                    bodyFont: { family: "'Noto Sans Bengali', 'Plus Jakarta Sans'", size: 12 },
+                    padding: 10,
+                    cornerRadius: 10,
+                },
+            },
+            scales: type === 'doughnut' ? {} : {
+                x: {
+                    stacked,
+                    grid: { display: false },
+                    ticks: { color: '#64748b', font: { family: "'Noto Sans Bengali', 'Plus Jakarta Sans'", size: 11 } },
+                    border: { display: false },
+                },
+                y: {
+                    stacked,
+                    beginAtZero: true,
+                    grid: { color: 'rgba(148, 163, 184, 0.22)' },
+                    ticks: { color: '#64748b', font: { family: "'Noto Sans Bengali', 'Plus Jakarta Sans'", size: 11 } },
+                    border: { display: false },
+                },
+            },
+        },
+    });
+};
+
+const icons = {
+    LayoutDashboard,
+    MapPin,
+    Package,
+    Warehouse,
+    Truck,
+    ShoppingCart,
+    HardHat,
+    Car,
+    SlidersHorizontal,
+    ArrowLeftRight,
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    Layers,
+    Image,
+    Upload,
+    AlignLeft,
+    CircleDollarSign,
+    FileBarChart,
+    CalendarCheck,
+    TrendingUp,
+    ScrollText,
+    Users,
+    Settings,
+    Bell,
+    Menu,
+    Search,
+    X,
+    ChevronDown,
+    Inbox,
+    LogIn,
+    LogOut,
+    Info,
+    CircleCheck,
+    TriangleAlert,
+    CircleAlert,
+    Construction,
+    Plus,
+    Pencil,
+    Eye,
+    EyeOff,
+    Filter,
+    Power,
+    Trash2,
+    Printer,
+    BadgeDollarSign,
+    ClipboardList,
+    ClipboardCheck,
+    Boxes,
+    ChartColumn,
+    History,
+    UserCog,
+    Mail,
+    Lock,
+    Ruler,
+    Tag,
+};
+
+const refreshIcons = () => createIcons({ icons });
+
+document.addEventListener('DOMContentLoaded', () => {
+    refreshIcons();
+
+    const sidebar = document.getElementById('app-sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    const toggleBtn = document.getElementById('sidebar-toggle');
+    const closeBtn = document.getElementById('sidebar-close');
+
+    const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+
+    const setSidebarOpen = (open) => {
+        document.body.classList.toggle('sidebar-open', open);
+        toggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggleBtn?.setAttribute('aria-label', open ? 'Close sidebar' : 'Open sidebar');
+
+        if (!isDesktop()) {
+            document.body.classList.toggle('overflow-hidden', open);
+        } else {
+            document.body.classList.remove('overflow-hidden');
+        }
+    };
+
+    const openSidebar = () => setSidebarOpen(true);
+    const closeSidebar = () => setSidebarOpen(false);
+    const toggleSidebar = () => setSidebarOpen(!document.body.classList.contains('sidebar-open'));
+
+    // Desktop starts open; mobile starts closed.
+    if (window.innerWidth >= 1024) {
+        setSidebarOpen(true);
+    } else {
+        setSidebarOpen(false);
+    }
+
+    toggleBtn?.addEventListener('click', toggleSidebar);
+    closeBtn?.addEventListener('click', closeSidebar);
+    overlay?.addEventListener('click', closeSidebar);
+
+    const sidebarAccordion = document.querySelector('[data-sidebar-accordion]');
+    if (sidebarAccordion) {
+        const storageKey = 'tcb.sidebar.openSection';
+        const sections = Array.from(sidebarAccordion.querySelectorAll('[data-sidebar-section]'));
+
+        const setSectionOpen = (section, open) => {
+            const toggle = section.querySelector('[data-sidebar-toggle]');
+            const panel = section.querySelector('.sidebar-section-items');
+
+            section.classList.toggle('is-open', open);
+            toggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (panel) {
+                panel.hidden = !open;
+            }
+        };
+
+        const persistOpenKey = (key) => {
+            try {
+                localStorage.setItem(storageKey, key || '');
+            } catch {
+                // Ignore private-mode / storage failures.
+            }
+        };
+
+        const openExclusive = (sectionToOpen) => {
+            sections.forEach((section) => {
+                setSectionOpen(section, section === sectionToOpen);
+            });
+            persistOpenKey(sectionToOpen?.getAttribute('data-section-key') || '');
+        };
+
+        const closeAll = () => {
+            sections.forEach((section) => setSectionOpen(section, false));
+            persistOpenKey('');
+        };
+
+        let rememberedKey = '';
+        try {
+            // Prefer the new single-key format; migrate old multi-open map if present.
+            const raw = localStorage.getItem(storageKey);
+            if (raw && !raw.startsWith('{')) {
+                rememberedKey = raw;
+            } else {
+                const legacy = JSON.parse(localStorage.getItem('tcb.sidebar.sections') || '{}') || {};
+                rememberedKey = Object.keys(legacy).find((key) => legacy[key]) || '';
+                localStorage.removeItem('tcb.sidebar.sections');
+            }
+        } catch {
+            rememberedKey = '';
+        }
+
+        const activeSection = sections.find((section) => section.querySelector('.nav-active-dark'));
+        const rememberedSection = rememberedKey
+            ? sections.find((section) => section.getAttribute('data-section-key') === rememberedKey)
+            : null;
+
+        if (activeSection) {
+            openExclusive(activeSection);
+        } else if (rememberedSection) {
+            openExclusive(rememberedSection);
+        } else {
+            closeAll();
+        }
+
+        sections.forEach((section) => {
+            section.querySelector('[data-sidebar-toggle]')?.addEventListener('click', () => {
+                if (section.classList.contains('is-open')) {
+                    closeAll();
+                    return;
+                }
+
+                openExclusive(section);
+            });
+        });
+    }
+
+    let wasDesktop = isDesktop();
+    window.addEventListener('resize', () => {
+        const desktop = isDesktop();
+        if (desktop && !wasDesktop) {
+            setSidebarOpen(true);
+        } else if (!desktop && wasDesktop) {
+            setSidebarOpen(false);
+        }
+        wasDesktop = desktop;
+    });
+
+    document.querySelectorAll('[data-dropdown-toggle]').forEach((toggle) => {
+        const menuId = toggle.getAttribute('data-dropdown-toggle');
+        const menu = document.getElementById(menuId);
+
+        if (!menu) {
+            return;
+        }
+
+        toggle.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const isHidden = menu.classList.contains('hidden');
+
+            document.querySelectorAll('[data-dropdown-menu]').forEach((other) => {
+                other.classList.add('hidden');
+            });
+
+            if (isHidden) {
+                menu.classList.remove('hidden');
+            }
+        });
+    });
+
+    document.addEventListener('click', () => {
+        document.querySelectorAll('[data-dropdown-menu]').forEach((menu) => {
+            menu.classList.add('hidden');
+        });
+    });
+
+    document.querySelectorAll('[data-modal-open]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            const modal = document.getElementById(trigger.getAttribute('data-modal-open'));
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+        });
+    });
+
+    document.querySelectorAll('[data-modal-close]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            const modal = document.getElementById(trigger.getAttribute('data-modal-close'));
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
+        });
+    });
+
+    // Suggest a vehicle's default driver without forcing it (shipment stores both independently).
+    document.querySelectorAll('[data-vehicle-select][data-suggest-default-driver]').forEach((vehicleSelect) => {
+        vehicleSelect.addEventListener('change', () => {
+            const selected = vehicleSelect.selectedOptions[0];
+            const defaultDriverId = selected?.getAttribute('data-default-driver-id');
+            const form = vehicleSelect.closest('form');
+            const driverSelect = form?.querySelector('[data-driver-select]');
+            const typeDisplay = form?.querySelector('[data-vehicle-type-display]');
+
+            if (typeDisplay) {
+                typeDisplay.value = selected?.getAttribute('data-type') || '';
+            }
+
+            if (!driverSelect || !defaultDriverId) {
+                return;
+            }
+
+            if (!driverSelect.value) {
+                driverSelect.value = defaultDriverId;
+                driverSelect.dispatchEvent(new Event('change'));
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-driver-select]').forEach((driverSelect) => {
+        driverSelect.addEventListener('change', () => {
+            const selected = driverSelect.selectedOptions[0];
+            const form = driverSelect.closest('form');
+            const phoneDisplay = form?.querySelector('[data-driver-phone-display]');
+
+            if (phoneDisplay) {
+                phoneDisplay.value = selected?.getAttribute('data-phone') || '';
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-shipment-form]').forEach((root) => {
+        const productRows = root.querySelector('[data-product-rows]');
+        const workerRows = root.querySelector('[data-worker-rows]');
+        const productTemplate = root.parentElement?.querySelector('[data-product-row-template]')
+            || document.querySelector('[data-product-row-template]');
+        const workerTemplate = root.parentElement?.querySelector('[data-worker-row-template]')
+            || document.querySelector('[data-worker-row-template]');
+
+        const reindex = (container, rowSelector, prefix) => {
+            container.querySelectorAll(rowSelector).forEach((row, index) => {
+                row.querySelectorAll('[name]').forEach((input) => {
+                    input.name = input.name.replace(new RegExp(`^${prefix}\\[\\d+\\]`), `${prefix}[${index}]`);
+                });
+            });
+        };
+
+        const bindProductRow = (row) => {
+            const select = row.querySelector('[data-product-select]');
+            const unitDisplay = row.querySelector('[data-unit-display]');
+            const unitCost = row.querySelector('[data-unit-cost]');
+
+            select?.addEventListener('change', () => {
+                const selected = select.selectedOptions[0];
+                if (unitDisplay) {
+                    unitDisplay.value = selected?.getAttribute('data-unit') || '';
+                }
+                if (unitCost) {
+                    unitCost.value = selected?.getAttribute('data-cost') || '';
+                }
+            });
+        };
+
+        const bindWorkerRow = (row) => {
+            const select = row.querySelector('[data-worker-select]');
+            const roleInput = row.querySelector('[data-worker-role]');
+            const locationDisplay = row.querySelector('[data-worker-location]');
+            const wageInput = row.querySelector('[data-worker-wage]');
+
+            select?.addEventListener('change', () => {
+                const selected = select.selectedOptions[0];
+                if (roleInput && !roleInput.value) {
+                    roleInput.value = selected?.getAttribute('data-role') || '';
+                }
+                if (locationDisplay) {
+                    locationDisplay.value = selected?.getAttribute('data-location') || '';
+                }
+                if (wageInput) {
+                    wageInput.value = selected?.getAttribute('data-wage') || '';
+                }
+            });
+        };
+
+        productRows?.querySelectorAll('[data-product-row]').forEach(bindProductRow);
+        workerRows?.querySelectorAll('[data-worker-row]').forEach(bindWorkerRow);
+
+        root.querySelector('[data-add-product-row]')?.addEventListener('click', () => {
+            if (!productRows || !productTemplate) {
+                return;
+            }
+
+            const index = productRows.querySelectorAll('[data-product-row]').length;
+            const html = productTemplate.innerHTML.replaceAll('__INDEX__', String(index));
+            productRows.insertAdjacentHTML('beforeend', html);
+            const row = productRows.lastElementChild;
+            if (row) {
+                bindProductRow(row);
+                window.refreshLucideIcons?.();
+            }
+        });
+
+        root.querySelector('[data-add-worker-row]')?.addEventListener('click', () => {
+            if (!workerRows || !workerTemplate) {
+                return;
+            }
+
+            const index = workerRows.querySelectorAll('[data-worker-row]').length;
+            const html = workerTemplate.innerHTML.replaceAll('__INDEX__', String(index));
+            workerRows.insertAdjacentHTML('beforeend', html);
+            const row = workerRows.lastElementChild;
+            if (row) {
+                bindWorkerRow(row);
+                window.refreshLucideIcons?.();
+            }
+        });
+
+        productRows?.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-remove-product-row]');
+            if (!button || !productRows) {
+                return;
+            }
+
+            const rows = productRows.querySelectorAll('[data-product-row]');
+            if (rows.length <= 1) {
+                return;
+            }
+
+            button.closest('[data-product-row]')?.remove();
+            reindex(productRows, '[data-product-row]', 'items');
+        });
+
+        workerRows?.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-remove-worker-row]');
+            if (!button || !workerRows) {
+                return;
+            }
+
+            button.closest('[data-worker-row]')?.remove();
+            reindex(workerRows, '[data-worker-row]', 'workers');
+        });
+    });
+
+    document.querySelectorAll('[data-attendance-form]').forEach((form) => {
+        const reindexEntries = () => {
+            let index = 0;
+            form.querySelectorAll('[data-worker-card]').forEach((card) => {
+                const toggle = card.querySelector('[data-worker-toggle]');
+                const fields = card.querySelector('[data-worker-fields]');
+                if (!toggle || !fields) {
+                    return;
+                }
+
+                const enabled = toggle.checked && !toggle.disabled;
+                fields.classList.toggle('hidden', !enabled);
+
+                fields.querySelectorAll('[data-field]').forEach((input) => {
+                    const field = input.getAttribute('data-field');
+                    input.disabled = !enabled;
+                    if (!enabled) {
+                        input.removeAttribute('name');
+                        return;
+                    }
+
+                    input.name = `entries[${index}][${field}]`;
+                    if (field === 'worker_id') {
+                        input.value = toggle.value;
+                    }
+                });
+
+                if (enabled) {
+                    index += 1;
+                }
+            });
+        };
+
+        form.querySelectorAll('[data-worker-toggle]').forEach((toggle) => {
+            toggle.addEventListener('change', () => {
+                const card = toggle.closest('[data-worker-card]');
+                const wage = toggle.getAttribute('data-wage');
+                const type = toggle.getAttribute('data-type');
+                const responsibility = card?.querySelector('[data-field="responsibility"]');
+                const wageInput = card?.querySelector('[data-field="wage_amount"]');
+
+                if (toggle.checked) {
+                    if (wageInput && !wageInput.value && wage) {
+                        wageInput.value = wage;
+                    }
+                    if (responsibility && !responsibility.value && type) {
+                        responsibility.value = type;
+                    }
+                }
+
+                reindexEntries();
+            });
+        });
+
+        form.querySelector('[data-select-all]')?.addEventListener('click', () => {
+            form.querySelectorAll('[data-worker-toggle]:not(:disabled)').forEach((toggle) => {
+                toggle.checked = true;
+                toggle.dispatchEvent(new Event('change'));
+            });
+        });
+
+        form.querySelector('[data-clear-all]')?.addEventListener('click', () => {
+            form.querySelectorAll('[data-worker-toggle]').forEach((toggle) => {
+                toggle.checked = false;
+                toggle.dispatchEvent(new Event('change'));
+            });
+        });
+
+        form.addEventListener('submit', (event) => {
+            reindexEntries();
+            const selected = form.querySelectorAll('[data-worker-toggle]:checked:not(:disabled)').length;
+            if (selected === 0) {
+                event.preventDefault();
+                alert('Select at least one worker.');
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-sale-form]').forEach((form) => {
+        const lines = form.querySelector('[data-sale-lines]');
+        const grandTotal = form.querySelector('[data-sale-grand-total]');
+        let measureMap = { kg: [], l: [], other: [] };
+        try {
+            measureMap = JSON.parse(form.getAttribute('data-measure-map') || '{}');
+        } catch {
+            measureMap = { kg: [], l: [], other: [] };
+        }
+
+        const unitFamily = (unit) => {
+            const value = String(unit || '').toLowerCase().trim();
+            if (['kg', 'kilogram', 'kilograms'].includes(value)) return 'kg';
+            if (['l', 'lt', 'ltr', 'liter', 'litre', 'liters', 'litres'].includes(value)) return 'l';
+            return 'other';
+        };
+
+        const optionsForUnit = (unit) => {
+            const family = unitFamily(unit);
+            if (family === 'other') {
+                const key = String(unit || 'unit').toLowerCase() || 'unit';
+                return [{ key, label: unit || 'unit', factor: 1 }];
+            }
+            return (measureMap[family] || []).map((option) => ({ ...option }));
+        };
+
+        const trimQty = (value) => String(Number(value.toFixed(3))).replace(/\.?0+$/, '');
+
+        const optionsForProduct = (productOption) => {
+            const unit = productOption?.getAttribute('data-unit') || '';
+            const options = optionsForUnit(unit);
+            const pieces = Math.max(1, parseInt(productOption?.getAttribute('data-pieces-per-carton') || '1', 10) || 1);
+            const perPiece = Math.max(0.001, parseFloat(productOption?.getAttribute('data-base-qty-per-piece') || '1') || 1);
+            const hasPack = pieces > 1 || Math.abs(perPiece - 1) > 0.0005;
+
+            if (hasPack) {
+                const qtyLabel = trimQty(perPiece);
+                options.push({
+                    key: 'piece',
+                    label: `Piece (${qtyLabel} ${unit || 'unit'})`,
+                    factor: perPiece,
+                });
+                options.push({
+                    key: 'ctn',
+                    label: `Carton (${pieces} × ${qtyLabel} ${unit || 'unit'})`,
+                    factor: pieces * perPiece,
+                });
+            }
+
+            return options;
+        };
+
+        const syncBaseQty = (row) => {
+            const entryInput = row.querySelector('[data-sale-entry-qty]');
+            const measureSelect = row.querySelector('[data-sale-measure]');
+            const baseInput = row.querySelector('[data-sale-qty]');
+            const selected = measureSelect?.selectedOptions?.[0];
+            const factor = parseFloat(selected?.getAttribute('data-factor') || '1');
+            const entryQty = parseFloat(entryInput?.value || '0');
+            if (!baseInput) return;
+            const base = (Number.isFinite(entryQty) ? entryQty : 0) * (Number.isFinite(factor) ? factor : 1);
+            baseInput.value = base > 0 ? base.toFixed(3) : '';
+        };
+
+        const fillMeasures = (row, productOption = null, preferredKey = null) => {
+            const measureSelect = row.querySelector('[data-sale-measure]');
+            if (!measureSelect) return;
+            const options = productOption
+                ? optionsForProduct(productOption)
+                : optionsForUnit('');
+            const current = preferredKey || measureSelect.value;
+            measureSelect.innerHTML = '';
+            options.forEach((option) => {
+                const el = document.createElement('option');
+                el.value = option.key;
+                el.textContent = option.label;
+                el.setAttribute('data-factor', String(option.factor));
+                measureSelect.appendChild(el);
+            });
+            if (current && options.some((option) => option.key === current)) {
+                measureSelect.value = current;
+            }
+        };
+
+        const recalc = () => {
+            let total = 0;
+            lines?.querySelectorAll('[data-sale-line]').forEach((row) => {
+                syncBaseQty(row);
+                const qty = parseFloat(row.querySelector('[data-sale-qty]')?.value || '0');
+                const price = parseFloat(row.querySelector('[data-sale-price]')?.value || '0');
+                const lineTotal = (Number.isFinite(qty) ? qty : 0) * (Number.isFinite(price) ? price : 0);
+                const display = row.querySelector('[data-sale-line-total]');
+                if (display) {
+                    display.value = lineTotal.toFixed(2);
+                }
+                total += lineTotal;
+            });
+            if (grandTotal) {
+                grandTotal.textContent = total.toFixed(2);
+            }
+        };
+
+        const bindRow = (row) => {
+            const onProductChange = () => {
+                const select = row.querySelector('[data-sale-product]');
+                const priceInput = row.querySelector('[data-sale-price]');
+                const stockInput = row.querySelector('[data-sale-stock]');
+                const baseHint = row.querySelector('[data-sale-base-hint]');
+                const baseInput = row.querySelector('[data-sale-qty]');
+                const selected = select?.selectedOptions[0];
+                const listed = selected?.getAttribute('data-price');
+                const unit = selected?.getAttribute('data-unit') || '';
+                const stock = selected?.getAttribute('data-stock');
+
+                if (priceInput && listed) {
+                    priceInput.value = listed;
+                }
+                if (stockInput) {
+                    const qty = parseFloat(stock || '0');
+                    stockInput.value = Number.isFinite(qty) ? qty.toFixed(3) : '';
+                }
+                if (baseHint) {
+                    baseHint.textContent = unit || '\u00A0';
+                }
+                if (baseInput) {
+                    baseInput.setAttribute('data-sale-base-unit', unit);
+                }
+                fillMeasures(row, selected);
+                recalc();
+            };
+
+            row.querySelector('[data-sale-product]')?.addEventListener('change', onProductChange);
+            row.querySelector('[data-sale-measure]')?.addEventListener('change', recalc);
+            row.querySelector('[data-sale-entry-qty]')?.addEventListener('input', recalc);
+            row.querySelector('[data-sale-price]')?.addEventListener('input', recalc);
+        };
+
+        lines?.querySelectorAll('[data-sale-line]').forEach((row) => {
+            bindRow(row);
+            const selected = row.querySelector('[data-sale-product]')?.selectedOptions?.[0] || null;
+            const preferred = row.querySelector('[data-sale-measure]')?.value || null;
+            fillMeasures(row, selected?.value ? selected : null, preferred);
+        });
+        recalc();
+
+        form.querySelector('[data-add-sale-line]')?.addEventListener('click', () => {
+            if (!lines) {
+                return;
+            }
+
+            const first = lines.querySelector('[data-sale-line]');
+            if (!first) {
+                return;
+            }
+
+            const index = lines.querySelectorAll('[data-sale-line]').length;
+            const clone = first.cloneNode(true);
+            clone.querySelectorAll('[name]').forEach((input) => {
+                input.name = input.name.replace(/items\[\d+]/, `items[${index}]`);
+                if (input.matches('[data-sale-price], [data-sale-product], [data-sale-measure]')) {
+                    input.value = '';
+                }
+                if (input.matches('[data-sale-entry-qty]') || input.name.includes('[entry_qty]')) {
+                    input.value = '1';
+                }
+                if (input.matches('[data-sale-qty]') || (input.name.includes('[quantity]') && !input.name.includes('entry'))) {
+                    input.value = '';
+                }
+            });
+            const stock = clone.querySelector('[data-sale-stock]');
+            const lineTotal = clone.querySelector('[data-sale-line-total]');
+            const baseHint = clone.querySelector('[data-sale-base-hint]');
+            if (stock) stock.value = '';
+            if (lineTotal) lineTotal.value = '';
+            if (baseHint) baseHint.textContent = '\u00A0';
+            fillMeasures(clone, null);
+            bindRow(clone);
+            lines.appendChild(clone);
+            window.refreshLucideIcons?.();
+            recalc();
+        });
+
+        lines?.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-remove-sale-line]');
+            if (!button || !lines) {
+                return;
+            }
+            if (lines.querySelectorAll('[data-sale-line]').length <= 1) {
+                return;
+            }
+            button.closest('[data-sale-line]')?.remove();
+            lines.querySelectorAll('[data-sale-line]').forEach((row, index) => {
+                row.querySelectorAll('[name]').forEach((input) => {
+                    input.name = input.name.replace(/items\[\d+]/, `items[${index}]`);
+                });
+            });
+            recalc();
+        });
+    });
+
+    document.querySelectorAll('[data-inventory-lines]').forEach((form) => {
+        const lines = form.querySelector('[data-lines]');
+        const template = document.getElementById('inventory-line-template')
+            || document.getElementById('inventory-adjust-line-template');
+
+        form.querySelector('[data-add-line]')?.addEventListener('click', () => {
+            if (!lines || !template) {
+                return;
+            }
+
+            const index = lines.querySelectorAll('[data-line]').length;
+            lines.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', String(index)));
+            window.refreshLucideIcons?.();
+        });
+
+        lines?.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-remove-line]');
+            if (!button || !lines) {
+                return;
+            }
+
+            const current = lines.querySelectorAll('[data-line]');
+            if (current.length <= 1) {
+                return;
+            }
+
+            button.closest('[data-line]')?.remove();
+            lines.querySelectorAll('[data-line]').forEach((row, index) => {
+                row.querySelectorAll('[name]').forEach((input) => {
+                    input.name = input.name.replace(/^items\[\d+]/, `items[${index}]`);
+                });
+            });
+        });
+    });
+
+    const dashboardCharts = document.querySelector('[data-dashboard-charts]');
+    if (dashboardCharts) {
+        const read = (attr) => {
+            try {
+                return JSON.parse(dashboardCharts.getAttribute(attr) || '{}');
+            } catch {
+                return {};
+            }
+        };
+
+        makeChart(dashboardCharts.querySelector('[data-chart="sales_trend"]'), 'line', read('data-sales-trend'));
+        makeChart(dashboardCharts.querySelector('[data-chart="location_sales"]'), 'bar', read('data-location-sales'));
+        makeChart(dashboardCharts.querySelector('[data-chart="product_sales"]'), 'bar', read('data-product-sales'));
+        makeChart(dashboardCharts.querySelector('[data-chart="shipment_overview"]'), 'bar', read('data-shipment-overview'));
+        makeChart(dashboardCharts.querySelector('[data-chart="inventory_movement"]'), 'doughnut', read('data-inventory-movement'));
+    }
+
+    document.querySelectorAll('[data-report-chart]').forEach((wrap) => {
+        try {
+            const payload = JSON.parse(wrap.getAttribute('data-chart-payload') || '{}');
+            const type = (payload.datasets || []).length > 1 ? 'bar' : (payload.labels?.length > 8 ? 'bar' : 'doughnut');
+            makeChart(wrap.querySelector('canvas'), type === 'doughnut' && payload.labels?.length > 6 ? 'bar' : type, payload);
+        } catch {
+            // Ignore malformed chart payloads.
+        }
+    });
+
+    document.querySelectorAll('[data-report-filters]').forEach((form) => {
+        const period = form.querySelector('[name="period"]');
+        const custom = form.querySelector('[data-custom-dates]');
+        const sync = () => {
+            if (!custom || !period) {
+                return;
+            }
+            custom.classList.toggle('hidden', period.value !== 'custom');
+            custom.classList.toggle('contents', period.value === 'custom');
+        };
+        period?.addEventListener('change', sync);
+        sync();
+    });
+
+    document.querySelectorAll('[data-pack-section]').forEach((section) => {
+        const piecesInput = section.querySelector('[data-pack-pieces]');
+        const baseQtyInput = section.querySelector('[data-pack-base-qty]');
+        const helper = section.querySelector('[data-pack-helper]');
+        const unitSelect = document.querySelector('[data-pack-unit-select]');
+        const template = helper?.dataset.template
+            || '1 ctn = :pieces × :per_piece :unit = :total :unit';
+
+        const updateHelper = () => {
+            if (!helper) {
+                return;
+            }
+            const pieces = Math.max(1, parseInt(piecesInput?.value || '1', 10) || 1);
+            const perPiece = Math.max(0.001, parseFloat(baseQtyInput?.value || '1') || 1);
+            const unit = unitSelect?.selectedOptions?.[0]?.getAttribute('data-abbr')
+                || unitSelect?.selectedOptions?.[0]?.textContent?.match(/\(([^)]+)\)/)?.[1]
+                || 'unit';
+            const total = (pieces * perPiece).toFixed(3);
+            helper.textContent = template
+                .replaceAll(':pieces', String(pieces))
+                .replaceAll(':per_piece', perPiece.toFixed(3))
+                .replaceAll(':total', total)
+                .replaceAll(':unit', unit);
+        };
+
+        piecesInput?.addEventListener('input', updateHelper);
+        baseQtyInput?.addEventListener('input', updateHelper);
+        unitSelect?.addEventListener('change', updateHelper);
+        updateHelper();
+    });
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+    const openModal = (id) => {
+        const modal = document.getElementById(id);
+        if (!modal) {
+            return;
+        }
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('overflow-hidden');
+        refreshIcons();
+        modal.querySelector('input:not([type="hidden"]), select, textarea')?.focus();
+    };
+
+    const closeModal = (id) => {
+        const modal = document.getElementById(id);
+        if (!modal) {
+            return;
+        }
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+        if (!document.querySelector('.ui-modal:not([hidden])')) {
+            document.body.classList.remove('overflow-hidden');
+        }
+    };
+
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => {
+        btn.addEventListener('click', () => openModal(btn.getAttribute('data-modal-open')));
+    });
+
+    let detailPreviewController = null;
+
+    document.querySelectorAll('[data-detail-preview], [data-inventory-preview]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const url = button.getAttribute('data-url');
+            const title = button.getAttribute('data-title') || '';
+            const subtitle = button.getAttribute('data-subtitle') || '';
+            const loadingLabel = button.getAttribute('data-loading') || 'Loading…';
+            const modalId = 'detail-preview-modal';
+            const modal = document.getElementById(modalId);
+            const titleEl = modal?.querySelector('[data-detail-preview-title]');
+            const subtitleEl = modal?.querySelector('[data-detail-preview-subtitle]');
+            const bodyEl = modal?.querySelector('[data-detail-preview-body]');
+
+            if (!url || !modal || !bodyEl) {
+                return;
+            }
+
+            if (titleEl) {
+                titleEl.textContent = title || titleEl.textContent;
+            }
+            if (subtitleEl) {
+                subtitleEl.textContent = subtitle;
+            }
+
+            if (detailPreviewController) {
+                detailPreviewController.abort();
+            }
+            detailPreviewController = new AbortController();
+
+            bodyEl.innerHTML = `<p class="text-sm font-medium text-ink-muted">${loadingLabel}</p>`;
+            openModal(modalId);
+
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        Accept: 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    signal: detailPreviewController.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                bodyEl.innerHTML = await response.text();
+                refreshIcons();
+            } catch (error) {
+                if (error?.name === 'AbortError') {
+                    return;
+                }
+                bodyEl.innerHTML = `<p class="ui-modal-error">${error?.message || 'Unable to load details.'}</p>`;
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-modal-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-modal-close')));
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') {
+            return;
+        }
+        document.querySelectorAll('.ui-modal:not([hidden])').forEach((modal) => closeModal(modal.id));
+    });
+
+    document.querySelectorAll('[data-quick-create-form]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const type = form.getAttribute('data-quick-create-form');
+            const select = document.querySelector(form.getAttribute('data-target-select') || '');
+            const errorBox = form.querySelector('[data-quick-create-error]');
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const modal = form.closest('.ui-modal');
+
+            if (errorBox) {
+                errorBox.hidden = true;
+                errorBox.textContent = '';
+            }
+
+            submitBtn?.setAttribute('disabled', 'disabled');
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken || '',
+                    },
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                });
+
+                const payload = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    const firstError = payload?.errors
+                        ? Object.values(payload.errors).flat()[0]
+                        : (payload?.message || 'Unable to save.');
+                    if (errorBox) {
+                        errorBox.hidden = false;
+                        errorBox.textContent = firstError;
+                    }
+                    return;
+                }
+
+                if (type === 'category' && select && payload.category) {
+                    const option = new Option(payload.category.name, payload.category.id, true, true);
+                    select.add(option);
+                    select.value = String(payload.category.id);
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                if (type === 'unit' && select && payload.unit) {
+                    const label = `${payload.unit.name} (${payload.unit.abbreviation})`;
+                    const option = new Option(label, payload.unit.id, true, true);
+                    option.setAttribute('data-abbr', payload.unit.abbreviation || '');
+                    select.add(option);
+                    select.value = String(payload.unit.id);
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                if (type === 'brand' && select && payload.brand) {
+                    const option = new Option(payload.brand.name, payload.brand.id, true, true);
+                    select.add(option);
+                    select.value = String(payload.brand.id);
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                const categorySelect = document.querySelector('[data-category-select]');
+                const unitSelect = document.querySelector('[data-unit-select]');
+                const saveBtn = document.querySelector('[data-product-save]');
+                if (saveBtn && categorySelect?.options.length > 1 && unitSelect?.options.length > 1) {
+                    saveBtn.removeAttribute('disabled');
+                }
+
+                form.reset();
+                if (modal?.id) {
+                    closeModal(modal.id);
+                }
+            } catch {
+                if (errorBox) {
+                    errorBox.hidden = false;
+                    errorBox.textContent = 'Unable to save. Please try again.';
+                }
+            } finally {
+                submitBtn?.removeAttribute('disabled');
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-login-page]').forEach((page) => {
+        const form = page.querySelector('[data-login-form]');
+        const passwordInput = page.querySelector('[data-password-input]');
+        const toggle = page.querySelector('[data-password-toggle]');
+        const eyeShow = toggle?.querySelector('[data-eye-show]');
+        const eyeHide = toggle?.querySelector('[data-eye-hide]');
+        const submit = page.querySelector('[data-login-submit]');
+        const label = submit?.querySelector('[data-submit-label]');
+        const loading = submit?.querySelector('[data-submit-loading]');
+
+        toggle?.addEventListener('click', () => {
+            if (!passwordInput) {
+                return;
+            }
+
+            const willShow = passwordInput.type === 'password';
+            passwordInput.type = willShow ? 'text' : 'password';
+            eyeShow?.classList.toggle('hidden', willShow);
+            eyeHide?.classList.toggle('hidden', !willShow);
+            toggle.setAttribute('aria-label', willShow ? 'Hide password' : 'Show password');
+        });
+
+        form?.addEventListener('submit', () => {
+            if (!submit) {
+                return;
+            }
+            submit.disabled = true;
+            label?.classList.add('hidden');
+            loading?.classList.remove('hidden');
+        });
+    });
+});
+
+window.refreshLucideIcons = refreshIcons;

@@ -1,0 +1,83 @@
+@props([
+    'title' => __('Dashboard'),
+    'subtitle' => __('Overview of your business operations'),
+])
+
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>{{ $title }} — {{ config('app.name') }}</title>
+
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
+
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=noto-sans-bengali:400,500,600,700,800|plus-jakarta-sans:400,500,600,700,800" rel="stylesheet" />
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="app-shell sidebar-open text-ink antialiased">
+    @include('layouts.partials.sidebar')
+
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <div class="app-main">
+        <div class="app-page">
+            @include('layouts.partials.topbar', [
+                'pageTitle' => $title,
+                'pageSubtitle' => $subtitle,
+            ])
+
+            <main class="app-page-body">
+                @if (session('status'))
+                    <div class="mb-3">
+                        <x-alert type="success" :dismissible="true">
+                            {{ session('status') }}
+                        </x-alert>
+                    </div>
+                @endif
+
+                @isset($header)
+                    <div class="mb-3">
+                        {{ $header }}
+                    </div>
+                @endisset
+
+                {{ $slot }}
+            </main>
+        </div>
+    </div>
+
+    <div
+        id="detail-preview-modal"
+        class="ui-modal"
+        hidden
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="detail-preview-modal-title"
+    >
+        <div class="ui-modal-backdrop" data-modal-close="detail-preview-modal"></div>
+        <div class="ui-modal-panel ui-modal-panel-wide" role="document">
+            <div class="ui-modal-head">
+                <div class="min-w-0">
+                    <h3 id="detail-preview-modal-title" class="ui-modal-title" data-detail-preview-title>{{ __('Details') }}</h3>
+                    <p class="ui-modal-sub" data-detail-preview-subtitle></p>
+                </div>
+                <button type="button" class="ui-modal-close" data-modal-close="detail-preview-modal" aria-label="{{ __('Close') }}">
+                    <x-icon name="x" :size="15" />
+                </button>
+            </div>
+            <div class="ui-modal-body ui-modal-body-scroll" data-detail-preview-body>
+                <p class="text-sm font-medium text-ink-muted">{{ __('Loading…') }}</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

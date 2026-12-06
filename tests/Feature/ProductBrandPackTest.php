@@ -1,0 +1,103 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use App\Models\ProductBrand;
+use App\Models\ProductCategory;
+use App\Models\ProductUnit;
+use App\Models\User;
+use App\Support\QuantityMeasure;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ProductBrandPackTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_can_create_brand_and_assign_it_to_product(): void
+    {
+        $user = User::factory()->create();
+        $category = ProductCategory::factory()->create();
+        $unit = ProductUnit::factory()->create(['abbreviation' => 'kg']);
+
+        $this->actingAs($user)->post(route('product-brands.store'), [
+            'name' => 'Rupchanda',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $brand = ProductBrand::query()->where('name', 'Rupchanda')->first();
+        $this->assertNotNull($brand);
+
+        $this->actingAs($user)->postJson(route('product-brands.store'), [
+            'name' => 'Teer',
+            'is_active' => '1',
+        ])->assertCreated()
+            ->assertJsonPath('brand.name', 'Teer');
+
+        $response = $this->actingAs($user)->post(route('products.store'), [
+            'name' => 'Rupchanda Oil 1kg × 6',
+            'sku' => 'PRD-OIL-RUP-1KG6',
+            'product_category_id' => $category->id,
+            'product_unit_id' => $unit->id,
+            'product_brand_id' => $brand->id,
+            'pieces_per_carton' => 6,
+            'base_qty_per_piece' => 1,
+            'default_cost' => 145,
+            'reorder_level' => 20,
+            'is_active' => '1',
+        ]);
+
+        $product = Product::query()->where('sku', 'PRD-OIL-RUP-1KG6')->first();
+
+        $this->assertNotNull($product);
+        $response->assertRedirect(route('products.show', $product));
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'product_brand_id' => $brand->id,
+            'pieces_per_carton' => 6,
+            'base_qty_per_piece' => 1,
+        ]);
+    }
+
+    public function test_pack_conversion_converts_carton_and_piece_to_base_quantity(): void
+    {
+        $unit = ProductUnit::factory()->create(['abbreviation' => 'kg']);
+        $product = Product::factory()->create([
+            'product_unit_id' => $unit->id,
+            'pieces_per_carton' => 6,
+            'base_qty_per_piece' => 1,
+        ]);
+        $product->load('unit');
+
+        $this->assertSame('6.000', QuantityMeasure::toBaseQuantityForProduct(1, 'ctn', $product));
+        $this->assertSame('1.000', QuantityMeasure::toBaseQuantityForProduct(1, 'piece', $product));
+        $this->assertSame('12.000', QuantityMeasure::toBaseQuantityForProduct(2, 'ctn', $product));
+
+        $oil = Product::factory()->create([
+            'product_unit_id' => $unit->id,
+            'pieces_per_carton' => 4,
+            'base_qty_per_piece' => 5,
+        ]);
+        $oil->load('unit');
+
+        $this->assertSame('20.000', QuantityMeasure::toBaseQuantityForProduct(1, 'ctn', $oil));
+        $this->assertSame('5.000', QuantityMeasure::toBaseQuantityForProduct(1, 'piece', $oil));
+
+        $keys = collect(QuantityMeasure::optionsForProduct($oil))->pluck('key')->all();
+        $this->assertContains('piece', $keys);
+        $this->assertContains('ctn', $keys);
+        $this->assertContains('kg', $keys);
+    }
+
+    public function test_brands_index_is_accessible(): void
+    {
+        $user = User::factory()->create();
+        ProductBrand::factory()->create(['name' => 'Fresh']);
+
+        $this->actingAs($user)
+            ->get(route('product-brands.index'))
+            ->assertOk()
+            ->assertSee('Fresh');
+    }
+}

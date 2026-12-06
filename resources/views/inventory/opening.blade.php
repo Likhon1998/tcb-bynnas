@@ -1,0 +1,99 @@
+<x-layouts.app :title="__('Opening Stock')" :subtitle="__('Post opening balances to the inventory ledger')">
+    <div class="mx-auto max-w-4xl space-y-6">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Inventory') }}</p>
+                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Opening Stock') }}</h1>
+                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Creates ledger entries of type Opening Stock and increases location inventory.') }}</p>
+            </div>
+            <x-button href="{{ route('inventory.index') }}" variant="secondary">{{ __('Back') }}</x-button>
+        </div>
+
+        <x-alert type="info">
+            {{ __('Opening stock is recorded once per posting as immutable ledger rows. It never silently overwrites existing quantity.') }}
+        </x-alert>
+
+        <x-card>
+            <form method="POST" action="{{ route('inventory.opening.store') }}" class="space-y-6" data-inventory-lines>
+                @csrf
+                <div class="grid gap-4 md:grid-cols-2">
+                    <x-form.select name="location_id" :label="__('Location')" :required="true">
+                        <option value="">{{ __('Select location') }}</option>
+                        @foreach ($locations as $location)
+                            <option value="{{ $location->id }}" @selected((string) old('location_id') === (string) $location->id)>{{ $location->name }}</option>
+                        @endforeach
+                    </x-form.select>
+                    <x-form.input name="adjustment_date" :label="__('Transaction Date')" type="date" :value="old('adjustment_date', now()->toDateString())" :required="true" />
+                </div>
+
+                @error('items')
+                    <p class="text-xs font-medium text-red-600">{{ $message }}</p>
+                @enderror
+
+                <div class="space-y-3" data-lines>
+                    @php $oldItems = old('items', [['product_id' => '', 'quantity' => '', 'notes' => '']]); @endphp
+                    @foreach ($oldItems as $index => $item)
+                        <div class="grid gap-3 rounded-2xl bg-surface p-3 md:grid-cols-[1.4fr_0.7fr_1fr_auto]" data-line>
+                            <div>
+                                <label class="ui-label">{{ __('Product') }}</label>
+                                <select name="items[{{ $index }}][product_id]" class="ui-input" required>
+                                    <option value="">{{ __('Select product') }}</option>
+                                    @foreach ($products as $product)
+                                        <option value="{{ $product->id }}" @selected((string) ($item['product_id'] ?? '') === (string) $product->id)>
+                                            {{ $product->name }} ({{ $product->unit?->abbreviation }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="ui-label">{{ __('Quantity') }}</label>
+                                <input type="number" step="0.001" min="0.001" name="items[{{ $index }}][quantity]" value="{{ $item['quantity'] ?? '' }}" class="ui-input" required>
+                            </div>
+                            <div>
+                                <label class="ui-label">{{ __('Notes') }}</label>
+                                <input type="text" name="items[{{ $index }}][notes]" value="{{ $item['notes'] ?? '' }}" class="ui-input">
+                            </div>
+                            <div class="flex items-end">
+                                <button type="button" class="rounded-xl p-2 text-ink-muted hover:bg-white" data-remove-line><x-icon name="trash-2" :size="16" /></button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <x-button type="button" variant="secondary" size="sm" data-add-line><x-icon name="plus" :size="14" /> {{ __('Add product') }}</x-button>
+
+                <x-form.textarea name="notes" :label="__('Notes')" :value="old('notes')" rows="3" />
+
+                <div class="flex justify-end gap-3 border-t border-sidebar-border pt-5">
+                    <x-button href="{{ route('inventory.index') }}" variant="ghost">{{ __('Cancel') }}</x-button>
+                    <x-button type="submit">{{ __('Post Opening Stock') }}</x-button>
+                </div>
+            </form>
+        </x-card>
+    </div>
+
+    <template id="inventory-line-template">
+        <div class="grid gap-3 rounded-2xl bg-surface p-3 md:grid-cols-[1.4fr_0.7fr_1fr_auto]" data-line>
+            <div>
+                <label class="ui-label">{{ __('Product') }}</label>
+                <select name="items[__INDEX__][product_id]" class="ui-input" required>
+                    <option value="">{{ __('Select product') }}</option>
+                    @foreach ($products as $product)
+                        <option value="{{ $product->id }}">{{ $product->name }} ({{ $product->unit?->abbreviation }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="ui-label">{{ __('Quantity') }}</label>
+                <input type="number" step="0.001" min="0.001" name="items[__INDEX__][quantity]" class="ui-input" required>
+            </div>
+            <div>
+                <label class="ui-label">{{ __('Notes') }}</label>
+                <input type="text" name="items[__INDEX__][notes]" class="ui-input">
+            </div>
+            <div class="flex items-end">
+                <button type="button" class="rounded-xl p-2 text-ink-muted hover:bg-white" data-remove-line><x-icon name="trash-2" :size="16" /></button>
+            </div>
+        </div>
+    </template>
+</x-layouts.app>
