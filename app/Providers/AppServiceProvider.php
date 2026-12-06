@@ -12,6 +12,7 @@ use App\Policies\StockTransferPolicy;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Carbon;
 
@@ -30,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // cPanel/MySQL older InnoDB + utf8mb4 index limit
+        Schema::defaultStringLength(191);
+
         Paginator::useTailwind();
         Carbon::setLocale(App::getLocale());
 
