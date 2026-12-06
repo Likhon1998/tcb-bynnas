@@ -15,7 +15,7 @@
                             <img src="{{ asset('images/bynnas-tcb-mark.svg') }}" alt="" class="login-logo-mark-hd" width="56" height="56" decoding="async">
                             <span class="login-brand-lockup-copy">
                                 <span class="login-brand-lockup-name">
-                                    <span class="text-white">BYNNAS</span>
+                                    <span class="text-[#00471b]">BYNNAS</span>
                                     <span class="text-[#e11d2e]"> TCB</span>
                                 </span>
                                 <span class="login-brand-lockup-tag">Business Manager</span>
