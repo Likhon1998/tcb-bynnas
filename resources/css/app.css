@@ -180,9 +180,17 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .sale-line > .sale-line-field:first-child {
+        grid-column: 1 / -1;
+    }
+
     @media (min-width: 768px) {
         .sale-line {
             grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .sale-line > .sale-line-field:first-child {
+            grid-column: auto;
         }
     }
 
@@ -449,8 +457,8 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 1.7rem;
-        height: 1.7rem;
+        width: 2rem;
+        height: 2rem;
         border: 1px solid rgba(13, 107, 50, 0.22);
         border-radius: 0.45rem;
         background: linear-gradient(145deg, #eef8f1, #d5eedd);
@@ -1354,11 +1362,19 @@
     }
 
     .app-main {
-        --page-gap: 0.65rem;
+        --page-gap: 0.4rem;
         --sidebar-w: 15.75rem;
         min-height: 100vh;
+        min-height: 100dvh;
         padding: var(--page-gap);
+        padding-bottom: calc(var(--page-gap) + env(safe-area-inset-bottom, 0px));
         transition: padding-left 0.28s ease;
+    }
+
+    @media (min-width: 640px) {
+        .app-main {
+            --page-gap: 0.65rem;
+        }
     }
 
     @media (min-width: 1024px) {
@@ -1371,13 +1387,21 @@
     .app-page {
         display: flex;
         min-height: calc(100vh - (var(--page-gap) * 2));
+        min-height: calc(100dvh - (var(--page-gap) * 2) - env(safe-area-inset-bottom, 0px));
         max-height: calc(100vh - (var(--page-gap) * 2));
+        max-height: calc(100dvh - (var(--page-gap) * 2) - env(safe-area-inset-bottom, 0px));
         flex-direction: column;
         overflow: hidden;
-        border-radius: 1.1rem;
+        border-radius: 0.85rem;
         border: 1px solid rgba(255, 255, 255, 0.9);
         background: #f3f6f4;
         box-shadow: 0 12px 32px rgba(2, 23, 10, 0.07);
+    }
+
+    @media (min-width: 640px) {
+        .app-page {
+            border-radius: 1.1rem;
+        }
     }
 
     .app-page-body {
@@ -2495,10 +2519,179 @@
 @media (max-width: 919px) {
     .login-shell {
         padding: 0.75rem;
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
     }
 
     .login-box {
         min-height: auto;
+    }
+
+    .login-auth {
+        padding: 1.1rem 1rem 1.15rem;
+    }
+
+    .login-control,
+    .login-submit {
+        min-height: 2.75rem;
+    }
+
+    .login-input {
+        font-size: 16px; /* prevent iOS zoom on focus */
+    }
+}
+
+/* —— Mobile operations shell —— */
+@media (max-width: 1023px) {
+    .app-sidebar {
+        inset: 0 auto 0 0;
+        width: min(18.5rem, calc(100vw - 2.75rem));
+        border-radius: 0 1rem 1rem 0;
+        padding-top: env(safe-area-inset-top, 0px);
+        transform: translateX(-105%);
+    }
+
+    .sidebar-open .app-sidebar {
+        transform: translateX(0);
+    }
+
+    .sidebar-link {
+        min-height: 2.65rem;
+        padding-top: 0.55rem;
+        padding-bottom: 0.55rem;
+    }
+
+    .sidebar-section-head {
+        min-height: 2.65rem;
+    }
+
+    .app-page-body {
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .page-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .page-toolbar-actions {
+        width: 100%;
+    }
+
+    .page-toolbar-actions > a,
+    .page-toolbar-actions > button,
+    .page-toolbar-actions > form {
+        flex: 1 1 auto;
+    }
+
+    .page-toolbar-actions a,
+    .page-toolbar-actions button {
+        justify-content: center;
+        min-height: 2.65rem;
+        width: 100%;
+    }
+
+    .app-shell a.rounded-full,
+    .app-shell button.rounded-full {
+        min-height: 2.65rem;
+    }
+
+    .filter-bar-locations,
+    .filter-bar-products {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .filter-bar .ui-input,
+    .ui-input,
+    select.ui-input,
+    textarea.ui-input,
+    .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    .app-shell select,
+    .app-shell textarea {
+        font-size: 16px;
+        min-height: 2.65rem;
+    }
+
+    .app-shell textarea {
+        min-height: 5.5rem;
+    }
+
+    .ui-table-wrap,
+    .glass-panel .overflow-x-auto:has(.ui-table) {
+        margin-inline: -0.15rem;
+        padding-bottom: 0.15rem;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .ui-table {
+        min-width: 36rem;
+    }
+
+    .ui-modal {
+        padding: 0;
+        place-items: stretch;
+        align-items: end;
+    }
+
+    .ui-modal-panel,
+    .ui-modal-panel-wide {
+        width: 100%;
+        max-width: none;
+        max-height: min(92dvh, 100%);
+        border-radius: 1rem 1rem 0 0;
+        margin-top: auto;
+    }
+
+    .ui-modal-body-scroll {
+        max-height: min(70dvh, 36rem);
+    }
+
+    .sale-line-field,
+    .sale-line-remove {
+        grid-template-rows: auto 2.65rem auto;
+    }
+
+    .sale-line-field > .ui-input,
+    .sale-line-remove-btn {
+        height: 2.65rem;
+        min-height: 2.65rem;
+        max-height: none;
+        font-size: 16px;
+    }
+
+    .sale-line-remove {
+        grid-column: 1 / -1;
+        justify-items: end;
+        grid-template-rows: auto;
+    }
+
+    .sale-line-remove .sale-line-label,
+    .sale-line-remove .sale-line-meta {
+        display: none;
+    }
+
+    .form-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.75rem;
+        padding: 0.65rem 0.15rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(180deg, rgba(243, 246, 244, 0), #f3f6f4 28%);
+    }
+
+    .form-actions > a,
+    .form-actions > button {
+        flex: 1 1 8rem;
+        justify-content: center;
+        min-height: 2.75rem;
+    }
+
+    .stat-card {
+        min-height: 4.5rem;
     }
 }
 

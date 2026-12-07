@@ -4,12 +4,12 @@
             <button
                 id="sidebar-toggle"
                 type="button"
-                class="inline-flex rounded-lg border border-slate-200 bg-white p-1.5 text-ink-muted shadow-sm transition hover:text-ink"
+                class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-ink-muted shadow-sm transition hover:text-ink lg:min-h-0 lg:min-w-0 lg:rounded-lg lg:p-1.5"
                 aria-label="{{ __('Open sidebar') }}"
                 aria-controls="app-sidebar"
-                aria-expanded="true"
+                aria-expanded="false"
             >
-                <x-icon name="menu" :size="15" />
+                <x-icon name="menu" :size="18" />
             </button>
 
             <div class="relative hidden max-w-sm flex-1 md:block">

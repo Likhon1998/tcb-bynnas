@@ -275,6 +275,15 @@ document.addEventListener('DOMContentLoaded', () => {
     closeBtn?.addEventListener('click', closeSidebar);
     overlay?.addEventListener('click', closeSidebar);
 
+    // Close drawer after picking a page on phones/tablets.
+    sidebar?.querySelectorAll('a.sidebar-link').forEach((link) => {
+        link.addEventListener('click', () => {
+            if (!isDesktop()) {
+                closeSidebar();
+            }
+        });
+    });
+
     const sidebarAccordion = document.querySelector('[data-sidebar-accordion]');
     if (sidebarAccordion) {
         const storageKey = 'tcb.sidebar.openSection';
