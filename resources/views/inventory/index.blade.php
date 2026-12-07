@@ -1,72 +1,90 @@
 ﻿<x-layouts.app :title="__('Inventory')" :subtitle="__('Location-wise stock across independent business sites')">
     <div class="page-stack">
         <div class="page-toolbar">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Operations') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Location-wise Inventory') }}</h1>
-                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Each location keeps independent stock. Closing stock is calculated from the ledger, never overwritten silently.') }}</p>
+            <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
+                <h1>{{ __('Inventory') }}</h1>
+                <p>{{ __('Each location keeps independent stock. Closing stock is calculated from the ledger, never overwritten silently.') }}</p>
             </div>
             <div class="page-toolbar-actions">
-                <x-button href="{{ route('inventory.ledger') }}" variant="secondary">{{ __('Ledger') }}</x-button>
-                <x-button href="{{ route('inventory.low-stock') }}" variant="secondary">{{ __('Low stock') }}</x-button>
-                <x-button href="{{ route('inventory.opening.create') }}" variant="secondary">{{ __('Opening stock') }}</x-button>
-                <x-button href="{{ route('inventory.adjustments.create') }}">
-                    <x-icon name="plus" :size="16" /> {{ __('Adjust stock') }}
+                <x-button href="{{ route('inventory.ledger') }}" variant="secondary" size="sm">{{ __('Ledger') }}</x-button>
+                <x-button href="{{ route('inventory.low-stock') }}" variant="secondary" size="sm">{{ __('Low stock') }}</x-button>
+                <x-button href="{{ route('inventory.opening.create') }}" variant="secondary" size="sm">{{ __('Opening stock') }}</x-button>
+                <x-button href="{{ route('inventory.adjustments.create') }}" size="sm">
+                    <x-icon name="plus" :size="14" /> {{ __('Adjust stock') }}
                 </x-button>
             </div>
         </div>
 
         <div class="stat-grid-4">
-            <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Locations') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['locations']) }}</p></div>
-            <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Products in stock') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['skus']) }}</p></div>
-            <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Stock rows') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['rows']) }}</p></div>
-            <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Low stock') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['low_stock']) }}</p></div>
+            <div class="stat-card stat-card-mint">
+                <p>{{ __('Locations') }}</p>
+                <p>{{ number_format($summary['locations']) }}</p>
+            </div>
+            <div class="stat-card stat-card-lime">
+                <p>{{ __('In stock') }}</p>
+                <p>{{ number_format($summary['skus']) }}</p>
+            </div>
+            <div class="stat-card stat-card-lavender">
+                <p>{{ __('Rows') }}</p>
+                <p>{{ number_format($summary['rows']) }}</p>
+            </div>
+            <div class="stat-card stat-card-coral">
+                <p>{{ __('Low stock') }}</p>
+                <p>{{ number_format($summary['low_stock']) }}</p>
+            </div>
         </div>
 
         <x-card>
-            <form method="GET" action="{{ route('inventory.index') }}" class="grid gap-3 lg:grid-cols-6">
+            <form method="GET" action="{{ route('inventory.index') }}" class="filter-bar filter-bar-dense">
                 <input type="hidden" name="view" value="{{ $filters['view'] }}">
-                <div class="relative lg:col-span-2">
-                    <x-icon name="search" :size="16" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                    <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="{{ __('Search product name or SKU...') }}" class="ui-input pl-10">
+                <div class="relative">
+                    <x-icon name="search" :size="14" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
+                    <input
+                        type="search"
+                        name="search"
+                        value="{{ $filters['search'] }}"
+                        placeholder="{{ __('Search product name or SKU...') }}"
+                        class="ui-input !min-h-8 pl-9"
+                    >
                 </div>
-                <x-form.select name="category">
+                <x-form.select name="category" class="!min-h-8">
                     <option value="">{{ __('All categories') }}</option>
                     @foreach ($categories as $category)
                         <option value="{{ $category->id }}" @selected($filters['category'] == $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </x-form.select>
                 @if ($viewMode === 'location')
-                    <x-form.select name="location_id">
+                    <x-form.select name="location_id" class="!min-h-8">
                         @foreach ($locations as $location)
                             <option value="{{ $location->id }}" @selected($filters['location_id'] == $location->id)>{{ $location->name }}</option>
                         @endforeach
                     </x-form.select>
-                    <x-form.select name="stock">
+                    <x-form.select name="stock" class="!min-h-8">
                         <option value="">{{ __('All stock') }}</option>
                         <option value="positive" @selected($filters['stock'] === 'positive')>{{ __('In stock') }}</option>
                         <option value="zero" @selected($filters['stock'] === 'zero')>{{ __('Zero') }}</option>
                         <option value="low" @selected($filters['stock'] === 'low')>{{ __('Low stock') }}</option>
                     </x-form.select>
                 @elseif ($viewMode === 'product')
-                    <x-form.select name="product_id" class="lg:col-span-2">
+                    <x-form.select name="product_id" class="!min-h-8">
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}" @selected($filters['product_id'] == $product->id)>{{ $product->name }}</option>
                         @endforeach
                     </x-form.select>
                 @endif
-                <div class="flex flex-wrap gap-2 lg:col-span-6">
-                    <x-button type="submit" variant="secondary"><x-icon name="filter" :size="16" /> {{ __('Filter') }}</x-button>
-                    <x-button href="{{ route('inventory.index', ['view' => $viewMode]) }}" variant="ghost">{{ __('Clear') }}</x-button>
+                <div class="filter-actions flex flex-wrap gap-2">
+                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
+                    <x-button href="{{ route('inventory.index', ['view' => $viewMode]) }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
                 </div>
             </form>
         </x-card>
 
-        <div class="flex flex-wrap gap-2">
+        <div class="view-segment">
             @foreach (['combined' => __('Combined'), 'location' => __('Location-wise'), 'product' => __('Product-wise')] as $key => $label)
                 <a
                     href="{{ route('inventory.index', array_filter(['view' => $key, 'location_id' => $filters['location_id'] ?: null, 'product_id' => $filters['product_id'] ?: null])) }}"
-                    class="rounded-2xl px-4 py-2 text-sm font-bold {{ $viewMode === $key ? 'bg-ink text-white' : 'bg-white text-ink border border-sidebar-border' }}"
+                    class="inline-flex items-center rounded-xl px-2 py-2 text-center text-[11px] font-bold {{ $viewMode === $key ? 'bg-ink text-white' : 'border border-sidebar-border bg-white text-ink' }}"
                 >
                     {{ $label }}
                 </a>
@@ -75,7 +93,51 @@
 
         @if ($viewMode === 'combined' && $matrix)
             <x-card :padding="false">
-                <div class="overflow-x-auto">
+                {{-- Mobile: product cards with per-location stock --}}
+                <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                    @forelse ($matrix['rows'] as $row)
+                        <article class="space-y-2 px-3 py-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="truncate text-[13px] font-extrabold text-ink">{{ $row['product']->name }}</p>
+                                    <p class="mt-0.5 truncate text-[11px] text-ink-muted">
+                                        <span class="font-semibold text-ink-soft">{{ $row['product']->sku }}</span>
+                                        <span class="px-1">·</span>
+                                        {{ $row['product']->unit?->abbreviation }}
+                                    </p>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <p class="text-[10px] font-bold uppercase text-ink-soft">{{ __('Total') }}</p>
+                                    <p class="text-[13px] font-extrabold text-ink">{{ number_format((float) $row['total'], 3) }}</p>
+                                    @if ($row['is_low'])
+                                        <span class="status-pill status-pill-inactive mt-1">{{ __('Low') }}</span>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                @foreach ($locations as $location)
+                                    <button
+                                        type="button"
+                                        class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5 text-left"
+                                        data-detail-preview
+                                        data-url="{{ route('inventory.show', [$location, $row['product'], 'modal' => 1]) }}"
+                                        data-title="{{ $row['product']->name }}"
+                                        data-subtitle="{{ $location->name }} · {{ $row['product']->sku }} · {{ $row['product']->unit?->abbreviation }}"
+                                        data-loading="{{ __('Loading…') }}"
+                                    >
+                                        <p class="truncate text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ $location->code ?: $location->name }}</p>
+                                        <p class="mt-0.5 text-[12px] font-extrabold text-ink">{{ number_format((float) $row['stocks'][$location->id], 3) }}</p>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </article>
+                    @empty
+                        <div class="px-4 py-8 text-center text-[13px] text-ink-muted">{{ __('No products found.') }}</div>
+                    @endforelse
+                </div>
+
+                {{-- Desktop matrix --}}
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -136,12 +198,55 @@
         @if ($viewMode === 'location' && $locationFocus)
             <x-card :padding="false">
                 <x-slot:header>
-                    <div class="px-5 pt-1">
-                        <h2 class="text-base font-extrabold text-ink">{{ $locationFocus->name }}</h2>
-                        <p class="text-xs font-medium text-ink-muted">{{ __('Independent stock for this location only') }}</p>
+                    <div>
+                        <h2 class="text-[13px] font-extrabold text-ink">{{ $locationFocus->name }}</h2>
+                        <p class="text-[11px] font-medium text-ink-muted">{{ __('Independent stock for this location only') }}</p>
                     </div>
                 </x-slot:header>
-                <div class="overflow-x-auto">
+
+                <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                    @forelse ($rows as $row)
+                        <article class="space-y-2 px-3 py-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="truncate text-[13px] font-extrabold text-ink">{{ $row->product?->name }}</p>
+                                    <p class="mt-0.5 truncate text-[11px] text-ink-muted">
+                                        {{ $row->product?->sku }} · {{ $row->product?->unit?->abbreviation }}
+                                    </p>
+                                </div>
+                                @if ($row->isLowStock())
+                                    <span class="status-pill status-pill-inactive shrink-0">{{ __('Low') }}</span>
+                                @endif
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                    <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('On hand') }}</p>
+                                    <p class="mt-0.5 text-[12px] font-extrabold text-ink">{{ number_format((float) $row->quantity_on_hand, 3) }}</p>
+                                </div>
+                                <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                    <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Reorder') }}</p>
+                                    <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }}</p>
+                                </div>
+                            </div>
+                            <div class="card-row-actions" data-cols="1">
+                                <button
+                                    type="button"
+                                    data-detail-preview
+                                    data-url="{{ route('inventory.show', [$locationFocus, $row->product, 'modal' => 1]) }}"
+                                    data-title="{{ $row->product?->name }}"
+                                    data-subtitle="{{ $locationFocus->name }} · {{ $row->product?->sku }} · {{ $row->product?->unit?->abbreviation }}"
+                                    data-loading="{{ __('Loading…') }}"
+                                >
+                                    <x-icon name="eye" :size="14" />
+                                </button>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="px-4 py-8 text-center text-[13px] text-ink-muted">{{ __('No stock rows for this location yet.') }}</div>
+                    @endforelse
+                </div>
+
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -199,12 +304,47 @@
         @if ($viewMode === 'product' && $productFocus)
             <x-card :padding="false">
                 <x-slot:header>
-                    <div class="px-5 pt-1">
-                        <h2 class="text-base font-extrabold text-ink">{{ $productFocus->name }}</h2>
-                        <p class="text-xs font-medium text-ink-muted">{{ $productFocus->sku }} · {{ __('stock by location') }} · {{ __('Reorder') }} {{ number_format((float) $productFocus->reorder_level, 3) }} {{ $productFocus->unit?->abbreviation }}</p>
+                    <div>
+                        <h2 class="text-[13px] font-extrabold text-ink">{{ $productFocus->name }}</h2>
+                        <p class="text-[11px] font-medium text-ink-muted">{{ $productFocus->sku }} · {{ __('stock by location') }} · {{ __('Reorder') }} {{ number_format((float) $productFocus->reorder_level, 3) }} {{ $productFocus->unit?->abbreviation }}</p>
                     </div>
                 </x-slot:header>
-                <div class="overflow-x-auto">
+
+                <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                    @foreach ($rows as $row)
+                        <article class="space-y-2 px-3 py-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="truncate text-[13px] font-extrabold text-ink">{{ $row['location']->name }}</p>
+                                    <p class="mt-0.5 text-[11px] text-ink-muted">{{ $row['location']->code }}</p>
+                                </div>
+                                @if ($row['is_low'])
+                                    <span class="status-pill status-pill-inactive shrink-0">{{ __('Low stock') }}</span>
+                                @else
+                                    <span class="status-pill status-pill-active shrink-0">{{ __('OK') }}</span>
+                                @endif
+                            </div>
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('On hand') }}</p>
+                                <p class="mt-0.5 text-[12px] font-extrabold text-ink">{{ number_format((float) $row['quantity_on_hand'], 3) }}</p>
+                            </div>
+                            <div class="card-row-actions" data-cols="1">
+                                <button
+                                    type="button"
+                                    data-detail-preview
+                                    data-url="{{ route('inventory.show', [$row['location'], $productFocus, 'modal' => 1]) }}"
+                                    data-title="{{ $productFocus->name }}"
+                                    data-subtitle="{{ $row['location']->name }} · {{ $productFocus->sku }} · {{ $productFocus->unit?->abbreviation }}"
+                                    data-loading="{{ __('Loading…') }}"
+                                >
+                                    <x-icon name="eye" :size="14" />
+                                </button>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>

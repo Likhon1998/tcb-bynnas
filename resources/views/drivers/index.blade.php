@@ -1,10 +1,10 @@
 ﻿<x-layouts.app :title="__('Drivers')" :subtitle="__('Transporter profiles for shipments')">
     <div class="page-stack">
         <div class="page-toolbar">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Fleet') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Drivers') }}</h1>
-                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('One driver may operate different vehicles on different days.') }}</p>
+            <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Fleet') }}</p>
+                <h1>{{ __('Drivers') }}</h1>
+                <p>{{ __('One driver may operate different vehicles on different days.') }}</p>
             </div>
             <div class="page-toolbar-actions">
                 <x-button href="{{ route('fleet.index') }}" variant="secondary" size="sm">{{ __('Fleet hub') }}</x-button>
@@ -16,32 +16,75 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Total') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['total']) }}</p></div>
-            <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Active') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['active']) }}</p></div>
-            <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Inactive') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['inactive']) }}</p></div>
+        <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
+            <div class="stat-card stat-card-mint"><p>{{ __('Total') }}</p><p>{{ number_format($summary['total']) }}</p></div>
+            <div class="stat-card stat-card-lime"><p>{{ __('Active') }}</p><p>{{ number_format($summary['active']) }}</p></div>
+            <div class="stat-card stat-card-coral"><p>{{ __('Inactive') }}</p><p>{{ number_format($summary['inactive']) }}</p></div>
         </div>
 
         <x-card>
-            <form method="GET" action="{{ route('drivers.index') }}" class="grid gap-3 md:grid-cols-[1fr_180px_auto_auto]">
+            <form method="GET" action="{{ route('drivers.index') }}" class="filter-bar filter-bar-dense">
                 <div class="relative">
-                    <x-icon name="search" :size="16" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                    <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="{{ __('Search name, mobile, license, NID...') }}" class="ui-input pl-10">
+                    <x-icon name="search" :size="14" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
+                    <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="{{ __('Search name, mobile, license, NID...') }}" class="ui-input !min-h-8 pl-9">
                 </div>
-                <x-form.select name="status">
+                <x-form.select name="status" class="!min-h-8">
                     <option value="">{{ __('All statuses') }}</option>
                     <option value="active" @selected($filters['status'] === 'active')>{{ __('Active') }}</option>
                     <option value="inactive" @selected($filters['status'] === 'inactive')>{{ __('Inactive') }}</option>
                 </x-form.select>
-                <x-button type="submit" variant="secondary"><x-icon name="filter" :size="16" /> {{ __('Filter') }}</x-button>
-                @if ($filters['search'] || $filters['status'])
-                    <x-button href="{{ route('drivers.index') }}" variant="ghost">{{ __('Clear') }}</x-button>
-                @endif
+                <div class="filter-actions flex flex-wrap gap-2">
+                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
+                    @if ($filters['search'] || $filters['status'])
+                        <x-button href="{{ route('drivers.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
+                    @endif
+                </div>
             </form>
         </x-card>
 
         <x-card :padding="false">
-            <div class="overflow-x-auto">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                @forelse ($drivers as $driver)
+                    <article class="space-y-2 px-3 py-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('drivers.show', $driver) }}" class="block truncate text-[13px] font-extrabold text-ink">{{ $driver->name }}</a>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $driver->phone }}</p>
+                            </div>
+                            @if ($driver->is_active)
+                                <span class="status-pill status-pill-active shrink-0">{{ __('Active') }}</span>
+                            @else
+                                <span class="status-pill status-pill-inactive shrink-0">{{ __('Inactive') }}</span>
+                            @endif
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Identification') }}</p>
+                                <p class="mt-0.5 truncate text-[12px] font-bold text-ink">{{ $driver->identificationSummary() }}</p>
+                            </div>
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Shipments') }}</p>
+                                <p class="mt-0.5 text-[12px] font-extrabold text-ink">{{ $driver->shipments_count }}</p>
+                            </div>
+                        </div>
+                        <div class="card-row-actions" data-cols="3">
+                            <x-detail-preview-trigger
+                                :url="route('drivers.show', [$driver, 'modal' => 1])"
+                                :title="$driver->name"
+                                :subtitle="trim(($driver->phone ?: '').' · '.($driver->is_active ? __('Active') : __('Inactive')), ' ·')"
+                            />
+                            <a href="{{ route('drivers.edit', $driver) }}" title="{{ __('Edit') }}"><x-icon name="pencil" :size="14" /></a>
+                            <form method="POST" action="{{ route('drivers.toggle-status', $driver) }}">@csrf @method('PATCH')
+                                <button type="submit" title="{{ __('Toggle status') }}"><x-icon name="power" :size="14" /></button>
+                            </form>
+                        </div>
+                    </article>
+                @empty
+                    <div class="px-4 py-8 text-center text-[13px] text-ink-muted">{{ __('No drivers found.') }}</div>
+                @endforelse
+            </div>
+
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>

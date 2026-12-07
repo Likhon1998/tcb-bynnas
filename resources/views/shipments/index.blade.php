@@ -1,67 +1,145 @@
 ﻿<x-layouts.app :title="__('Shipments')" :subtitle="__('Daily arrival recording and receiving workflow')">
     <div class="page-stack">
         <div class="page-toolbar">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Operations') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Daily Shipments') }}</h1>
-                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Create shipments without changing stock. Confirm receiving to post inventory once.') }}</p>
+            <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
+                <h1>{{ __('Shipments') }}</h1>
+                <p>{{ __('Create shipments without changing stock. Confirm receiving to post inventory once.') }}</p>
             </div>
-            <x-button href="{{ route('shipments.create') }}">
-                <x-icon name="plus" :size="16" />
-                {{ __('New Shipment') }}
-            </x-button>
+            <div class="page-toolbar-actions">
+                <x-button href="{{ route('shipments.create') }}" size="sm">
+                    <x-icon name="plus" :size="14" />
+                    {{ __('New Shipment') }}
+                </x-button>
+            </div>
         </div>
 
         <div class="stat-grid-4">
-            <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Total') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['total']) }}</p></div>
-            <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Pending') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['pending']) }}</p></div>
-            <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Received') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['received']) }}</p></div>
-            <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Partial') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['partial']) }}</p></div>
+            <div class="stat-card stat-card-mint">
+                <p>{{ __('Total') }}</p>
+                <p>{{ number_format($summary['total']) }}</p>
+            </div>
+            <div class="stat-card stat-card-lavender">
+                <p>{{ __('Pending') }}</p>
+                <p>{{ number_format($summary['pending']) }}</p>
+            </div>
+            <div class="stat-card stat-card-lime">
+                <p>{{ __('Received') }}</p>
+                <p>{{ number_format($summary['received']) }}</p>
+            </div>
+            <div class="stat-card stat-card-coral">
+                <p>{{ __('Partial') }}</p>
+                <p>{{ number_format($summary['partial']) }}</p>
+            </div>
         </div>
 
         <x-card>
-            <form method="GET" action="{{ route('shipments.index') }}" class="grid gap-3 lg:grid-cols-4">
-                <div class="relative lg:col-span-2">
-                    <x-icon name="search" :size="16" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft" />
-                    <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="{{ __('Search reference, driver, vehicle, responsible person...') }}" class="ui-input pl-10">
+            <form method="GET" action="{{ route('shipments.index') }}" class="filter-bar filter-bar-dense">
+                <div class="relative">
+                    <x-icon name="search" :size="14" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
+                    <input
+                        type="search"
+                        name="search"
+                        value="{{ $filters['search'] }}"
+                        placeholder="{{ __('Search reference, driver, vehicle...') }}"
+                        class="ui-input !min-h-8 pl-9"
+                    >
                 </div>
-                <x-form.select name="status">
+                <x-form.select name="status" class="!min-h-8">
                     <option value="">{{ __('All statuses') }}</option>
                     @foreach ($statuses as $status)
                         <option value="{{ $status->value }}" @selected($filters['status'] === $status->value)>{{ $status->label() }}</option>
                     @endforeach
                 </x-form.select>
-                <x-form.select name="location_id">
+                <x-form.select name="location_id" class="!min-h-8">
                     <option value="">{{ __('All locations') }}</option>
                     @foreach ($locations as $location)
                         <option value="{{ $location->id }}" @selected($filters['location_id'] == $location->id)>{{ $location->name }}</option>
                     @endforeach
                 </x-form.select>
-                <x-form.select name="driver_id">
+                <x-form.select name="driver_id" class="!min-h-8">
                     <option value="">{{ __('All drivers') }}</option>
                     @foreach ($drivers as $driver)
                         <option value="{{ $driver->id }}" @selected($filters['driver_id'] == $driver->id)>{{ $driver->name }}</option>
                     @endforeach
                 </x-form.select>
-                <x-form.select name="vehicle_id">
+                <x-form.select name="vehicle_id" class="!min-h-8">
                     <option value="">{{ __('All vehicles') }}</option>
                     @foreach ($vehicles as $vehicle)
                         <option value="{{ $vehicle->id }}" @selected($filters['vehicle_id'] == $vehicle->id)>{{ $vehicle->displayName() }}</option>
                     @endforeach
                 </x-form.select>
-                <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input" title="{{ __('From date') }}">
-                <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input" title="{{ __('To date') }}">
-                <div class="flex flex-wrap gap-2 lg:col-span-4">
-                    <x-button type="submit" variant="secondary"><x-icon name="filter" :size="16" /> {{ __('Filter') }}</x-button>
+                <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input !min-h-8" title="{{ __('From date') }}">
+                <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input !min-h-8" title="{{ __('To date') }}">
+                <div class="filter-actions flex flex-wrap gap-2">
+                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
                     @if (collect($filters)->filter()->isNotEmpty())
-                        <x-button href="{{ route('shipments.index') }}" variant="ghost">{{ __('Clear') }}</x-button>
+                        <x-button href="{{ route('shipments.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
                     @endif
                 </div>
             </form>
         </x-card>
 
         <x-card :padding="false">
-            <div class="overflow-x-auto">
+            {{-- Mobile cards --}}
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                @forelse ($shipments as $shipment)
+                    <article class="space-y-2 px-3 py-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('shipments.show', $shipment) }}" class="block truncate text-[13px] font-extrabold text-ink">
+                                    {{ $shipment->reference_number }}
+                                </a>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">
+                                    {{ $shipment->shipment_date?->format('d M Y') }}
+                                    <span class="px-1">·</span>
+                                    {{ $shipment->arrival_time ? \Illuminate\Support\Str::of($shipment->arrival_time)->substr(0, 5) : '—' }}
+                                </p>
+                            </div>
+                            <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase {{ $shipment->status->badgeClasses() }}">
+                                {{ $shipment->status->label() }}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Location') }}</p>
+                                <p class="mt-0.5 truncate text-[12px] font-bold text-ink">{{ $shipment->location?->name ?: '—' }}</p>
+                            </div>
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Products') }}</p>
+                                <p class="mt-0.5 text-[12px] font-extrabold text-ink">{{ $shipment->items_count }}</p>
+                            </div>
+                            <div class="col-span-2 rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Transport') }}</p>
+                                <p class="mt-0.5 truncate text-[12px] font-bold text-ink">{{ $shipment->driver_name ?: $shipment->driver?->name ?: '—' }}</p>
+                                <p class="truncate text-[11px] text-ink-muted">{{ $shipment->vehicle_registration ?: $shipment->vehicle?->plate_number ?: '—' }}</p>
+                            </div>
+                        </div>
+
+                        <div class="card-row-actions" data-cols="{{ $shipment->status->isEditable() ? '3' : '2' }}">
+                            <x-detail-preview-trigger
+                                :url="route('shipments.show', [$shipment, 'modal' => 1])"
+                                :title="$shipment->reference_number"
+                                :subtitle="trim(($shipment->location?->name ?: '').' · '.($shipment->shipment_date?->format('d M Y') ?: '').' · '.$shipment->status->label(), ' ·')"
+                            />
+                            @if ($shipment->status->isEditable())
+                                <a href="{{ route('shipments.edit', $shipment) }}" title="{{ __('Edit') }}">
+                                    <x-icon name="pencil" :size="14" />
+                                </a>
+                            @endif
+                            <a href="{{ route('shipments.print', $shipment) }}" target="_blank" title="{{ __('Print') }}">
+                                <x-icon name="printer" :size="14" />
+                            </a>
+                        </div>
+                    </article>
+                @empty
+                    <div class="px-4 py-8 text-center text-[13px] text-ink-muted">{{ __('No shipments found for the selected filters.') }}</div>
+                @endforelse
+            </div>
+
+            {{-- Desktop table --}}
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>
@@ -99,16 +177,16 @@
                                     </span>
                                 </x-table.td>
                                 <x-table.td>
-                                    <div class="flex items-center justify-end">
+                                    <div class="table-actions">
                                         <x-detail-preview-trigger
                                             :url="route('shipments.show', [$shipment, 'modal' => 1])"
                                             :title="$shipment->reference_number"
                                             :subtitle="trim(($shipment->location?->name ?: '').' · '.($shipment->shipment_date?->format('d M Y') ?: '').' · '.$shipment->status->label(), ' ·')"
                                         />
                                         @if ($shipment->status->isEditable())
-                                            <a href="{{ route('shipments.edit', $shipment) }}" title="{{ __('Edit') }}"><x-icon name="pencil" :size="14" /></a>
+                                            <a href="{{ route('shipments.edit', $shipment) }}" class="table-action" title="{{ __('Edit') }}"><x-icon name="pencil" :size="14" /></a>
                                         @endif
-                                        <a href="{{ route('shipments.print', $shipment) }}" target="_blank" title="{{ __('Print') }}"><x-icon name="printer" :size="14" /></a>
+                                        <a href="{{ route('shipments.print', $shipment) }}" class="table-action" target="_blank" title="{{ __('Print') }}"><x-icon name="printer" :size="14" /></a>
                                     </div>
                                 </x-table.td>
                             </tr>
