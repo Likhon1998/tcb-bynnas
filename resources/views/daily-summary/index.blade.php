@@ -8,7 +8,7 @@
             </div>
             <div class="page-toolbar-actions">
                 <x-button href="{{ route('daily-summary.print', ['date' => $date]) }}" variant="secondary" size="sm" target="_blank"><x-icon name="printer" :size="14" /> {{ __('Print') }}</x-button>
-                <x-button href="{{ route('daily-summary.export.pdf', ['date' => $date]) }}" variant="secondary" size="sm" target="_blank"><x-icon name="file-text" :size="14" /> {{ __('PDF') }}</x-button>
+                <x-button href="{{ route('daily-summary.export.pdf', ['date' => $date]) }}" variant="secondary" size="sm" target="_blank"><x-icon name="scroll-text" :size="14" /> {{ __('PDF') }}</x-button>
                 <x-button href="{{ route('daily-summary.export.excel', ['date' => $date]) }}" variant="secondary" size="sm">{{ __('Excel') }}</x-button>
             </div>
         </div>
