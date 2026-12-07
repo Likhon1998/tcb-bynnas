@@ -30,7 +30,7 @@
 </head>
 <body class="app-shell text-ink antialiased">
     <script>
-        if (window.matchMedia('(min-width: 1024px)').matches) {
+        if (window.matchMedia('(min-width: 1280px)').matches) {
             document.body.classList.add('sidebar-open');
         }
     </script>

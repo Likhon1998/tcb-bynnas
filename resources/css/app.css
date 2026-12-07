@@ -1132,6 +1132,55 @@
         gap: 0.4rem;
     }
 
+    .catalog-manage {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    @media (min-width: 1280px) {
+        .catalog-manage {
+            grid-template-columns: minmax(18rem, 0.9fr) minmax(0, 1.4fr);
+            align-items: start;
+        }
+    }
+
+    .catalog-manage-list {
+        display: grid;
+        gap: 0.65rem;
+        padding: 0.75rem;
+    }
+
+    .catalog-manage-item {
+        display: grid;
+        gap: 0.65rem;
+        border: 1px solid #e4ebe6;
+        border-radius: 0.85rem;
+        background: #fbfcfb;
+        padding: 0.85rem;
+    }
+
+    .catalog-manage-item-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.65rem;
+    }
+
+    .catalog-manage-form {
+        display: grid;
+        gap: 0.55rem;
+    }
+
+    .catalog-manage-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+    }
+
+    .catalog-manage-actions > form {
+        min-width: 0;
+    }
+
     .page-toolbar {
         display: flex;
         flex-wrap: wrap;
@@ -1355,7 +1404,7 @@
         display: block;
     }
 
-    @media (min-width: 1024px) {
+    @media (min-width: 1280px) {
         .sidebar-open .sidebar-overlay {
             display: none;
         }
@@ -1377,7 +1426,7 @@
         }
     }
 
-    @media (min-width: 1024px) {
+    @media (min-width: 1280px) {
         .sidebar-open .app-main {
             /* Equal gap: left of sidebar, between sidebar & page, right of page */
             padding-left: calc(var(--sidebar-w) + (var(--page-gap) * 2));
@@ -2647,8 +2696,8 @@
     }
 }
 
-/* —— Native-style mobile app shell —— */
-@media (max-width: 1023px) {
+/* —— Native-style mobile/tablet app shell —— */
+@media (max-width: 1279px) {
     html,
     body.app-shell {
         overflow-x: hidden;
@@ -2922,7 +2971,7 @@
     }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
     .mobile-bottom-nav {
         display: none !important;
     }

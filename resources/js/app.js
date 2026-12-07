@@ -246,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggleBtn = document.getElementById('sidebar-toggle');
     const closeBtn = document.getElementById('sidebar-close');
 
-    const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
+    const isDesktop = () => window.matchMedia('(min-width: 1280px)').matches;
 
     const setSidebarOpen = (open) => {
         document.body.classList.toggle('sidebar-open', open);
@@ -264,8 +264,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeSidebar = () => setSidebarOpen(false);
     const toggleSidebar = () => setSidebarOpen(!document.body.classList.contains('sidebar-open'));
 
-    // Desktop starts open; mobile starts closed.
-    if (window.innerWidth >= 1024) {
+    // Wide desktop starts open; phones/tablets start closed (overlay drawer).
+    if (window.innerWidth >= 1280) {
         setSidebarOpen(true);
     } else {
         setSidebarOpen(false);
