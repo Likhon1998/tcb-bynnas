@@ -3193,17 +3193,27 @@
         overflow-x: hidden !important;
     }
 
+    /* Never crush table text into vertical characters on mobile */
     .ui-table {
         min-width: 0 !important;
         width: 100% !important;
-        table-layout: fixed !important;
+        table-layout: auto !important;
     }
 
-    /* keep tables from forcing page width; prefer page-level mobile cards */
     .ui-table thead th,
     .ui-table tbody td {
-        white-space: normal;
-        overflow-wrap: anywhere;
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+        word-break: normal !important;
+    }
+
+    .ui-table .cell-code,
+    .ui-table .cell-title,
+    .ui-table .cell-meta {
+        white-space: nowrap !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
     }
 
     .ui-modal {

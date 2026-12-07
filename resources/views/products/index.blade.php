@@ -83,7 +83,101 @@
         </x-card>
 
         <x-card :padding="false">
-            <div class="overflow-x-auto">
+            {{-- Mobile product cards --}}
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                @forelse ($products as $product)
+                    <article class="space-y-2.5 px-3 py-3">
+                        <div class="flex items-start gap-2.5">
+                            <div class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface">
+                                @if ($product->imageUrl())
+                                    <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" class="size-11 object-cover">
+                                @else
+                                    <x-icon name="package" :size="16" class="text-ink-soft" />
+                                @endif
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-start justify-between gap-2">
+                                    <a href="{{ route('products.show', $product) }}" class="block truncate text-[13px] font-extrabold text-ink">
+                                        {{ $product->name }}
+                                    </a>
+                                    @if ($product->is_active)
+                                        <span class="status-pill status-pill-active shrink-0">{{ __('Active') }}</span>
+                                    @else
+                                        <span class="status-pill status-pill-inactive shrink-0">{{ __('Inactive') }}</span>
+                                    @endif
+                                </div>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">
+                                    <span class="font-semibold text-ink-soft">{{ $product->sku }}</span>
+                                    @if ($product->brand)
+                                        <span class="px-1">·</span>{{ $product->brand->name }}
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Category') }}</p>
+                                <p class="mt-0.5 truncate text-[12px] font-bold text-ink">{{ $product->category?->name ?: '—' }}</p>
+                            </div>
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Stock overview') }}</p>
+                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) ($product->total_stock ?? 0), 3) }}</p>
+                            </div>
+                            <div class="col-span-2 rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Unit') }}</p>
+                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ $product->unit?->abbreviation ?: '—' }}</p>
+                                <p class="mt-0.5 text-[11px] text-ink-muted">{{ $product->packSummary() }}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <x-detail-preview-trigger
+                                :url="route('products.show', [$product, 'modal' => 1])"
+                                :title="$product->name"
+                                :subtitle="trim(($product->sku ?: '').' · '.($product->brand?->name ?: '').' · '.($product->category?->name ?: ''), ' ·')"
+                                class="inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-[#d8e1db] bg-white"
+                            />
+                            @if (auth()->user()?->hasPermission('products.manage'))
+                                <a href="{{ route('products.edit', $product) }}" class="inline-flex min-h-8 items-center justify-center rounded-lg border border-[#d8e1db] bg-white text-ink" title="{{ __('Edit') }}">
+                                    <x-icon name="pencil" :size="14" />
+                                </a>
+                                <form method="POST" action="{{ route('products.toggle-status', $product) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-[#d8e1db] bg-white text-ink" title="{{ __('Toggle status') }}">
+                                        <x-icon name="power" :size="14" />
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm(@js(__('Delete this product? Inventory history will be preserved.')))">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-[#f0c9c9] bg-[#fdecec] text-[#c40000]" title="{{ __('Delete') }}">
+                                        <x-icon name="trash-2" :size="14" />
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    </article>
+                @empty
+                    <div class="px-4 py-8 text-center">
+                        <x-icon name="package" :size="22" class="mx-auto text-ink-soft" />
+                        <p class="mt-2 text-[13px] font-bold text-ink">{{ __('No products found') }}</p>
+                        <p class="mt-0.5 text-[12px] text-ink-muted">{{ __('Add a centrally defined product to use across all locations.') }}</p>
+                        @if (auth()->user()?->hasPermission('products.manage'))
+                            <div class="mt-3">
+                                <x-button href="{{ route('products.create') }}" size="sm">
+                                    <x-icon name="plus" :size="14" />
+                                    {{ __('Add product') }}
+                                </x-button>
+                            </div>
+                        @endif
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- Desktop table --}}
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>
