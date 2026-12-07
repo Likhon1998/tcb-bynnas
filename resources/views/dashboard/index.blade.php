@@ -115,7 +115,7 @@
                         <x-button href="{{ route('daily-summary.index') }}" variant="secondary" size="sm">{{ __('View') }}</x-button>
                     </div>
                 </x-slot:header>
-                <ul class="space-y-1.5">
+                <ul class="grid grid-cols-2 gap-x-2 gap-y-1.5">
                     @foreach ($summaryRows as [$label, $value, $icon, $tone])
                         <li class="summary-item">
                             <span class="summary-item-icon hero-metric-icon {{ $tone }} !shadow-none">
