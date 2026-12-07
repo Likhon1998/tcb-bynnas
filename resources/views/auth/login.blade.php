@@ -77,17 +77,22 @@
                 {{-- RIGHT --}}
                 <section class="login-auth">
                     <div class="login-auth-inner">
-                        <div class="login-mobile-brand">
-                            <img src="{{ asset('images/bynnas-tcb-mark.svg') }}" alt="" class="login-logo-sm" width="28" height="28" decoding="async">
-                            <span class="brand-wordmark">
-                                <span class="brand-wordmark-green">BYNNAS</span>
-                                <span class="brand-wordmark-red"> TCB</span>
+                        <header class="login-mobile-brand">
+                            <img src="{{ asset('images/bynnas-tcb-mark.svg') }}" alt="" class="login-logo-sm" width="40" height="40" decoding="async">
+                            <span class="login-mobile-brand-copy">
+                                <span class="brand-wordmark">
+                                    <span class="brand-wordmark-green">BYNNAS</span>
+                                    <span class="brand-wordmark-red"> TCB</span>
+                                </span>
+                                <span class="login-mobile-brand-tag">Business Manager</span>
                             </span>
-                        </div>
+                        </header>
 
-                        <p class="login-kicker">{{ __('Login') }}</p>
-                        <h2 class="login-title">{{ __('Welcome back') }}</h2>
-                        <p class="login-subtitle">{{ __('Sign in to continue managing your business.') }}</p>
+                        <div class="login-copy">
+                            <p class="login-kicker">{{ __('Login') }}</p>
+                            <h2 class="login-title">{{ __('Welcome back') }}</h2>
+                            <p class="login-subtitle">{{ __('Sign in to continue managing your business.') }}</p>
+                        </div>
 
                         @if (session('status'))
                             <div class="login-alert" role="status">
@@ -109,7 +114,7 @@
                             <div class="login-field">
                                 <label for="email" class="login-label">{{ __('Email address') }}</label>
                                 <div class="login-control @error('email') is-invalid @enderror">
-                                    <x-icon name="mail" :size="14" class="login-ico" />
+                                    <x-icon name="mail" :size="15" class="login-ico" />
                                     <input
                                         id="email"
                                         name="email"
@@ -130,7 +135,7 @@
                             <div class="login-field">
                                 <label for="password" class="login-label">{{ __('Password') }}</label>
                                 <div class="login-control @error('password') is-invalid @enderror">
-                                    <x-icon name="lock" :size="14" class="login-ico" />
+                                    <x-icon name="lock" :size="15" class="login-ico" />
                                     <input
                                         id="password"
                                         name="password"
@@ -142,8 +147,8 @@
                                         data-password-input
                                     >
                                     <button type="button" class="login-eye" data-password-toggle aria-label="{{ __('Show password') }}">
-                                        <span data-eye-show><x-icon name="eye" :size="14" /></span>
-                                        <span data-eye-hide class="hidden"><x-icon name="eye-off" :size="14" /></span>
+                                        <span data-eye-show><x-icon name="eye" :size="15" /></span>
+                                        <span data-eye-hide class="hidden"><x-icon name="eye-off" :size="15" /></span>
                                     </button>
                                 </div>
                                 @error('password')
@@ -151,23 +156,23 @@
                                 @enderror
                             </div>
 
-                            <label class="login-remember">
-                                <input type="checkbox" name="remember" value="1" class="login-checkbox" @checked(old('remember'))>
-                                <span>{{ __('Remember me') }}</span>
-                            </label>
-
-                            <div class="login-actions">
+                            <div class="login-meta">
+                                <label class="login-remember">
+                                    <input type="checkbox" name="remember" value="1" class="login-checkbox" @checked(old('remember'))>
+                                    <span>{{ __('Remember me') }}</span>
+                                </label>
                                 <span class="login-forgot" title="{{ __('Contact your administrator to reset your password') }}">
                                     {{ __('Forgot password?') }}
                                 </span>
-                                <button type="submit" class="login-submit" data-login-submit>
-                                    <span data-submit-label>{{ __('Sign in') }}</span>
-                                    <span data-submit-loading class="hidden">
-                                        <span class="login-spinner" aria-hidden="true"></span>
-                                        {{ __('Signing in…') }}
-                                    </span>
-                                </button>
                             </div>
+
+                            <button type="submit" class="login-submit" data-login-submit>
+                                <span data-submit-label>{{ __('Sign in') }}</span>
+                                <span data-submit-loading class="hidden">
+                                    <span class="login-spinner" aria-hidden="true"></span>
+                                    {{ __('Signing in…') }}
+                                </span>
+                            </button>
                         </form>
 
                         <p class="login-secure">{{ __('Secure business access') }}</p>
