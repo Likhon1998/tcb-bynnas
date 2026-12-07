@@ -753,28 +753,6 @@
         border-radius: 0.65rem;
     }
 
-    /* Mobile: prevent horizontal swipe/slide caused by wide tables or overflow containers */
-    @media (max-width: 1279px) {
-        html,
-        body {
-            overscroll-behavior-x: none;
-        }
-
-        .overflow-x-auto {
-            overflow-x: hidden !important;
-        }
-
-        .ui-table-wrap,
-        .glass-panel .overflow-x-auto:has(.ui-table) {
-            overflow-x: hidden !important;
-        }
-
-        .ui-table {
-            min-width: 0 !important;
-            table-layout: fixed;
-        }
-    }
-
     .ui-table-wrap {
         border: 1px solid rgba(48, 65, 93, 0.12);
         border-radius: 0.65rem;
@@ -2845,9 +2823,11 @@
 /* —— Native-style mobile/tablet app shell —— */
 @media (max-width: 1279px) {
     html,
+    body,
     body.app-shell {
         overflow-x: hidden;
         max-width: 100vw;
+        overscroll-behavior-x: none;
     }
 
     .app-shell {
@@ -2999,9 +2979,37 @@
         min-height: 2.85rem;
     }
 
+    /* force all filter grids to single column on mobile */
+    .filter-bar,
     .filter-bar-locations,
-    .filter-bar-products {
+    .filter-bar-products,
+    .app-shell .grid.gap-3,
+    .app-shell form.grid,
+    x-card form {
         grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* except the page-toolbar stat cards which should be 2-col */
+    .app-shell .grid.grid-cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    .app-shell .grid.grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    /* stat card text tighter */
+    .stat-card > p:first-child {
+        font-size: 9px !important;
+    }
+
+    .stat-card > p:last-child {
+        font-size: 0.9rem !important;
+    }
+
+    /* page-toolbar: compact subtitle to 1 line */
+    .page-toolbar-copy > p:not(:first-child) {
+        display: none !important;
     }
 
     .filter-bar .ui-input,
@@ -3019,17 +3027,30 @@
         min-height: 5.5rem;
     }
 
+    /* — no horizontal swipe on any table or overflow wrapper — */
     .ui-table-wrap,
     .glass-panel .overflow-x-auto:has(.ui-table),
     .overflow-x-auto {
         max-width: 100%;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior-x: contain;
+        overflow-x: hidden !important;
     }
 
     .ui-table {
-        min-width: 32rem;
+        min-width: 0 !important;
+        width: 100% !important;
+        table-layout: fixed !important;
+    }
+
+    /* hide non-essential columns so the first two fit */
+    .ui-table thead th:nth-child(n+3),
+    .ui-table tbody td:nth-child(n+3) {
+        display: none;
+    }
+
+    /* always show first col (name/ref) and last col (actions) */
+    .ui-table thead th:last-child,
+    .ui-table tbody td:last-child {
+        display: table-cell !important;
     }
 
     .ui-modal {
