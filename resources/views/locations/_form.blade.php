@@ -38,20 +38,6 @@
         :placeholder="__('City / area')"
     />
 
-    <x-form.input
-        name="contact_person"
-        :label="__('Contact Person')"
-        :value="old('contact_person', $location->contact_person)"
-        :placeholder="__('Responsible person')"
-    />
-
-    <x-form.input
-        name="contact_number"
-        :label="__('Contact Number')"
-        :value="old('contact_number', $location->contact_number)"
-        placeholder="01XXXXXXXXX"
-    />
-
     <x-form.select name="is_active" :label="__('Status')" required>
         <option value="1" @selected((string) old('is_active', $location->is_active ? '1' : '0') === '1')>{{ __('Active') }}</option>
         <option value="0" @selected((string) old('is_active', $location->is_active ? '1' : '0') === '0')>{{ __('Inactive') }}</option>

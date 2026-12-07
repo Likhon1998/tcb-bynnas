@@ -3,14 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\ShipmentStatus;
-use App\Models\Driver;
 use App\Models\Location;
 use App\Models\LocationInventory;
 use App\Models\Product;
 use App\Models\Shipment;
 use App\Models\User;
-use App\Models\Vehicle;
-use App\Models\Worker;
 use App\Services\ShipmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -25,16 +22,18 @@ class ShipmentManagementTest extends TestCase
         $this->get(route('shipments.index'))->assertRedirect(route('login'));
     }
 
-    public function test_creating_shipment_does_not_increase_stock(): void
+    public function test_creating_shipment_receives_and_increases_stock(): void
     {
-        [$user, $location, $product, $driver, $vehicle, $worker] = $this->seedShipmentDeps();
+        [$user, $location, $product] = $this->seedShipmentDeps();
 
         $response = $this->actingAs($user)->post(route('shipments.store'), [
             'location_id' => $location->id,
             'shipment_date' => now()->toDateString(),
             'arrival_time' => '10:15',
-            'driver_id' => $driver->id,
-            'vehicle_id' => $vehicle->id,
+            'driver_name' => 'Karim Driver',
+            'driver_phone' => '01711112222',
+            'vehicle_registration' => 'DHAKA-SHP-01',
+            'vehicle_type' => 'Truck',
             'responsible_person' => 'Rahim Supervisor',
             'notes' => 'Morning arrival',
             'items' => [
@@ -47,7 +46,7 @@ class ShipmentManagementTest extends TestCase
             ],
             'workers' => [
                 [
-                    'worker_id' => $worker->id,
+                    'worker_name' => 'Hasan Loader',
                     'role' => 'Unloading',
                 ],
             ],
@@ -57,41 +56,53 @@ class ShipmentManagementTest extends TestCase
         $this->assertNotNull($shipment);
         $response->assertRedirect(route('shipments.show', $shipment));
 
-        $this->assertSame(ShipmentStatus::Pending, $shipment->status);
-        $this->assertNull($shipment->inventory_posted_at);
-        $this->assertSame($driver->name, $shipment->driver_name);
-        $this->assertSame($driver->phone, $shipment->driver_phone);
-        $this->assertSame($vehicle->plate_number, $shipment->vehicle_registration);
-        $this->assertDatabaseCount('location_inventories', 0);
-        $this->assertDatabaseCount('inventory_transactions', 0);
+        $this->assertSame(ShipmentStatus::Received, $shipment->status);
+        $this->assertNotNull($shipment->inventory_posted_at);
+        $this->assertSame($user->id, $shipment->confirmed_by);
+        $this->assertNull($shipment->driver_id);
+        $this->assertNull($shipment->vehicle_id);
+        $this->assertSame('Karim Driver', $shipment->driver_name);
+        $this->assertSame('01711112222', $shipment->driver_phone);
+        $this->assertSame('DHAKA-SHP-01', $shipment->vehicle_registration);
+        $this->assertDatabaseHas('location_inventories', [
+            'location_id' => $location->id,
+            'product_id' => $product->id,
+            'quantity_on_hand' => 100,
+        ]);
+        $this->assertDatabaseCount('inventory_transactions', 1);
         $this->assertDatabaseHas('shipment_workers', [
             'shipment_id' => $shipment->id,
-            'worker_id' => $worker->id,
-            'worker_name' => $worker->name,
+            'worker_id' => null,
+            'worker_name' => 'Hasan Loader',
             'role' => 'Unloading',
         ]);
     }
 
     public function test_confirming_shipment_posts_received_quantity_once(): void
     {
-        [$user, $location, $product, $driver, $vehicle] = $this->seedShipmentDeps();
+        [$user, $location, $product] = $this->seedShipmentDeps();
+        $service = app(ShipmentService::class);
 
-        $this->actingAs($user)->post(route('shipments.store'), [
-            'location_id' => $location->id,
-            'shipment_date' => now()->toDateString(),
-            'driver_id' => $driver->id,
-            'vehicle_id' => $vehicle->id,
-            'responsible_person' => 'Site Lead',
-            'items' => [
+        $shipment = $service->create(
+            [
+                'location_id' => $location->id,
+                'shipment_date' => now()->toDateString(),
+                'driver_name' => 'Karim Driver',
+                'vehicle_registration' => 'DHAKA-SHP-01',
+                'responsible_person' => 'Site Lead',
+            ],
+            [
                 [
                     'product_id' => $product->id,
                     'expected_quantity' => 100,
                     'received_quantity' => 100,
                 ],
             ],
-        ])->assertRedirect();
-
-        $shipment = Shipment::query()->with('items')->firstOrFail();
+            [],
+            $user,
+            [],
+            false,
+        );
 
         $this->actingAs($user)
             ->post(route('shipments.confirm.store', $shipment), [
@@ -143,15 +154,15 @@ class ShipmentManagementTest extends TestCase
 
     public function test_full_receive_marks_shipment_received(): void
     {
-        [$user, $location, $product, $driver, $vehicle] = $this->seedShipmentDeps();
+        [$user, $location, $product] = $this->seedShipmentDeps();
         $service = app(ShipmentService::class);
 
         $shipment = $service->create(
             [
                 'location_id' => $location->id,
                 'shipment_date' => now()->toDateString(),
-                'driver_id' => $driver->id,
-                'vehicle_id' => $vehicle->id,
+                'driver_name' => 'Karim Driver',
+                'vehicle_registration' => 'DHAKA-SHP-01',
                 'responsible_person' => 'Lead',
             ],
             [
@@ -165,9 +176,7 @@ class ShipmentManagementTest extends TestCase
             $user,
         );
 
-        $confirmed = $service->confirmReceiving($shipment, $user);
-
-        $this->assertSame(ShipmentStatus::Received, $confirmed->status);
+        $this->assertSame(ShipmentStatus::Received, $shipment->status);
         $this->assertDatabaseHas('location_inventories', [
             'location_id' => $location->id,
             'product_id' => $product->id,
@@ -177,15 +186,15 @@ class ShipmentManagementTest extends TestCase
 
     public function test_confirmed_shipment_cannot_be_edited(): void
     {
-        [$user, $location, $product, $driver, $vehicle] = $this->seedShipmentDeps();
+        [$user, $location, $product] = $this->seedShipmentDeps();
         $service = app(ShipmentService::class);
 
         $shipment = $service->create(
             [
                 'location_id' => $location->id,
                 'shipment_date' => now()->toDateString(),
-                'driver_id' => $driver->id,
-                'vehicle_id' => $vehicle->id,
+                'driver_name' => 'Karim Driver',
+                'vehicle_registration' => 'DHAKA-SHP-01',
             ],
             [
                 [
@@ -198,16 +207,14 @@ class ShipmentManagementTest extends TestCase
             $user,
         );
 
-        $service->confirmReceiving($shipment, $user);
-
         $this->expectException(RuntimeException::class);
         $service->update(
             $shipment->fresh(),
             [
                 'location_id' => $location->id,
                 'shipment_date' => now()->toDateString(),
-                'driver_id' => $driver->id,
-                'vehicle_id' => $vehicle->id,
+                'driver_name' => 'Karim Driver',
+                'vehicle_registration' => 'DHAKA-SHP-01',
             ],
             [
                 [
@@ -223,9 +230,8 @@ class ShipmentManagementTest extends TestCase
 
     public function test_shipments_can_be_filtered(): void
     {
-        [$user, $location, $product, $driver, $vehicle] = $this->seedShipmentDeps();
+        [$user, $location, $product] = $this->seedShipmentDeps();
         $otherLocation = Location::factory()->create(['name' => 'Other Branch']);
-        $otherDriver = Driver::factory()->create(['name' => 'Other Driver']);
 
         $service = app(ShipmentService::class);
 
@@ -233,8 +239,8 @@ class ShipmentManagementTest extends TestCase
             [
                 'location_id' => $location->id,
                 'shipment_date' => now()->toDateString(),
-                'driver_id' => $driver->id,
-                'vehicle_id' => $vehicle->id,
+                'driver_name' => 'Karim Driver',
+                'vehicle_registration' => 'DHAKA-SHP-01',
                 'responsible_person' => 'Alpha Lead',
             ],
             [['product_id' => $product->id, 'received_quantity' => 5]],
@@ -246,8 +252,8 @@ class ShipmentManagementTest extends TestCase
             [
                 'location_id' => $otherLocation->id,
                 'shipment_date' => now()->subDay()->toDateString(),
-                'driver_id' => $otherDriver->id,
-                'vehicle_id' => $vehicle->id,
+                'driver_name' => 'Other Driver',
+                'vehicle_registration' => 'DHAKA-SHP-02',
                 'responsible_person' => 'Beta Lead',
             ],
             [['product_id' => $product->id, 'received_quantity' => 8]],
@@ -258,8 +264,6 @@ class ShipmentManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('shipments.index', [
                 'location_id' => $location->id,
-                'driver_id' => $driver->id,
-                'vehicle_id' => $vehicle->id,
                 'search' => 'Alpha',
             ]))
             ->assertOk()
@@ -267,9 +271,56 @@ class ShipmentManagementTest extends TestCase
             ->assertDontSee('Beta Lead');
     }
 
+    public function test_shipment_stores_and_lists_delivery_expenses(): void
+    {
+        [$user, $location, $product] = $this->seedShipmentDeps();
+
+        $response = $this->actingAs($user)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'driver_name' => 'Karim Driver',
+            'vehicle_registration' => 'DHAKA-SHP-01',
+            'responsible_person' => 'Expense Lead',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'expected_quantity' => 10,
+                    'received_quantity' => 10,
+                    'unit_cost' => 100,
+                ],
+            ],
+            'expenses' => [
+                ['title' => 'Delivery charge', 'amount' => 500, 'notes' => 'Truck fare'],
+                ['title' => 'Unloading labour', 'amount' => 200, 'notes' => ''],
+                ['title' => '', 'amount' => 50, 'notes' => 'ignored blank'],
+            ],
+        ]);
+
+        $shipment = Shipment::query()->firstOrFail();
+        $response->assertRedirect(route('shipments.show', $shipment));
+
+        $this->assertDatabaseCount('shipment_expenses', 2);
+        $this->assertEquals('700.00', (string) $shipment->fresh()->expenses_total);
+        $this->assertEquals('1700.00', $shipment->fresh()->landedTotal());
+
+        $this->actingAs($user)
+            ->get(route('shipments.show', $shipment))
+            ->assertOk()
+            ->assertSee('Delivery charge')
+            ->assertSee('Unloading labour')
+            ->assertSee('500.00')
+            ->assertSee('200.00');
+
+        $this->actingAs($user)
+            ->get(route('shipments.print', $shipment))
+            ->assertOk()
+            ->assertSee('Delivery charge')
+            ->assertSee('700.00');
+    }
+
     public function test_shipment_print_and_detail_views_render(): void
     {
-        [$user, $location, $product, $driver, $vehicle, $worker] = $this->seedShipmentDeps();
+        [$user, $location, $product] = $this->seedShipmentDeps();
         $service = app(ShipmentService::class);
 
         $shipment = $service->create(
@@ -277,13 +328,17 @@ class ShipmentManagementTest extends TestCase
                 'location_id' => $location->id,
                 'shipment_date' => now()->toDateString(),
                 'arrival_time' => '08:45',
-                'driver_id' => $driver->id,
-                'vehicle_id' => $vehicle->id,
+                'driver_name' => 'Karim Driver',
+                'vehicle_registration' => 'DHAKA-SHP-01',
                 'responsible_person' => 'Print Lead',
             ],
             [['product_id' => $product->id, 'expected_quantity' => 20, 'received_quantity' => 18]],
-            [['worker_id' => $worker->id, 'role' => 'Counting']],
+            [['worker_name' => 'Hasan Loader', 'role' => 'Counting']],
             $user,
+            [
+                ['title' => 'Delivery charge', 'amount' => 150, 'notes' => 'Gate fee'],
+                ['title' => 'Other expense', 'amount' => 50],
+            ],
         );
 
         $this->actingAs($user)
@@ -291,36 +346,27 @@ class ShipmentManagementTest extends TestCase
             ->assertOk()
             ->assertSee($shipment->reference_number)
             ->assertSee('Print Lead')
-            ->assertSee('Confirm Receiving');
+            ->assertSee('Delivery charge')
+            ->assertSee(__('Received'));
 
         $this->actingAs($user)
             ->get(route('shipments.print', $shipment))
             ->assertOk()
             ->assertSee($shipment->reference_number)
             ->assertSee($product->name)
-            ->assertSee($worker->name);
+            ->assertSee('Hasan Loader')
+            ->assertSee('Other expense');
     }
 
     /**
-     * @return array{0: User, 1: Location, 2: Product, 3: Driver, 4: Vehicle, 5: Worker}
+     * @return array{0: User, 1: Location, 2: Product}
      */
     private function seedShipmentDeps(): array
     {
         $user = User::factory()->create();
         $location = Location::factory()->create(['name' => 'Main Depot']);
         $product = Product::factory()->create(['name' => 'TCB Rice 50kg']);
-        $driver = Driver::factory()->create(['name' => 'Karim Driver', 'phone' => '01711112222']);
-        $vehicle = Vehicle::factory()->create([
-            'plate_number' => 'DHAKA-SHP-01',
-            'type' => 'Truck',
-            'default_driver_id' => $driver->id,
-        ]);
-        $worker = Worker::factory()->create([
-            'location_id' => $location->id,
-            'name' => 'Hasan Loader',
-            'position' => 'Loader',
-        ]);
 
-        return [$user, $location, $product, $driver, $vehicle, $worker];
+        return [$user, $location, $product];
     }
 }

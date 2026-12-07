@@ -26,13 +26,6 @@ return [
         'icon' => 'package',
         'items' => [
             [
-                'label' => 'Locations',
-                'route' => 'locations.index',
-                'icon' => 'map-pin',
-                'ready' => true,
-                'permission' => 'locations.manage',
-            ],
-            [
                 'label' => 'Products',
                 'route' => 'products.index',
                 'icon' => 'package',
@@ -134,13 +127,6 @@ return [
                 'ready' => true,
                 'permission' => 'workers.manage',
             ],
-            [
-                'label' => 'Drivers & Vehicles',
-                'route' => 'fleet.index',
-                'icon' => 'car',
-                'ready' => true,
-                'permission' => 'fleet.manage',
-            ],
         ],
     ],
     [
@@ -174,6 +160,13 @@ return [
         'group' => 'System',
         'icon' => 'settings',
         'items' => [
+            [
+                'label' => 'Locations',
+                'route' => 'locations.index',
+                'icon' => 'map-pin',
+                'ready' => true,
+                'permission' => 'locations.manage',
+            ],
             [
                 'label' => 'User Management',
                 'route' => 'users.index',

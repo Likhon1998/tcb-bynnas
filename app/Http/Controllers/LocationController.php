@@ -19,7 +19,7 @@ class LocationController extends Controller
     public function index(Request $request): View
     {
         $locations = Location::query()
-            ->withCount(['workers', 'inventories', 'shipments', 'sales'])
+            ->withCount(['workers', 'inventories', 'shipments', 'sales', 'users'])
             ->search($request->string('search')->trim()->toString())
             ->status($request->string('status')->toString())
             ->latest()
@@ -47,7 +47,7 @@ class LocationController extends Controller
 
     public function store(StoreLocationRequest $request): RedirectResponse
     {
-        $location = Location::query()->create($request->validated());
+        $location = Location::query()->create($request->locationAttributes());
 
         $this->activityLogger->log(
             action: 'location.created',
@@ -74,7 +74,10 @@ class LocationController extends Controller
             'sales',
             'stockAdjustments',
             'attendances',
+            'users',
         ]);
+
+        $location->load(['users.role']);
 
         $workers = $location->workers()
             ->latest()
@@ -115,7 +118,7 @@ class LocationController extends Controller
 
     public function update(UpdateLocationRequest $request, Location $location): RedirectResponse
     {
-        $location->update($request->validated());
+        $location->update($request->locationAttributes());
 
         $this->activityLogger->log(
             action: 'location.updated',
@@ -152,4 +155,5 @@ class LocationController extends Controller
 
         return back()->with('status', __('Location :state successfully.', ['state' => __($state)]));
     }
+
 }

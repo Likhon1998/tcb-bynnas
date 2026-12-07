@@ -19,6 +19,8 @@ class Product extends Model
         'product_category_id',
         'product_unit_id',
         'product_brand_id',
+        'pack_name',
+        'piece_name',
         'pieces_per_carton',
         'base_qty_per_piece',
         'name',
@@ -104,6 +106,32 @@ class Product extends Model
         return $this->belongsTo(ProductBrand::class, 'product_brand_id');
     }
 
+    public function packName(): string
+    {
+        $name = trim((string) ($this->pack_name ?? ''));
+
+        return $name !== '' ? $name : __('Carton');
+    }
+
+    public function pieceName(): string
+    {
+        $name = trim((string) ($this->piece_name ?? ''));
+        if ($name !== '') {
+            return $name;
+        }
+
+        $unit = strtolower((string) ($this->unit?->abbreviation ?? ''));
+        if (in_array($unit, ['l', 'lt', 'ltr', 'liter', 'litre'], true)) {
+            return __('Bottle');
+        }
+
+        if (in_array($unit, ['kg', 'g'], true)) {
+            return __('Packet');
+        }
+
+        return __('Piece');
+    }
+
     public function cartonToBaseFactor(): float
     {
         return max(1, (int) $this->pieces_per_carton) * max(0.001, (float) $this->base_qty_per_piece);
@@ -114,13 +142,24 @@ class Product extends Model
         $unit = $this->unit?->abbreviation ?: __('unit');
         $pieces = max(1, (int) $this->pieces_per_carton);
         $perPiece = number_format((float) $this->base_qty_per_piece, 3);
-        $perCtn = number_format($this->cartonToBaseFactor(), 3);
+        $perPack = number_format($this->cartonToBaseFactor(), 3);
+        $pack = $this->packName();
 
-        return __('1 ctn = :pieces × :per_piece :unit = :total :unit', [
-            'pieces' => $pieces,
-            'per_piece' => $perPiece,
+        if ($pieces === 1) {
+            return __('1 :pack = :total :unit', [
+                'pack' => $pack,
+                'total' => $perPack,
+                'unit' => $unit,
+            ]);
+        }
+
+        return __('1 :pack = :count :inner × :qty :unit = :total :unit', [
+            'pack' => $pack,
+            'count' => $pieces,
+            'inner' => $this->pieceName(),
+            'qty' => $perPiece,
             'unit' => $unit,
-            'total' => $perCtn,
+            'total' => $perPack,
         ]);
     }
 

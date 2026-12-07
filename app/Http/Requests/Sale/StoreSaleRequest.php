@@ -5,6 +5,7 @@ namespace App\Http\Requests\Sale;
 use App\Enums\SaleTransactionType;
 use App\Models\Product;
 use App\Support\LocationAccess;
+use App\Support\MobileNumber;
 use App\Support\QuantityMeasure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -99,6 +100,16 @@ class StoreSaleRequest extends FormRequest
             'header' => collect($data)->except(['items', 'confirm'])->all(),
             'items' => array_values($data['items']),
             'confirm' => $this->boolean('confirm'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'customer_phone.regex' => MobileNumber::message(),
         ];
     }
 }

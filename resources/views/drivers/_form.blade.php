@@ -1,4 +1,4 @@
-﻿@props(['driver' => null])
+@props(['driver' => null])
 
 @php
     $driver = $driver ?? new \App\Models\Driver(['is_active' => true]);
@@ -6,7 +6,19 @@
 
 <div class="form-grid form-grid-2">
     <x-form.input name="name" :label="__('Driver Name')" :value="old('name', $driver->name)" required :placeholder="__('Full name')" />
-    <x-form.input name="phone" :label="__('Mobile Number')" :value="old('phone', $driver->phone)" required placeholder="01XXXXXXXXX" />
+    <x-form.input
+        name="phone"
+        type="tel"
+        inputmode="numeric"
+        autocomplete="tel"
+        maxlength="11"
+        pattern="01[3-9][0-9]{8}"
+        data-mobile-input
+        :label="__('Mobile Number')"
+        :value="old('phone', $driver->phone)"
+        required
+        :placeholder="__('e.g. 01712-345678')"
+    />
     <x-form.input name="license_number" :label="__('License Number')" :value="old('license_number', $driver->license_number)" :placeholder="__('Optional identification')" />
     <x-form.input name="nid_number" :label="__('NID Number')" :value="old('nid_number', $driver->nid_number)" :placeholder="__('Optional identification')" />
     <x-form.select name="is_active" :label="__('Status')" required>

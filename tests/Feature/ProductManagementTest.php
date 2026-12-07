@@ -46,7 +46,6 @@ class ProductManagementTest extends TestCase
             'product_category_id' => $category->id,
             'product_unit_id' => $unit->id,
             'description' => 'Central catalog item',
-            'default_cost' => 55,
             'reorder_level' => 20,
             'is_active' => '1',
         ]);
@@ -79,7 +78,6 @@ class ProductManagementTest extends TestCase
             'product_category_id' => $product->product_category_id,
             'product_unit_id' => $product->product_unit_id,
             'description' => 'Updated info only',
-            'default_cost' => 80,
             'reorder_level' => 15,
             'is_active' => '1',
         ])->assertRedirect(route('products.show', $product));
@@ -87,7 +85,7 @@ class ProductManagementTest extends TestCase
         $this->assertDatabaseHas('products', [
             'id' => $product->id,
             'name' => 'Renamed Product',
-            'default_cost' => 80,
+            'reorder_level' => 15,
         ]);
 
         $this->assertDatabaseHas('location_inventories', [
@@ -189,6 +187,14 @@ class ProductManagementTest extends TestCase
             'name' => 'Packet',
             'abbreviation' => 'pkt',
         ]);
+
+        ProductUnit::factory()->create(['name' => 'Kilogram', 'abbreviation' => 'kg']);
+
+        $this->actingAs($user)->post(route('product-units.store'), [
+            'name' => 'Kilo',
+            'abbreviation' => 'KG',
+            'is_active' => '1',
+        ])->assertSessionHasErrors('abbreviation');
     }
 
     public function test_product_image_can_be_uploaded(): void

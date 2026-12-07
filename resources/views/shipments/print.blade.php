@@ -70,7 +70,7 @@
             <div class="value">{{ $shipment->location?->name }}</div>
         </div>
         <div>
-            <div class="label">{{ __('Responsible Person') }}</div>
+            <div class="label">{{ __('Responsible persons') }}</div>
             <div class="value">{{ $shipment->responsible_person ?: '—' }}</div>
         </div>
         <div>
@@ -111,7 +111,39 @@
         </tbody>
     </table>
 
-    <h2>{{ __('Workers') }}</h2>
+    <h2>{{ __('Delivery expenses') }}</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>{{ __('Expense name') }}</th>
+                <th>{{ __('Notes') }}</th>
+                <th>{{ __('Amount') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($shipment->expenses as $expense)
+                <tr>
+                    <td>{{ $expense->title }}</td>
+                    <td>{{ $expense->notes ?: '—' }}</td>
+                    <td>{{ number_format((float) $expense->amount, 2) }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="3">{{ __('No delivery expenses recorded.') }}</td></tr>
+            @endforelse
+            @if ($shipment->expenses->isNotEmpty())
+                <tr>
+                    <td colspan="2"><strong>{{ __('Expenses total') }}</strong></td>
+                    <td><strong>{{ number_format((float) $shipment->expenses_total, 2) }}</strong></td>
+                </tr>
+                <tr>
+                    <td colspan="2"><strong>{{ __('Landed total') }}</strong></td>
+                    <td><strong>{{ number_format((float) $shipment->landedTotal(), 2) }}</strong></td>
+                </tr>
+            @endif
+        </tbody>
+    </table>
+
+    <h2>{{ __('Unloaders') }}</h2>
     <table>
         <thead>
             <tr>

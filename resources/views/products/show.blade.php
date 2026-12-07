@@ -52,8 +52,8 @@
                 <p class="mt-2 text-xl font-extrabold">{{ $product->unit?->name ?: '—' }} ({{ $product->unit?->abbreviation }})</p>
             </div>
             <div class="stat-card stat-card-coral">
-                <p class="text-sm font-bold opacity-80">{{ __('Default Cost') }}</p>
-                <p class="mt-2 text-xl font-extrabold">{{ number_format((float) $product->default_cost, 2) }}</p>
+                <p class="text-sm font-bold opacity-80">{{ __('Reorder level') }}</p>
+                <p class="mt-2 text-xl font-extrabold">{{ number_format((float) $product->reorder_level, 3) }}</p>
             </div>
             <div class="stat-card stat-card-lavender">
                 <p class="text-sm font-bold opacity-80">{{ __('Total Stock') }}</p>
@@ -75,13 +75,10 @@
                         <dt class="text-xs font-bold uppercase tracking-wide text-ink-soft">{{ __('Brand') }}</dt>
                         <dd class="mt-1 font-semibold text-ink">{{ $product->brand?->name ?: '—' }}</dd>
                     </div>
-                    <div>
-                        <dt class="text-xs font-bold uppercase tracking-wide text-ink-soft">{{ __('Pack conversion') }}</dt>
-                        <dd class="mt-1 font-semibold text-ink">{{ $product->packSummary() }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-bold uppercase tracking-wide text-ink-soft">{{ __('Reorder level') }}</dt>
-                        <dd class="mt-1 font-semibold text-ink">{{ number_format((float) $product->reorder_level, 3) }}</dd>
+                    <div class="rounded-2xl border border-accent-mint/30 bg-accent-mint/10 px-3 py-3">
+                        <dt class="text-xs font-bold uppercase tracking-wide text-ink-soft">{{ __('Pack size') }}</dt>
+                        <dd class="mt-1 text-base font-extrabold text-ink">{{ $product->packSummary() }}</dd>
+                        <dd class="mt-1 text-xs font-medium text-ink-muted">{{ __('Base unit') }}: {{ $product->unit?->name }} ({{ $product->unit?->abbreviation }})</dd>
                     </div>
                     <div>
                         <dt class="text-xs font-bold uppercase tracking-wide text-ink-soft">{{ __('Description') }}</dt>

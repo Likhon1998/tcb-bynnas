@@ -24,6 +24,8 @@ class ProductFactory extends Factory
             'product_category_id' => ProductCategory::factory(),
             'product_unit_id' => ProductUnit::factory(),
             'product_brand_id' => null,
+            'pack_name' => 'Carton',
+            'piece_name' => 'Bottle',
             'pieces_per_carton' => 1,
             'base_qty_per_piece' => 1,
             'name' => fake()->unique()->words(3, true),

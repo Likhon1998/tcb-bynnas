@@ -4,12 +4,9 @@ namespace App\Services;
 
 use App\Enums\InventoryTransactionType;
 use App\Enums\ShipmentStatus;
-use App\Models\Driver;
 use App\Models\Product;
 use App\Models\Shipment;
 use App\Models\User;
-use App\Models\Vehicle;
-use App\Models\Worker;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
@@ -26,10 +23,11 @@ class ShipmentService
      * @param  array<string, mixed>  $data
      * @param  array<int, array<string, mixed>>  $items
      * @param  array<int, array<string, mixed>>  $workers
+     * @param  array<int, array<string, mixed>>  $expenses
      */
-    public function create(array $data, array $items, array $workers, User $actor): Shipment
+    public function create(array $data, array $items, array $workers, User $actor, array $expenses = [], bool $postInventory = true): Shipment
     {
-        return DB::transaction(function () use ($data, $items, $workers, $actor) {
+        $shipment = DB::transaction(function () use ($data, $items, $workers, $actor, $expenses) {
             $payload = $this->prepareHeader($data);
             $payload['status'] = ShipmentStatus::Pending;
             $payload['created_by'] = $actor->id;
@@ -40,6 +38,7 @@ class ShipmentService
             $shipment = Shipment::query()->create($payload);
             $this->syncItems($shipment, $items);
             $this->syncWorkers($shipment, $workers);
+            $this->syncExpenses($shipment, $expenses);
             $this->refreshTotals($shipment);
 
             $this->activityLogger->log(
@@ -51,18 +50,26 @@ class ShipmentService
                 properties: ['status' => $shipment->status->value],
             );
 
-            return $shipment->fresh(['items.product', 'shipmentWorkers', 'location', 'driver', 'vehicle']);
+            return $shipment->fresh(['items.product', 'shipmentWorkers', 'expenses', 'location', 'driver', 'vehicle']);
         });
+
+        if (! $postInventory) {
+            return $shipment;
+        }
+
+        // Truck receiving is final on create: mark received and post stock immediately.
+        return $this->confirmReceiving($shipment, $actor);
     }
 
     /**
      * @param  array<string, mixed>  $data
      * @param  array<int, array<string, mixed>>  $items
      * @param  array<int, array<string, mixed>>  $workers
+     * @param  array<int, array<string, mixed>>  $expenses
      */
-    public function update(Shipment $shipment, array $data, array $items, array $workers, User $actor): Shipment
+    public function update(Shipment $shipment, array $data, array $items, array $workers, User $actor, array $expenses = []): Shipment
     {
-        return DB::transaction(function () use ($shipment, $data, $items, $workers, $actor) {
+        return DB::transaction(function () use ($shipment, $data, $items, $workers, $actor, $expenses) {
             $shipment = Shipment::query()->whereKey($shipment->id)->lockForUpdate()->firstOrFail();
 
             if ($shipment->inventoryHasBeenPosted()) {
@@ -78,6 +85,7 @@ class ShipmentService
 
             $this->syncItems($shipment, $items);
             $this->syncWorkers($shipment, $workers);
+            $this->syncExpenses($shipment, $expenses);
             $this->refreshTotals($shipment);
 
             $this->activityLogger->log(
@@ -88,7 +96,7 @@ class ShipmentService
                 locationId: $shipment->location_id,
             );
 
-            return $shipment->fresh(['items.product', 'shipmentWorkers', 'location', 'driver', 'vehicle']);
+            return $shipment->fresh(['items.product', 'shipmentWorkers', 'expenses', 'location', 'driver', 'vehicle']);
         });
     }
 
@@ -234,27 +242,19 @@ class ShipmentService
      */
     private function prepareHeader(array $data): array
     {
-        $driver = isset($data['driver_id'])
-            ? Driver::query()->find($data['driver_id'])
-            : null;
-
-        $vehicle = isset($data['vehicle_id'])
-            ? Vehicle::query()->find($data['vehicle_id'])
-            : null;
-
         return [
             'location_id' => $data['location_id'],
-            'driver_id' => $data['driver_id'] ?? null,
-            'vehicle_id' => $data['vehicle_id'] ?? null,
+            'driver_id' => null,
+            'vehicle_id' => null,
             'shipment_date' => $data['shipment_date'],
             'arrival_time' => $data['arrival_time'] ?? null,
             'responsible_person' => $data['responsible_person'] ?? null,
             'notes' => $data['notes'] ?? null,
             'supplier_name' => $data['supplier_name'] ?? null,
-            'driver_name' => $driver?->name,
-            'driver_phone' => $driver?->phone,
-            'vehicle_registration' => $vehicle?->plate_number,
-            'vehicle_type' => $vehicle?->type,
+            'driver_name' => filled($data['driver_name'] ?? null) ? trim((string) $data['driver_name']) : null,
+            'driver_phone' => filled($data['driver_phone'] ?? null) ? trim((string) $data['driver_phone']) : null,
+            'vehicle_registration' => filled($data['vehicle_registration'] ?? null) ? trim((string) $data['vehicle_registration']) : null,
+            'vehicle_type' => filled($data['vehicle_type'] ?? null) ? trim((string) $data['vehicle_type']) : null,
         ];
     }
 
@@ -303,18 +303,17 @@ class ShipmentService
         $count = 0;
 
         foreach ($workers as $workerRow) {
-            if (empty($workerRow['worker_id'])) {
+            $name = trim((string) ($workerRow['worker_name'] ?? ''));
+            if ($name === '') {
                 continue;
             }
 
-            $worker = Worker::query()->with('location')->findOrFail($workerRow['worker_id']);
-
             $shipment->shipmentWorkers()->create([
-                'worker_id' => $worker->id,
-                'worker_name' => $worker->name,
-                'role' => $workerRow['role'] ?? $worker->position,
-                'location_name' => $worker->location?->name,
-                'wage_amount' => $workerRow['wage_amount'] ?? $worker->daily_wage,
+                'worker_id' => null,
+                'worker_name' => $name,
+                'role' => filled($workerRow['role'] ?? null) ? trim((string) $workerRow['role']) : null,
+                'location_name' => null,
+                'wage_amount' => null,
             ]);
 
             $count++;
@@ -325,13 +324,36 @@ class ShipmentService
         ]);
     }
 
+    /**
+     * @param  array<int, array<string, mixed>>  $expenses
+     */
+    private function syncExpenses(Shipment $shipment, array $expenses): void
+    {
+        $shipment->expenses()->delete();
+
+        foreach (array_values($expenses) as $index => $expenseRow) {
+            $title = trim((string) ($expenseRow['title'] ?? ''));
+            if ($title === '') {
+                continue;
+            }
+
+            $shipment->expenses()->create([
+                'title' => $title,
+                'amount' => (float) ($expenseRow['amount'] ?? 0),
+                'notes' => filled($expenseRow['notes'] ?? null) ? trim((string) $expenseRow['notes']) : null,
+                'sort_order' => $index,
+            ]);
+        }
+    }
+
     private function refreshTotals(Shipment $shipment): void
     {
-        $shipment->load('items');
+        $shipment->load(['items', 'expenses']);
 
         $shipment->update([
             'total_quantity' => $shipment->items->sum(fn ($item) => (float) $item->received_quantity),
             'total_cost' => $shipment->items->sum(fn ($item) => (float) $item->line_total),
+            'expenses_total' => $shipment->expenses->sum(fn ($expense) => (float) $expense->amount),
         ]);
     }
 }

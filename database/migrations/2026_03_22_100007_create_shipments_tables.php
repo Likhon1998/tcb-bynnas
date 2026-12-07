@@ -43,12 +43,10 @@ return new class extends Migration
         Schema::create('shipment_workers', function (Blueprint $table) {
             $table->id();
             $table->foreignId('shipment_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('worker_id')->constrained()->restrictOnDelete();
+            $table->foreignId('worker_id')->nullable()->constrained()->nullOnDelete();
             $table->string('role', 100)->nullable();
             $table->decimal('wage_amount', 15, 2)->nullable();
             $table->timestamps();
-
-            $table->unique(['shipment_id', 'worker_id']);
         });
     }
 

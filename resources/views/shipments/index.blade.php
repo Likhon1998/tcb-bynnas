@@ -1,10 +1,10 @@
-﻿<x-layouts.app :title="__('Shipments')" :subtitle="__('Daily arrival recording and receiving workflow')">
+<x-layouts.app :title="__('Shipments')" :subtitle="__('Daily arrival recording and receiving workflow')">
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
                 <h1>{{ __('Shipments') }}</h1>
-                <p>{{ __('Create shipments without changing stock. Confirm receiving to post inventory once.') }}</p>
+                <p>{{ __('Add truck receiving here. Stock is added as soon as the chalan is saved.') }}</p>
             </div>
             <div class="page-toolbar-actions">
                 <x-button href="{{ route('shipments.create') }}" size="sm">
@@ -55,18 +55,6 @@
                     <option value="">{{ __('All locations') }}</option>
                     @foreach ($locations as $location)
                         <option value="{{ $location->id }}" @selected($filters['location_id'] == $location->id)>{{ $location->name }}</option>
-                    @endforeach
-                </x-form.select>
-                <x-form.select name="driver_id" class="!min-h-8">
-                    <option value="">{{ __('All drivers') }}</option>
-                    @foreach ($drivers as $driver)
-                        <option value="{{ $driver->id }}" @selected($filters['driver_id'] == $driver->id)>{{ $driver->name }}</option>
-                    @endforeach
-                </x-form.select>
-                <x-form.select name="vehicle_id" class="!min-h-8">
-                    <option value="">{{ __('All vehicles') }}</option>
-                    @foreach ($vehicles as $vehicle)
-                        <option value="{{ $vehicle->id }}" @selected($filters['vehicle_id'] == $vehicle->id)>{{ $vehicle->displayName() }}</option>
                     @endforeach
                 </x-form.select>
                 <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input !min-h-8" title="{{ __('From date') }}">

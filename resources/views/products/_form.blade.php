@@ -10,9 +10,26 @@
         'is_active' => true,
         'default_cost' => 0,
         'reorder_level' => 0,
+        'pack_name' => 'Bosta',
+        'piece_name' => 'Bottle',
         'pieces_per_carton' => 1,
         'base_qty_per_piece' => 1,
     ]);
+
+    $packNameValue = old('pack_name', $product->pack_name ?: 'Bosta');
+    $pieceNameValue = old('piece_name', $product->piece_name ?: 'Bottle');
+    $packPiecesValue = (int) old('pieces_per_carton', $product->pieces_per_carton ?: 1);
+    $packPerPieceValue = (float) old('base_qty_per_piece', $product->base_qty_per_piece ?: 1);
+    $packUnitValue = $product->unit?->abbreviation ?: 'kg';
+    $packTotalValue = number_format(max(1, $packPiecesValue) * max(0.001, $packPerPieceValue), 3);
+    $isCartonMode = $packPiecesValue > 1 || in_array(mb_strtolower((string) $packNameValue), ['carton', 'কার্টন', 'ctn'], true);
+    $packOptions = [
+        'Bosta' => __('Bosta'),
+        'Packet' => __('Packet'),
+        'Bottle' => __('Bottle'),
+        'Carton' => __('Carton'),
+        'Piece' => __('Piece'),
+    ];
 @endphp
 
 <div class="product-form">
@@ -144,68 +161,163 @@
         </div>
     </section>
 
-    <section class="form-section" data-pack-section>
+    <section
+        class="form-section"
+        data-pack-section
+        data-simple-template="{{ __('1 :pack = :total :unit') }}"
+        data-multi-template="{{ __('1 :pack = :count :inner × :qty :unit = :total :unit') }}"
+        data-label-simple-qty="{{ __('How many :unit in 1 :pack') }}"
+        data-label-bottle-count="{{ __('Bottles in 1 carton') }}"
+        data-label-liter-per-bottle="{{ __('Liters in each bottle') }}"
+        data-fallback-unit="kg"
+    >
         <div class="form-section-head">
             <span class="form-section-icon"><x-icon name="boxes" :size="13" /></span>
-            <h2 class="form-section-title">{{ __('Pack conversion') }}</h2>
+            <h2 class="form-section-title">{{ __('Pack size (main)') }}</h2>
         </div>
         <p class="form-section-hint">
-            {{ __('Stock counts in base unit. Carton/piece convert only when selling or receiving.') }}
+            {{ __('This is how the product arrives on the truck. Receiving will count carton/bosta first, then convert into stock kg/L.') }}
         </p>
-        <div class="form-grid form-grid-2">
-            <x-form.input
-                name="pieces_per_carton"
-                type="number"
-                :label="__('Pieces per carton')"
-                :value="old('pieces_per_carton', $product->pieces_per_carton ?: 1)"
-                min="1"
-                step="1"
-                required
-                data-pack-pieces
-            />
-            <x-form.input
-                name="base_qty_per_piece"
-                type="number"
-                :label="__('Base qty per piece')"
-                :value="old('base_qty_per_piece', $product->base_qty_per_piece ?: 1)"
-                min="0.001"
-                step="0.001"
-                required
-                data-pack-base-qty
-            />
+
+        <div class="pack-presets" data-pack-presets>
+            <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Bosta" data-inner="Bottle" data-pieces="1" data-qty="50" data-unit="kg">
+                {{ __('Rice bosta 50kg') }}
+            </button>
+            <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Packet" data-inner="Bottle" data-pieces="1" data-qty="1" data-unit="kg">
+                {{ __('Dal/sugar packet 1kg') }}
+            </button>
+            <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Bottle" data-inner="Bottle" data-pieces="1" data-qty="5" data-unit="L">
+                {{ __('Oil bottle 5L') }}
+            </button>
+            <button type="button" class="pack-preset" data-pack-preset data-mode="carton" data-pack="Carton" data-inner="Bottle" data-pieces="12" data-qty="1" data-unit="L">
+                {{ __('Oil carton 12×1L') }}
+            </button>
+            <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Piece" data-inner="Piece" data-pieces="1" data-qty="1" data-unit="pc">
+                {{ __('Soap piece') }}
+            </button>
+            <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Packet" data-inner="Packet" data-pieces="1" data-qty="0.5" data-unit="kg">
+                {{ __('Tea/spice packet') }}
+            </button>
         </div>
-        <p
-            class="pack-helper"
-            data-pack-helper
-            data-template="{{ __('1 ctn = :pieces × :per_piece :unit = :total :unit') }}"
-        >
-            {{ __('1 ctn = :pieces × :per_piece :unit = :total :unit', [
-                'pieces' => old('pieces_per_carton', $product->pieces_per_carton ?: 1),
-                'per_piece' => number_format((float) old('base_qty_per_piece', $product->base_qty_per_piece ?: 1), 3),
-                'unit' => $product->unit?->abbreviation ?: __('unit'),
-                'total' => number_format((float) old('pieces_per_carton', $product->pieces_per_carton ?: 1) * (float) old('base_qty_per_piece', $product->base_qty_per_piece ?: 1), 3),
-            ]) }}
-        </p>
+
+        <div class="form-grid form-grid-2">
+            <div>
+                <label for="pack_name" class="ui-label">{{ __('Pack type') }} <span class="text-red-500">*</span></label>
+                <select id="pack_name" name="pack_name" class="ui-input" required data-pack-name>
+                    @foreach ($packOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($packNameValue === $value || $packNameValue === $label)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('pack_name')
+                    <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div data-carton-only @class(['hidden' => ! $isCartonMode])>
+                <label for="piece_name" class="ui-label">{{ __('Inside carton') }}</label>
+                <select id="piece_name" name="piece_name" class="ui-input" data-piece-name>
+                    <option value="Bottle" @selected(in_array($pieceNameValue, ['Bottle', __('Bottle')], true))>{{ __('Bottle') }}</option>
+                    <option value="Packet" @selected(in_array($pieceNameValue, ['Packet', __('Packet')], true))>{{ __('Packet') }}</option>
+                    <option value="Piece" @selected(in_array($pieceNameValue, ['Piece', __('Piece')], true))>{{ __('Piece') }}</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-grid form-grid-2" data-carton-fields @class(['hidden' => ! $isCartonMode])>
+            <div>
+                <label for="pieces_per_carton" class="ui-label" data-carton-count-label>
+                    {{ __('Bottles in 1 carton') }} <span class="text-red-500">*</span>
+                </label>
+                <input
+                    id="pieces_per_carton"
+                    type="number"
+                    name="pieces_per_carton"
+                    class="ui-input"
+                    min="1"
+                    step="1"
+                    value="{{ $packPiecesValue }}"
+                    data-pack-pieces
+                    @if (! $isCartonMode) disabled @endif
+                >
+                <p class="field-note">{{ __('Example: 12 bottles in one carton.') }}</p>
+                @error('pieces_per_carton')
+                    <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="base_qty_per_piece_carton" class="ui-label" data-carton-qty-label>
+                    {{ __('Liters in each bottle') }} <span class="text-red-500">*</span>
+                </label>
+                <input
+                    id="base_qty_per_piece_carton"
+                    type="number"
+                    class="ui-input"
+                    min="0.001"
+                    step="0.001"
+                    inputmode="decimal"
+                    value="{{ old('base_qty_per_piece', $product->base_qty_per_piece ?: 1) }}"
+                    data-pack-base-qty-carton
+                >
+                <p class="field-note">{{ __('Example: each bottle is 1 L or 5 L.') }}</p>
+            </div>
+        </div>
+
+        <div class="form-grid form-grid-2" data-simple-fields @class(['hidden' => $isCartonMode])>
+            <div>
+                <label for="base_qty_per_piece_simple" class="ui-label" data-simple-qty-label>
+                    {{ __('How many :unit in 1 :pack', ['unit' => $packUnitValue, 'pack' => $packOptions[$packNameValue] ?? $packNameValue]) }}
+                    <span class="text-red-500">*</span>
+                </label>
+                <input
+                    id="base_qty_per_piece_simple"
+                    type="number"
+                    class="ui-input"
+                    min="0.001"
+                    step="0.001"
+                    inputmode="decimal"
+                    value="{{ old('base_qty_per_piece', $product->base_qty_per_piece ?: 1) }}"
+                    data-pack-base-qty-simple
+                >
+                <p class="field-note">{{ __('Example: 50kg bosta, 1kg packet, 5L bottle, 1 soap.') }}</p>
+            </div>
+        </div>
+
+        <input type="hidden" name="pieces_per_carton" value="1" data-pack-pieces-hidden @disabled($isCartonMode)>
+        <input type="hidden" name="base_qty_per_piece" value="{{ old('base_qty_per_piece', $product->base_qty_per_piece ?: 1) }}" data-pack-base-qty-hidden>
+        <input type="hidden" name="piece_name" value="{{ $isCartonMode ? $pieceNameValue : '' }}" data-piece-name-hidden @disabled($isCartonMode)>
+
+        <div class="pack-preview">
+            <p class="pack-preview-label">{{ __('This product pack means') }}</p>
+            <p class="pack-preview-value" data-pack-helper>
+                @if ($isCartonMode)
+                    {{ __('1 :pack = :count :inner × :qty :unit = :total :unit', [
+                        'pack' => $packOptions[$packNameValue] ?? $packNameValue,
+                        'count' => $packPiecesValue,
+                        'inner' => $pieceNameValue,
+                        'qty' => number_format($packPerPieceValue, 3),
+                        'unit' => $packUnitValue,
+                        'total' => $packTotalValue,
+                    ]) }}
+                @else
+                    {{ __('1 :pack = :total :unit', [
+                        'pack' => $packOptions[$packNameValue] ?? $packNameValue,
+                        'total' => $packTotalValue,
+                        'unit' => $packUnitValue,
+                    ]) }}
+                @endif
+            </p>
+            <p class="pack-preview-sub">{{ __('Stock is always stored in the base unit selected above.') }}</p>
+        </div>
     </section>
 
     <section class="form-section">
         <div class="form-section-head">
-            <span class="form-section-icon"><x-icon name="circle-dollar-sign" :size="13" /></span>
-            <h2 class="form-section-title">{{ __('Cost & alerts') }}</h2>
+            <span class="form-section-icon"><x-icon name="bell" :size="13" /></span>
+            <h2 class="form-section-title">{{ __('Stock alerts') }}</h2>
         </div>
 
         <div class="form-grid form-grid-2">
-            <x-form.input
-                name="default_cost"
-                type="number"
-                :label="__('Default Cost')"
-                :value="old('default_cost', $product->default_cost)"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
-                inputmode="decimal"
-            />
-
             <x-form.input
                 name="reorder_level"
                 type="number"

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Worker;
 
 use App\Support\LocationAccess;
+use App\Support\MobileNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreWorkerRequest extends FormRequest
@@ -19,7 +20,7 @@ class StoreWorkerRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => MobileNumber::rules(),
             'address' => ['nullable', 'string', 'max:1000'],
             'location_id' => ['required', 'exists:locations,id'],
             'position' => ['nullable', 'string', 'max:100'],
@@ -30,10 +31,21 @@ class StoreWorkerRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'phone.regex' => MobileNumber::message(),
+        ];
+    }
+
     protected function prepareForValidation(): void
     {
         $this->merge([
             'is_active' => $this->boolean('is_active'),
+            'phone' => MobileNumber::normalize($this->input('phone')),
         ]);
     }
 

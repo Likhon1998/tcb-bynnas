@@ -1,4 +1,4 @@
-﻿@php
+@php
     $isEdit = isset($sale);
     $locationLocked = $isEdit && $sale->inventoryHasBeenPosted();
     $oldItems = old('items');
@@ -88,6 +88,8 @@
                                     data-stock="{{ $stockMap[$product->id] ?? 0 }}"
                                     data-pieces-per-carton="{{ $product->pieces_per_carton ?: 1 }}"
                                     data-base-qty-per-piece="{{ $product->base_qty_per_piece ?: 1 }}"
+                                    data-pack-name="{{ $product->packName() }}"
+                                    data-piece-name="{{ $product->pieceName() }}"
                                     @selected((string) ($item['product_id'] ?? '') === (string) $product->id)
                                 >
                                     {{ $product->name }}

@@ -1,4 +1,4 @@
-﻿@props(['worker' => null, 'locations'])
+@props(['worker' => null, 'locations'])
 
 @php
     $worker = $worker ?? new \App\Models\Worker(['is_active' => true]);
@@ -6,7 +6,18 @@
 
 <div class="form-grid form-grid-2">
     <x-form.input name="name" :label="__('Worker Name')" :value="old('name', $worker->name)" required :placeholder="__('Full name')" />
-    <x-form.input name="phone" :label="__('Mobile Number')" :value="old('phone', $worker->phone)" placeholder="01XXXXXXXXX" />
+    <x-form.input
+        name="phone"
+        type="tel"
+        inputmode="numeric"
+        autocomplete="tel"
+        maxlength="11"
+        pattern="01[3-9][0-9]{8}"
+        data-mobile-input
+        :label="__('Mobile Number')"
+        :value="old('phone', $worker->phone)"
+        :placeholder="__('e.g. 01712-345678')"
+    />
     <x-form.select name="location_id" :label="__('Primary Location')" required>
         <option value="">{{ __('Select location') }}</option>
         @foreach ($locations as $location)

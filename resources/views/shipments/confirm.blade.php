@@ -34,6 +34,7 @@
                                     <x-table.td>
                                         <p class="font-bold text-ink">{{ $item->product?->name }}</p>
                                         <p class="text-xs text-ink-muted">{{ $item->product?->sku }}</p>
+                                        <p class="mt-1 text-[11px] font-semibold text-accent-mint-ink">{{ $item->product?->packSummary() }}</p>
                                         <input type="hidden" name="items[{{ $index }}][id]" value="{{ $item->id }}">
                                     </x-table.td>
                                     <x-table.td>{{ $item->expected_quantity !== null ? number_format((float) $item->expected_quantity, 3) : '—' }}</x-table.td>
@@ -47,6 +48,7 @@
                                             class="ui-input"
                                             required
                                         >
+                                        <p class="mt-1 text-[11px] font-medium text-ink-muted">{{ __('Final stock qty in base unit') }}</p>
                                         @error("items.$index.received_quantity")
                                             <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                         @enderror

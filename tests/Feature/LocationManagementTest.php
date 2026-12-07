@@ -24,7 +24,7 @@ class LocationManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('locations.index'))
             ->assertOk()
-            ->assertSee('Locations');
+            ->assertSee(__('Locations'));
     }
 
     public function test_user_can_create_a_location(): void

@@ -53,12 +53,12 @@
                 <p class="mt-2 text-xl font-bold">{{ number_format((float) $shipment->total_quantity, 3) }}</p>
             </div>
             <div class="stat-card stat-card-lavender">
-                <p class="text-sm font-bold opacity-80">{{ __('Workers') }}</p>
-                <p class="mt-2 text-xl font-bold">{{ number_format($shipment->workers_count) }}</p>
+                <p class="text-sm font-bold opacity-80">{{ __('Delivery expenses') }}</p>
+                <p class="mt-2 text-xl font-bold">{{ number_format((float) $shipment->expenses_total, 2) }}</p>
             </div>
             <div class="stat-card stat-card-coral">
-                <p class="text-sm font-bold opacity-80">{{ __('Inventory') }}</p>
-                <p class="mt-2 text-lg font-extrabold">{{ $shipment->inventoryHasBeenPosted() ? __('Posted') : __('Not posted') }}</p>
+                <p class="text-sm font-bold opacity-80">{{ __('Landed total') }}</p>
+                <p class="mt-2 text-xl font-bold">{{ number_format((float) $shipment->landedTotal(), 2) }}</p>
             </div>
         </div>
 
@@ -72,7 +72,7 @@
                 </x-slot:header>
                 <dl class="space-y-4 text-sm">
                     <div>
-                        <dt class="text-xs font-bold uppercase tracking-wide text-ink-soft">{{ __('Responsible Person') }}</dt>
+                        <dt class="text-xs font-bold uppercase tracking-wide text-ink-soft">{{ __('Responsible persons') }}</dt>
                         <dd class="mt-1 font-semibold text-ink">{{ $shipment->responsible_person ?: '—' }}</dd>
                     </div>
                     <div>
@@ -144,11 +144,60 @@
             </x-card>
         </div>
 
+        <x-card :padding="false">
+            <x-slot:header>
+                <div class="px-5 pt-1">
+                    <h2 class="text-base font-extrabold text-ink">{{ __('Delivery expenses') }}</h2>
+                    <p class="text-xs font-medium text-ink-muted">{{ __('Delivery charge, labour and other costs for this chalan') }}</p>
+                </div>
+            </x-slot:header>
+            <div class="overflow-x-auto table-stack">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <x-table.th>{{ __('Expense name') }}</x-table.th>
+                            <x-table.th>{{ __('Notes') }}</x-table.th>
+                            <x-table.th class="text-right">{{ __('Amount') }}</x-table.th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($shipment->expenses as $expense)
+                            <tr>
+                                <x-table.td class="font-semibold">{{ $expense->title }}</x-table.td>
+                                <x-table.td class="text-ink-muted">{{ $expense->notes ?: '—' }}</x-table.td>
+                                <x-table.td class="text-right font-bold">{{ number_format((float) $expense->amount, 2) }}</x-table.td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="px-4 py-8 text-center text-sm text-ink-muted">{{ __('No delivery expenses recorded.') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                    @if ($shipment->expenses->isNotEmpty())
+                        <tfoot>
+                            <tr>
+                                <td colspan="2" class="px-4 py-3 text-right text-sm font-bold text-ink">{{ __('Expenses total') }}</td>
+                                <td class="px-4 py-3 text-right text-sm font-extrabold text-ink">{{ number_format((float) $shipment->expenses_total, 2) }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" class="px-4 py-3 text-right text-sm font-bold text-ink">{{ __('Product cost') }}</td>
+                                <td class="px-4 py-3 text-right text-sm font-bold text-ink">{{ number_format((float) $shipment->total_cost, 2) }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" class="px-4 py-3 text-right text-sm font-extrabold text-ink">{{ __('Landed total') }}</td>
+                                <td class="px-4 py-3 text-right text-base font-extrabold text-ink">{{ number_format((float) $shipment->landedTotal(), 2) }}</td>
+                            </tr>
+                        </tfoot>
+                    @endif
+                </table>
+            </div>
+        </x-card>
+
         <div class="grid gap-4 lg:grid-cols-2">
             <x-card :padding="false">
                 <x-slot:header>
                     <div class="px-5 pt-1">
-                        <h2 class="text-base font-extrabold text-ink">{{ __('Workers') }}</h2>
+                        <h2 class="text-base font-extrabold text-ink">{{ __('Unloaders') }}</h2>
                         <p class="text-xs font-medium text-ink-muted">{{ __('Workforce present for this arrival') }}</p>
                     </div>
                 </x-slot:header>

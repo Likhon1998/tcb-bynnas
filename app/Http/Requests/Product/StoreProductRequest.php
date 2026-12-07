@@ -23,6 +23,8 @@ class StoreProductRequest extends FormRequest
             'product_category_id' => ['required', 'exists:product_categories,id'],
             'product_unit_id' => ['required', 'exists:product_units,id'],
             'product_brand_id' => ['nullable', 'exists:product_brands,id'],
+            'pack_name' => ['required', 'string', 'max:64'],
+            'piece_name' => ['nullable', 'string', 'max:64'],
             'pieces_per_carton' => ['required', 'integer', 'min:1', 'max:9999'],
             'base_qty_per_piece' => ['required', 'numeric', 'gt:0'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -38,9 +40,11 @@ class StoreProductRequest extends FormRequest
         $this->merge([
             'sku' => strtoupper(trim((string) $this->input('sku'))),
             'is_active' => $this->boolean('is_active'),
-            'default_cost' => $this->input('default_cost', 0) ?: 0,
+            'default_cost' => 0,
             'reorder_level' => $this->input('reorder_level', 0) ?: 0,
             'product_brand_id' => $this->filled('product_brand_id') ? $this->input('product_brand_id') : null,
+            'pack_name' => filled($this->input('pack_name')) ? trim((string) $this->input('pack_name')) : 'Carton',
+            'piece_name' => filled($this->input('piece_name')) ? trim((string) $this->input('piece_name')) : null,
             'pieces_per_carton' => $this->input('pieces_per_carton', 1) ?: 1,
             'base_qty_per_piece' => $this->input('base_qty_per_piece', 1) ?: 1,
         ]);

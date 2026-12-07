@@ -9,12 +9,12 @@
             <p>{{ number_format((float) $shipment->total_quantity, 3) }}</p>
         </div>
         <div class="stat-card stat-card-lavender">
-            <p>{{ __('Workers') }}</p>
-            <p>{{ number_format($shipment->workers_count) }}</p>
+            <p>{{ __('Expenses') }}</p>
+            <p>{{ number_format((float) $shipment->expenses_total, 2) }}</p>
         </div>
         <div class="stat-card stat-card-coral">
-            <p>{{ __('Inventory') }}</p>
-            <p>{{ $shipment->inventoryHasBeenPosted() ? __('Posted') : __('Not posted') }}</p>
+            <p>{{ __('Landed total') }}</p>
+            <p>{{ number_format((float) $shipment->landedTotal(), 2) }}</p>
         </div>
     </div>
 
@@ -41,7 +41,7 @@
             </div>
             <div>
                 <dt>{{ __('Responsible') }}</dt>
-                <dd>{{ $shipment->responsible_person ?: '—' }}</dd>
+                <dd class="whitespace-pre-wrap">{{ $shipment->responsible_person ?: '—' }}</dd>
             </div>
         </dl>
     </div>

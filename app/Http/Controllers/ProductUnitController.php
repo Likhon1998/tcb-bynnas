@@ -30,10 +30,21 @@ class ProductUnitController extends Controller
 
     public function store(Request $request): RedirectResponse|JsonResponse
     {
+        $request->merge([
+            'abbreviation' => $this->normalizeAbbreviation($request->input('abbreviation')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'abbreviation' => ['required', 'string', 'max:20', Rule::unique('product_units', 'abbreviation')],
+            'abbreviation' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('product_units', 'abbreviation'),
+            ],
             'is_active' => ['nullable', 'boolean'],
+        ], [
+            'abbreviation.unique' => __('This unit abbreviation is already in use.'),
         ]);
 
         $data['is_active'] = $request->boolean('is_active', true);
@@ -64,6 +75,10 @@ class ProductUnitController extends Controller
 
     public function update(Request $request, ProductUnit $productUnit): RedirectResponse
     {
+        $request->merge([
+            'abbreviation' => $this->normalizeAbbreviation($request->input('abbreviation')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'abbreviation' => [
@@ -73,6 +88,8 @@ class ProductUnitController extends Controller
                 Rule::unique('product_units', 'abbreviation')->ignore($productUnit->id),
             ],
             'is_active' => ['required', 'boolean'],
+        ], [
+            'abbreviation.unique' => __('This unit abbreviation is already in use.'),
         ]);
 
         $data['is_active'] = $request->boolean('is_active');

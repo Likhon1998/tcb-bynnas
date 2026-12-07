@@ -4,7 +4,7 @@
             <div>
                 <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Shipments') }}</p>
                 <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Create Shipment') }}</h1>
-                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Reference number is assigned automatically. Inventory stays unchanged until receiving is confirmed.') }}</p>
+                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Reference number is assigned automatically. Saving this chalan marks it received and adds stock.') }}</p>
             </div>
             <x-button href="{{ route('shipments.index') }}" variant="secondary">{{ __('Back') }}</x-button>
         </div>

@@ -36,6 +36,7 @@ class Shipment extends Model
         'supplier_name',
         'total_quantity',
         'total_cost',
+        'expenses_total',
         'received_at',
         'inventory_posted_at',
         'created_by',
@@ -51,9 +52,15 @@ class Shipment extends Model
             'workers_count' => 'integer',
             'total_quantity' => 'decimal:3',
             'total_cost' => 'decimal:2',
+            'expenses_total' => 'decimal:2',
             'received_at' => 'datetime',
             'inventory_posted_at' => 'datetime',
         ];
+    }
+
+    public function landedTotal(): string
+    {
+        return number_format((float) $this->total_cost + (float) $this->expenses_total, 2, '.', '');
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder
@@ -169,6 +176,11 @@ class Shipment extends Model
     public function shipmentWorkers(): HasMany
     {
         return $this->hasMany(ShipmentWorker::class);
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(ShipmentExpense::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function inventoryTransactions(): MorphMany

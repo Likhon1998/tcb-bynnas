@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AttendanceStatus;
 use App\Enums\ReportType;
 use App\Enums\SaleTransactionType;
+use App\Enums\ShipmentStatus;
 use App\Enums\WorkType;
 use App\Models\Location;
 use App\Models\LocationInventory;
@@ -69,7 +70,7 @@ class FinalSystemWorkflowTest extends TestCase
         $this->assertSame('125.00', app(PricingService::class)->currentSellingPrice($locationOne->id, $product->id));
         $this->assertSame('135.00', app(PricingService::class)->currentSellingPrice($locationTwo->id, $product->id));
 
-        // 3–4. Add and confirm shipment to Location 1
+        // 3–4. Add shipment to Location 1 — create immediately receives and posts stock
         $shipment = app(ShipmentService::class)->create(
             [
                 'location_id' => $locationOne->id,
@@ -86,9 +87,7 @@ class FinalSystemWorkflowTest extends TestCase
             $owner,
         );
 
-        app(ShipmentService::class)->confirmReceiving($shipment, $owner, [
-            ['product_id' => $product->id, 'received_quantity' => 100],
-        ]);
+        $this->assertSame(ShipmentStatus::Received, $shipment->status);
 
         // 5–6. Location 1 inventory increases; others unchanged
         $this->assertSame('100.000', $this->onHand($locationOne->id, $product->id));
@@ -98,9 +97,7 @@ class FinalSystemWorkflowTest extends TestCase
 
         // Duplicate confirmation blocked
         try {
-            app(ShipmentService::class)->confirmReceiving($shipment->fresh(), $owner, [
-                ['product_id' => $product->id, 'received_quantity' => 100],
-            ]);
+            app(ShipmentService::class)->confirmReceiving($shipment->fresh(), $owner);
             $this->fail('Duplicate shipment confirmation should fail.');
         } catch (\Throwable $e) {
             $this->assertTrue(true);

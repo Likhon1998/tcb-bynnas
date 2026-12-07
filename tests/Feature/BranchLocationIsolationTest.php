@@ -91,4 +91,32 @@ class BranchLocationIsolationTest extends TestCase
         $this->actingAs($admin)->get(route('locations.index'))->assertOk();
         $this->actingAs($admin)->get(route('products.create'))->assertOk();
     }
+
+    public function test_admin_can_assign_manager_from_user_form(): void
+    {
+        $admin = User::factory()->create(['email' => 'owner@tcb.test']);
+        $location = Location::factory()->create(['name' => 'Depot North', 'code' => 'NORTH']);
+        $manager = User::factory()->locationManager()->create([
+            'email' => 'north-manager@tcb.test',
+            'location_id' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('users.update', $manager), [
+                'name' => $manager->name,
+                'email' => $manager->email,
+                'role_id' => $manager->role_id,
+                'location_id' => $location->id,
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('users.index'));
+
+        $manager->refresh();
+        $this->assertSame($location->id, $manager->location_id);
+
+        $create = $this->actingAs($manager)->get(route('shipments.create'));
+        $create->assertOk();
+        $this->assertCount(1, $create->viewData('locations'));
+        $create->assertSee(__('Your account is locked to this location. Only admin can change it.'), false);
+    }
 }

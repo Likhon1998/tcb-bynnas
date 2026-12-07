@@ -46,22 +46,44 @@ final class QuantityMeasure
         $perPiece = max(0.001, (float) $product->base_qty_per_piece);
         $unitLabel = $baseUnit ?: 'unit';
 
-        $hasMeaningfulPack = $pieces > 1 || abs($perPiece - 1.0) > 0.0005;
+        $qtyLabel = rtrim(rtrim(number_format($perPiece, 3, '.', ''), '0'), '.');
+        $piece = $product->pieceName();
+        $pack = $product->packName();
+        $packFactor = $pieces * $perPiece;
+        $hasInnerPieces = $pieces > 1;
+        $hasPackSize = abs($packFactor - 1.0) > 0.0005
+            || ! in_array(mb_strtolower($pack), ['piece', 'pc', 'পিস'], true);
 
-        if ($hasMeaningfulPack) {
+        if ($hasInnerPieces) {
             $options[] = [
                 'key' => 'piece',
-                'label' => __('Piece (:qty :unit)', ['qty' => rtrim(rtrim(number_format($perPiece, 3, '.', ''), '0'), '.'), 'unit' => $unitLabel]),
+                'label' => __(':piece (:qty :unit)', [
+                    'piece' => $piece,
+                    'qty' => $qtyLabel,
+                    'unit' => $unitLabel,
+                ]),
                 'factor' => $perPiece,
             ];
             $options[] = [
                 'key' => 'ctn',
-                'label' => __('Carton (:pieces × :qty :unit)', [
-                    'pieces' => $pieces,
-                    'qty' => rtrim(rtrim(number_format($perPiece, 3, '.', ''), '0'), '.'),
+                'label' => __(':pack (:count :inner × :qty :unit)', [
+                    'pack' => $pack,
+                    'count' => $pieces,
+                    'inner' => $piece,
+                    'qty' => $qtyLabel,
                     'unit' => $unitLabel,
                 ]),
-                'factor' => $pieces * $perPiece,
+                'factor' => $packFactor,
+            ];
+        } elseif ($hasPackSize) {
+            $options[] = [
+                'key' => 'ctn',
+                'label' => __(':pack (:qty :unit)', [
+                    'pack' => $pack,
+                    'qty' => rtrim(rtrim(number_format($packFactor, 3, '.', ''), '0'), '.'),
+                    'unit' => $unitLabel,
+                ]),
+                'factor' => $packFactor,
             ];
         }
 

@@ -6,12 +6,9 @@ use App\Enums\ShipmentStatus;
 use App\Http\Requests\Shipment\ConfirmShipmentRequest;
 use App\Http\Requests\Shipment\StoreShipmentRequest;
 use App\Http\Requests\Shipment\UpdateShipmentRequest;
-use App\Models\Driver;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\Shipment;
-use App\Models\Vehicle;
-use App\Models\Worker;
 use App\Services\ShipmentService;
 use App\Support\LocationAccess;
 use Illuminate\Http\RedirectResponse;
@@ -37,13 +34,11 @@ class ShipmentController extends Controller
         );
 
         $shipments = LocationAccess::constrain(Shipment::query(), $request->user())
-            ->with(['location', 'driver', 'vehicle'])
+            ->with(['location'])
             ->withCount('items')
             ->search($request->string('search')->trim()->toString())
             ->status($request->string('status')->toString())
             ->when($locationId, fn ($q) => $q->where('location_id', $locationId))
-            ->driver($request->string('driver_id')->toString())
-            ->vehicle($request->string('vehicle_id')->toString())
             ->dateBetween(
                 $request->string('date_from')->toString() ?: null,
                 $request->string('date_to')->toString() ?: null,
@@ -56,15 +51,11 @@ class ShipmentController extends Controller
         return view('shipments.index', [
             'shipments' => $shipments,
             'locations' => LocationAccess::accessibleLocations($request->user()),
-            'drivers' => Driver::query()->orderBy('name')->get(),
-            'vehicles' => Vehicle::query()->orderBy('plate_number')->get(),
             'statuses' => ShipmentStatus::cases(),
             'filters' => [
                 'search' => $request->string('search')->toString(),
                 'status' => $request->string('status')->toString(),
                 'location_id' => $request->string('location_id')->toString(),
-                'driver_id' => $request->string('driver_id')->toString(),
-                'vehicle_id' => $request->string('vehicle_id')->toString(),
                 'date_from' => $request->string('date_from')->toString(),
                 'date_to' => $request->string('date_to')->toString(),
             ],
@@ -77,11 +68,18 @@ class ShipmentController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->authorize('create', Shipment::class);
 
-        return view('shipments.create', $this->formData());
+        $prefillLocationId = LocationAccess::forceLocationId(
+            $request->user(),
+            $request->filled('location_id') ? $request->input('location_id') : null,
+        );
+
+        return view('shipments.create', array_merge($this->formData(), [
+            'prefillLocationId' => $prefillLocationId,
+        ]));
     }
 
     public function store(StoreShipmentRequest $request): RedirectResponse
@@ -95,6 +93,7 @@ class ShipmentController extends Controller
                 $payload['items'],
                 $payload['workers'],
                 $request->user(),
+                $payload['expenses'],
             );
         } catch (InvalidArgumentException $exception) {
             return back()->withInput()->withErrors(['items' => $exception->getMessage()]);
@@ -102,7 +101,7 @@ class ShipmentController extends Controller
 
         return redirect()
             ->route('shipments.show', $shipment)
-            ->with('status', __('Shipment :ref created. Stock was not increased yet.', ['ref' => $shipment->reference_number]));
+            ->with('status', __('Shipment :ref received. Inventory updated.', ['ref' => $shipment->reference_number]));
     }
 
     public function show(Request $request, Shipment $shipment): View
@@ -116,6 +115,7 @@ class ShipmentController extends Controller
             'confirmer',
             'items.product.unit',
             'shipmentWorkers.worker',
+            'expenses',
             'inventoryTransactions',
         ]);
 
@@ -138,7 +138,7 @@ class ShipmentController extends Controller
                 ->with('status', __('Only pending shipments that have not been posted to inventory can be edited.'));
         }
 
-        $shipment->load(['items', 'shipmentWorkers']);
+        $shipment->load(['items', 'shipmentWorkers', 'expenses']);
 
         return view('shipments.edit', array_merge($this->formData(), [
             'shipment' => $shipment,
@@ -156,6 +156,7 @@ class ShipmentController extends Controller
                 $payload['items'],
                 $payload['workers'],
                 $request->user(),
+                $payload['expenses'],
             );
         } catch (RuntimeException|InvalidArgumentException $exception) {
             return back()->withInput()->withErrors(['items' => $exception->getMessage()]);
@@ -230,6 +231,7 @@ class ShipmentController extends Controller
             'confirmer',
             'items.product.unit',
             'shipmentWorkers',
+            'expenses',
         ]);
 
         return view('shipments.print', [
@@ -246,15 +248,8 @@ class ShipmentController extends Controller
 
         return [
             'locations' => LocationAccess::accessibleLocations($user)->where('is_active', true)->values(),
-            'drivers' => Driver::query()->active()->orderBy('name')->get(),
-            'vehicles' => Vehicle::query()->active()->with('defaultDriver')->orderBy('plate_number')->get(),
             'products' => Product::query()
                 ->with('unit')
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(),
-            'workers' => LocationAccess::constrain(Worker::query(), $user)
-                ->with('location')
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(),

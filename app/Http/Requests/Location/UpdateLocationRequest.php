@@ -32,7 +32,30 @@ class UpdateLocationRequest extends FormRequest
             'contact_number' => ['nullable', 'string', 'max:50'],
             'is_active' => ['required', 'boolean'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'assigned_user_ids' => ['nullable', 'array'],
+            'assigned_user_ids.*' => ['integer', 'exists:users,id'],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function locationAttributes(): array
+    {
+        return $this->safe()->except(['assigned_user_ids']);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function assignedUserIds(): array
+    {
+        return collect($this->validated('assigned_user_ids') ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     protected function prepareForValidation(): void

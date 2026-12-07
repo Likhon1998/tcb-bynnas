@@ -41,9 +41,10 @@ class ProductBrandPackTest extends TestCase
             'product_category_id' => $category->id,
             'product_unit_id' => $unit->id,
             'product_brand_id' => $brand->id,
+            'pack_name' => 'Carton',
+            'piece_name' => 'Bottle',
             'pieces_per_carton' => 6,
             'base_qty_per_piece' => 1,
-            'default_cost' => 145,
             'reorder_level' => 20,
             'is_active' => '1',
         ]);
@@ -55,9 +56,19 @@ class ProductBrandPackTest extends TestCase
         $this->assertDatabaseHas('products', [
             'id' => $product->id,
             'product_brand_id' => $brand->id,
+            'pack_name' => 'Carton',
+            'piece_name' => 'Bottle',
             'pieces_per_carton' => 6,
             'base_qty_per_piece' => 1,
         ]);
+        $this->assertSame(__('1 :pack = :count :inner × :qty :unit = :total :unit', [
+            'pack' => 'Carton',
+            'count' => 6,
+            'inner' => 'Bottle',
+            'qty' => '1.000',
+            'unit' => 'kg',
+            'total' => '6.000',
+        ]), $product->load('unit')->packSummary());
     }
 
     public function test_pack_conversion_converts_carton_and_piece_to_base_quantity(): void
@@ -65,6 +76,7 @@ class ProductBrandPackTest extends TestCase
         $unit = ProductUnit::factory()->create(['abbreviation' => 'kg']);
         $product = Product::factory()->create([
             'product_unit_id' => $unit->id,
+            'pack_name' => 'Carton',
             'pieces_per_carton' => 6,
             'base_qty_per_piece' => 1,
         ]);
@@ -76,6 +88,7 @@ class ProductBrandPackTest extends TestCase
 
         $oil = Product::factory()->create([
             'product_unit_id' => $unit->id,
+            'pack_name' => 'Carton',
             'pieces_per_carton' => 4,
             'base_qty_per_piece' => 5,
         ]);
@@ -88,6 +101,60 @@ class ProductBrandPackTest extends TestCase
         $this->assertContains('piece', $keys);
         $this->assertContains('ctn', $keys);
         $this->assertContains('kg', $keys);
+
+        $bosta = Product::factory()->create([
+            'product_unit_id' => $unit->id,
+            'pack_name' => 'Bosta',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+        ])->load('unit');
+        $bostaKeys = collect(QuantityMeasure::optionsForProduct($bosta))->pluck('key')->all();
+        $this->assertContains('ctn', $bostaKeys);
+        $this->assertNotContains('piece', $bostaKeys);
+    }
+
+    public function test_pack_name_can_be_bosta_or_packet(): void
+    {
+        $user = User::factory()->create();
+        $category = ProductCategory::factory()->create();
+        $unit = ProductUnit::factory()->create(['abbreviation' => 'kg']);
+
+        $this->actingAs($user)->post(route('products.store'), [
+            'name' => 'Nazirshail Rice',
+            'sku' => 'PRD-RICE-BOSTA',
+            'product_category_id' => $category->id,
+            'product_unit_id' => $unit->id,
+            'pack_name' => 'Bosta',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+            'reorder_level' => 10,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $product = Product::query()->where('sku', 'PRD-RICE-BOSTA')->firstOrFail();
+        $this->assertSame('Bosta', $product->pack_name);
+        $this->assertSame(__('1 :pack = :total :unit', [
+            'pack' => 'Bosta',
+            'total' => '50.000',
+            'unit' => 'kg',
+        ]), $product->load('unit')->packSummary());
+        $this->assertSame('50.000', QuantityMeasure::toBaseQuantityForProduct(1, 'ctn', $product));
+
+        $label = collect(QuantityMeasure::optionsForProduct($product))->firstWhere('key', 'ctn')['label'] ?? '';
+        $this->assertStringContainsString('Bosta', $label);
+
+        $bottle = Product::factory()->create([
+            'product_unit_id' => ProductUnit::factory()->create(['abbreviation' => 'L'])->id,
+            'pack_name' => 'Bottle',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 5,
+        ])->load('unit');
+
+        $this->assertSame(__('1 :pack = :total :unit', [
+            'pack' => 'Bottle',
+            'total' => '5.000',
+            'unit' => $bottle->unit?->abbreviation,
+        ]), $bottle->packSummary());
     }
 
     public function test_brands_index_is_accessible(): void

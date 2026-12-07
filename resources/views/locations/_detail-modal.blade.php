@@ -32,16 +32,12 @@
         </div>
         <dl class="detail-preview-grid">
             <div>
-                <dt>{{ __('Contact') }}</dt>
-                <dd>{{ $location->contact_person ?: '—' }}</dd>
-            </div>
-            <div>
-                <dt>{{ __('Phone') }}</dt>
-                <dd>{{ $location->contact_number ?: '—' }}</dd>
-            </div>
-            <div>
                 <dt>{{ __('Address') }}</dt>
                 <dd>{{ $location->fullAddress() ?: '—' }}</dd>
+            </div>
+            <div>
+                <dt>{{ __('City') }}</dt>
+                <dd>{{ $location->city ?: '—' }}</dd>
             </div>
             <div>
                 <dt>{{ __('Local prices') }}</dt>

@@ -43,9 +43,11 @@ class UserController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('users.create', $this->formData());
+        return view('users.create', array_merge($this->formData(), [
+            'prefillLocationId' => $request->filled('location_id') ? (int) $request->input('location_id') : null,
+        ]));
     }
 
     public function store(Request $request): RedirectResponse
@@ -142,7 +144,7 @@ class UserController extends Controller
     {
         return [
             'roles' => Role::query()->where('is_active', true)->orderBy('name')->get(),
-            'locations' => Location::query()->orderBy('name')->get(),
+            'locations' => Location::query()->orderBy('name')->get(['id', 'name', 'code', 'is_active']),
         ];
     }
 
@@ -151,13 +153,21 @@ class UserController extends Controller
      */
     private function validated(Request $request, ?User $user = null): array
     {
+        $role = Role::query()->find($request->input('role_id'));
+        $isOwnerRole = in_array($role?->slug, ['super-admin', 'owner'], true);
+
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)->whereNull('deleted_at')],
             'role_id' => ['required', 'exists:roles,id'],
-            'location_id' => ['nullable', 'exists:locations,id'],
+            'location_id' => [
+                $isOwnerRole ? 'nullable' : 'required',
+                'exists:locations,id',
+            ],
             'password' => [$user ? 'nullable' : 'required', 'confirmed', Password::defaults()],
             'is_active' => ['sometimes', 'boolean'],
+        ], [
+            'location_id.required' => __('Select a location for this staff/manager account.'),
         ]);
     }
 }

@@ -9,8 +9,8 @@
             <p>{{ $product->unit?->abbreviation ?: '—' }}</p>
         </div>
         <div class="stat-card stat-card-coral">
-            <p>{{ __('Default cost') }}</p>
-            <p>{{ number_format((float) $product->default_cost, 2) }}</p>
+            <p>{{ __('Reorder level') }}</p>
+            <p>{{ number_format((float) $product->reorder_level, 3) }}</p>
         </div>
         <div class="stat-card stat-card-lavender">
             <p>{{ __('Total stock') }}</p>
@@ -38,10 +38,6 @@
             <div>
                 <dt>{{ __('Pack') }}</dt>
                 <dd>{{ $product->packSummary() }}</dd>
-            </div>
-            <div>
-                <dt>{{ __('Reorder level') }}</dt>
-                <dd>{{ number_format((float) $product->reorder_level, 3) }}</dd>
             </div>
             <div>
                 <dt>{{ __('Description') }}</dt>

@@ -85,9 +85,9 @@
                         </div>
 
                         <div class="rounded-xl border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-2">
-                            <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-ink-soft">{{ __('Contact') }}</p>
-                            <p class="mt-0.5 text-[12px] font-bold text-ink">{{ $location->contact_person ?: '—' }}</p>
-                            <p class="text-[11px] text-ink-muted">{{ $location->contact_number ?: __('No phone') }}</p>
+                            <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-ink-soft">{{ __('Address') }}</p>
+                            <p class="mt-0.5 text-[12px] font-bold text-ink">{{ $location->city ?: '—' }}</p>
+                            <p class="truncate text-[11px] text-ink-muted">{{ $location->address ?: __('No address') }}</p>
                         </div>
 
                         <div class="flex flex-wrap gap-1.5">
@@ -140,7 +140,7 @@
                     <thead>
                         <tr>
                             <x-table.th>{{ __('Location') }}</x-table.th>
-                            <x-table.th>{{ __('Contact') }}</x-table.th>
+                            <x-table.th>{{ __('City') }}</x-table.th>
                             <x-table.th>{{ __('Status') }}</x-table.th>
                             <x-table.th>{{ __('Activity') }}</x-table.th>
                             <x-table.th class="text-right">{{ __('Actions') }}</x-table.th>
@@ -163,8 +163,8 @@
                                 </x-table.td>
                                 <x-table.td>
                                     <div class="cell-stack">
-                                        <span class="cell-title">{{ $location->contact_person ?: '—' }}</span>
-                                        <p class="cell-meta">{{ $location->contact_number ?: __('No phone') }}</p>
+                                        <span class="cell-title">{{ $location->city ?: '—' }}</span>
+                                        <p class="cell-meta">{{ __(':count users', ['count' => number_format($location->users_count)]) }}</p>
                                     </div>
                                 </x-table.td>
                                 <x-table.td>

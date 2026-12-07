@@ -5,13 +5,11 @@ namespace Tests\Feature;
 use App\Enums\InventoryTransactionType;
 use App\Enums\SaleStatus;
 use App\Enums\TransferStatus;
-use App\Models\Driver;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\StockTransfer;
 use App\Models\User;
-use App\Models\Vehicle;
 use App\Services\InventoryLedgerService;
 use App\Services\InventoryService;
 use App\Services\ShipmentService;
@@ -146,25 +144,18 @@ class InventoryManagementTest extends TestCase
         $locationA = Location::factory()->create();
         $locationB = Location::factory()->create();
         $product = Product::factory()->create();
-        $driver = Driver::factory()->create();
-        $vehicle = Vehicle::factory()->create();
-
-        $shipment = app(ShipmentService::class)->create(
+        app(ShipmentService::class)->create(
             [
                 'location_id' => $locationA->id,
                 'shipment_date' => now()->toDateString(),
-                'driver_id' => $driver->id,
-                'vehicle_id' => $vehicle->id,
+                'driver_name' => 'Trip Driver',
+                'vehicle_registration' => 'TRIP-01',
                 'responsible_person' => 'Receiver',
             ],
             [['product_id' => $product->id, 'expected_quantity' => 100, 'received_quantity' => 100]],
             [],
             $user,
         );
-
-        $this->assertSame('0.000', app(InventoryService::class)->quantityOnHand($locationA->id, $product->id));
-
-        app(ShipmentService::class)->confirmReceiving($shipment, $user);
 
         $this->assertSame('100.000', app(InventoryService::class)->quantityOnHand($locationA->id, $product->id));
         $this->assertSame('0.000', app(InventoryService::class)->quantityOnHand($locationB->id, $product->id));
