@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('Edit product')" :subtitle="__('Update catalog details without changing stock')">
-    <div class="form-page">
+    <div class="form-page product-create-page">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Products') }}</p>
@@ -7,33 +7,31 @@
                 <p>{{ __('SKU') }}: {{ $product->sku }}</p>
             </div>
             <div class="page-toolbar-actions">
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-ink hover:bg-brand-50"
-                    data-detail-preview
-                    data-url="{{ route('products.show', [$product, 'modal' => 1]) }}"
-                    data-title="{{ $product->name }}"
-                    data-subtitle="{{ $product->sku }}"
-                    data-loading="{{ __('Loading…') }}"
-                >
-                    <x-icon name="eye" :size="14" />
-                    {{ __('View details') }}
-                </button>
+                <x-button href="{{ route('products.show', $product) }}" variant="secondary" size="sm">
+                    <x-icon name="arrow-left" :size="14" />
+                    {{ __('Back') }}
+                </x-button>
             </div>
         </div>
 
-        <x-card>
-            <form method="POST" action="{{ route('products.update', $product) }}" enctype="multipart/form-data">
+        @if ($errors->any())
+            <x-alert type="danger">{{ $errors->first() }}</x-alert>
+        @endif
+
+        <x-card :padding="false">
+            <form method="POST" action="{{ route('products.update', $product) }}" enctype="multipart/form-data" class="product-create-form">
                 @csrf
                 @method('PUT')
-                @include('products._form', [
-                    'product' => $product,
-                    'categories' => $categories,
-                    'units' => $units,
-                    'brands' => $brands,
-                ])
+                <div class="product-create-body">
+                    @include('products._form', [
+                        'product' => $product,
+                        'categories' => $categories,
+                        'units' => $units,
+                        'brands' => $brands,
+                    ])
+                </div>
 
-                <div class="form-actions">
+                <div class="product-create-actions">
                     <x-button href="{{ route('products.show', $product) }}" variant="ghost" size="sm">{{ __('Cancel') }}</x-button>
                     <x-button type="submit" size="sm">
                         <x-icon name="check" :size="14" />

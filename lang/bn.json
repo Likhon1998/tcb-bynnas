@@ -1086,6 +1086,7 @@
     "Base unit": "মূল একক",
     "Pack": "প্যাক",
     "Pack conversion": "প্যাক রূপান্তর",
+    "Stock counts in base unit. Carton/piece convert only when selling or receiving.": "স্টক মূল এককে গণনা হয়। কার্টন/পিস শুধু বিক্রয় বা গ্রহণে রূপান্তর হয়।",
     "Stock is always counted in the base unit. Carton/piece are only for receiving and selling shortcuts.": "স্টক সবসময় মূল এককে গণনা হয়। কার্টন/পিস শুধু গ্রহণ ও বিক্রয়ের শর্টকাট।",
     "Stock is always counted in the base unit you create above (kg, L, bag, etc.). Carton/piece only convert into that unit when selling or receiving.": "স্টক সবসময় উপরে তৈরি করা মূল এককে (kg, L, বস্তা ইত্যাদি) গণনা হয়। কার্টন/পিস শুধু বিক্রয় বা গ্রহণের সময় সেই এককে রূপান্তর করে।",
     "Manage all units": "সব একক ব্যবস্থাপনা",

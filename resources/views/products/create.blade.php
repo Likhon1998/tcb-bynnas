@@ -1,5 +1,5 @@
 <x-layouts.app :title="__('Add product')" :subtitle="__('Create a centrally defined catalog item')">
-    <div class="form-page">
+    <div class="form-page product-create-page">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Products') }}</p>
@@ -14,6 +14,10 @@
             </div>
         </div>
 
+        @if ($errors->any())
+            <x-alert type="danger">{{ $errors->first() }}</x-alert>
+        @endif
+
         @if ($categories->isEmpty() || $units->isEmpty())
             <x-alert type="warning">
                 {{ __('Please create at least one') }}
@@ -24,12 +28,14 @@
             </x-alert>
         @endif
 
-        <x-card>
-            <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data">
+        <x-card :padding="false">
+            <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" class="product-create-form">
                 @csrf
-                @include('products._form', ['categories' => $categories, 'units' => $units, 'brands' => $brands])
+                <div class="product-create-body">
+                    @include('products._form', ['categories' => $categories, 'units' => $units, 'brands' => $brands])
+                </div>
 
-                <div class="form-actions">
+                <div class="product-create-actions">
                     <x-button href="{{ route('products.index') }}" variant="ghost" size="sm">{{ __('Cancel') }}</x-button>
                     <x-button type="submit" size="sm" data-product-save :disabled="$categories->isEmpty() || $units->isEmpty()">
                         <x-icon name="plus" :size="14" />
