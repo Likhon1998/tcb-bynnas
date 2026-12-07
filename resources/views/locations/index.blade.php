@@ -96,16 +96,14 @@
                             <span class="metric-chip">{{ $location->sales_count }} {{ __('sales') }}</span>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-1 sm:grid-cols-3.5">
+                        <div class="card-row-actions" data-cols="3">
                             <x-detail-preview-trigger
                                 :url="route('locations.show', [$location, 'modal' => 1])"
                                 :title="$location->name"
                                 :subtitle="trim(($location->code ?: '').' · '.($location->is_active ? __('Active') : __('Inactive')), ' ·')"
-                                class="w-full"
                             />
                             <a
                                 href="{{ route('locations.edit', $location) }}"
-                                class="inline-flex min-h-8 items-center justify-center rounded-lg border border-[#d8e1db] bg-white text-ink"
                                 title="{{ __('Edit') }}"
                             >
                                 <x-icon name="pencil" :size="14" />
@@ -115,7 +113,6 @@
                                 @method('PATCH')
                                 <button
                                     type="submit"
-                                    class="inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-[#d8e1db] bg-white text-ink"
                                     title="{{ $location->is_active ? __('Deactivate') : __('Activate') }}"
                                 >
                                     <x-icon name="{{ $location->is_active ? 'power' : 'circle-check' }}" :size="14" />

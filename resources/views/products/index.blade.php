@@ -131,28 +131,27 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-4 gap-1.5">
+                        <div class="card-row-actions" data-cols="{{ auth()->user()?->hasPermission('products.manage') ? '4' : '1' }}">
                             <x-detail-preview-trigger
                                 :url="route('products.show', [$product, 'modal' => 1])"
                                 :title="$product->name"
                                 :subtitle="trim(($product->sku ?: '').' · '.($product->brand?->name ?: '').' · '.($product->category?->name ?: ''), ' ·')"
-                                class="inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-[#d8e1db] bg-white"
                             />
                             @if (auth()->user()?->hasPermission('products.manage'))
-                                <a href="{{ route('products.edit', $product) }}" class="inline-flex min-h-8 items-center justify-center rounded-lg border border-[#d8e1db] bg-white text-ink" title="{{ __('Edit') }}">
+                                <a href="{{ route('products.edit', $product) }}" title="{{ __('Edit') }}">
                                     <x-icon name="pencil" :size="14" />
                                 </a>
                                 <form method="POST" action="{{ route('products.toggle-status', $product) }}">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit" class="inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-[#d8e1db] bg-white text-ink" title="{{ __('Toggle status') }}">
+                                    <button type="submit" title="{{ __('Toggle status') }}">
                                         <x-icon name="power" :size="14" />
                                     </button>
                                 </form>
                                 <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm(@js(__('Delete this product? Inventory history will be preserved.')))">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="inline-flex min-h-8 w-full items-center justify-center rounded-lg border border-[#f0c9c9] bg-[#fdecec] text-[#c40000]" title="{{ __('Delete') }}">
+                                    <button type="submit" class="!border-[#f0c9c9] !bg-[#fdecec] !text-[#c40000]" title="{{ __('Delete') }}">
                                         <x-icon name="trash-2" :size="14" />
                                     </button>
                                 </form>

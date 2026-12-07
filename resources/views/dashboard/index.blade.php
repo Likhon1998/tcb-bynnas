@@ -178,7 +178,30 @@
                         <x-button href="{{ route('shipments.index') }}" variant="ghost" size="sm">{{ __('View all') }}</x-button>
                     </div>
                 </x-slot:header>
-                <div class="overflow-x-auto">
+
+                <div class="dash-recent-list lg:hidden">
+                    @forelse ($recentShipments as $shipment)
+                        <a href="{{ route('shipments.show', $shipment) }}" class="dash-recent-row">
+                            <div>
+                                <p class="truncate text-[12.5px] font-extrabold text-brand-600">{{ $shipment->reference_number }}</p>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $shipment->location?->name }}</p>
+                            </div>
+                            <div class="dash-recent-meta">
+                                <span @class([
+                                    'glass-chip',
+                                    'glass-chip-amber' => $shipment->status?->value === 'pending',
+                                    'glass-chip-green' => $shipment->status?->value === 'received',
+                                    'glass-chip-indigo' => $shipment->status?->value === 'partially_received',
+                                    'glass-chip-rose' => $shipment->status?->value === 'cancelled',
+                                ])>{{ $shipment->status?->label() }}</span>
+                            </div>
+                        </a>
+                    @empty
+                        <p class="px-3 py-6 text-center text-[12px] text-ink-muted">{{ __('No records found.') }}</p>
+                    @endforelse
+                </div>
+
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -223,7 +246,30 @@
                         <x-button href="{{ route('sales.index') }}" variant="ghost" size="sm">{{ __('View all') }}</x-button>
                     </div>
                 </x-slot:header>
-                <div class="overflow-x-auto">
+
+                <div class="dash-recent-list lg:hidden">
+                    @forelse ($recentSales as $sale)
+                        <a href="{{ route('sales.show', $sale) }}" class="dash-recent-row">
+                            <div>
+                                <p class="truncate text-[12.5px] font-extrabold text-brand-600">{{ $sale->reference_number }}</p>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $sale->location?->name }}</p>
+                            </div>
+                            <div class="dash-recent-meta">
+                                <p class="text-[12px] font-extrabold text-ink">{{ number_format((float) $sale->total_amount, 0) }}</p>
+                                <span @class([
+                                    'glass-chip',
+                                    'glass-chip-amber' => $sale->status?->value === 'draft',
+                                    'glass-chip-green' => $sale->status?->value === 'completed',
+                                    'glass-chip-rose' => $sale->status?->value === 'cancelled',
+                                ])>{{ $sale->status?->label() }}</span>
+                            </div>
+                        </a>
+                    @empty
+                        <p class="px-3 py-6 text-center text-[12px] text-ink-muted">{{ __('No records found.') }}</p>
+                    @endforelse
+                </div>
+
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
