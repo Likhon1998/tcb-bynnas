@@ -46,7 +46,7 @@
         <div class="detail-preview-panel-head">
             <h4>{{ __('Recent attendance') }}</h4>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-stack">
             <table class="ui-table">
                 <thead>
                     <tr>
@@ -76,7 +76,7 @@
         <div class="detail-preview-panel-head">
             <h4>{{ __('Shipment participation') }}</h4>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-stack">
             <table class="ui-table">
                 <thead>
                     <tr>

@@ -1,20 +1,18 @@
 ﻿<x-layouts.app :title="__('Drivers & Vehicles')" :subtitle="__('Fleet records for shipments and transfers')">
     <div class="page-stack">
         <div class="page-toolbar">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Operations') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Drivers & Vehicles') }}</h1>
-                <p class="mt-1 max-w-2xl text-sm font-medium text-ink-muted">
-                    {{ __('Record transporters independently. Each shipment stores the actual driver and vehicle used that day.') }}
-                </p>
+            <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
+                <h1>{{ __('Drivers & Vehicles') }}</h1>
+                <p>{{ __('Record transporters independently. Each shipment stores the actual driver and vehicle used that day.') }}</p>
             </div>
             <div class="page-toolbar-actions">
-                <x-button href="{{ route('drivers.create') }}" variant="secondary">
-                    <x-icon name="plus" :size="16" />
+                <x-button href="{{ route('drivers.create') }}" variant="secondary" size="sm">
+                    <x-icon name="plus" :size="14" />
                     {{ __('Add Driver') }}
                 </x-button>
-                <x-button href="{{ route('vehicles.create') }}">
-                    <x-icon name="plus" :size="16" />
+                <x-button href="{{ route('vehicles.create') }}" size="sm">
+                    <x-icon name="plus" :size="14" />
                     {{ __('Add Vehicle') }}
                 </x-button>
             </div>

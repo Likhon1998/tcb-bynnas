@@ -68,7 +68,7 @@
                         <p class="text-xs font-medium text-ink-muted">{{ __('Actual driver recorded on each shipment') }}</p>
                     </div>
                 </x-slot:header>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-stack">
                     <table class="ui-table">
                         <thead>
                             <tr>

@@ -68,7 +68,7 @@
         <div class="inventory-detail-panel-head">
             <h4>{{ __('Recent movements') }}</h4>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-stack">
             <table class="ui-table">
                 <thead>
                     <tr>

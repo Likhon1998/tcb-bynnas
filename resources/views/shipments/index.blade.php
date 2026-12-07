@@ -139,7 +139,7 @@
             </div>
 
             {{-- Desktop table --}}
-            <div class="hidden overflow-x-auto lg:block">
+            <div class="hidden overflow-x-auto xl:block">
                 <table class="ui-table">
                     <thead>
                         <tr>

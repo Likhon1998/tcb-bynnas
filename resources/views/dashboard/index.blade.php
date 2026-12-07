@@ -102,7 +102,7 @@
                         </span>
                     </div>
                 </x-slot:header>
-                <div class="h-40"><canvas data-chart="sales_trend"></canvas></div>
+                <div class="h-48 sm:h-56"><canvas data-chart="sales_trend"></canvas></div>
             </x-card>
 
             <x-card>
@@ -201,7 +201,7 @@
                     @endforelse
                 </div>
 
-                <div class="hidden overflow-x-auto lg:block">
+                <div class="hidden overflow-x-auto xl:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -269,7 +269,7 @@
                     @endforelse
                 </div>
 
-                <div class="hidden overflow-x-auto lg:block">
+                <div class="hidden overflow-x-auto xl:block">
                     <table class="ui-table">
                         <thead>
                             <tr>

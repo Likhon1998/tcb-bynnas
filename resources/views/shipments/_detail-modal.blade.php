@@ -51,7 +51,7 @@
             <h4>{{ __('Products') }}</h4>
             <p>{{ __('Expected vs received') }}</p>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-stack">
             <table class="ui-table">
                 <thead>
                     <tr>

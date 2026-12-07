@@ -98,7 +98,7 @@
                     <p class="text-xs font-medium text-ink-muted">{{ __(':count rows', ['count' => count($report['rows'])]) }}</p>
                 </div>
             </x-slot:header>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto table-stack">
                 <x-table.index class="rounded-none border-0 shadow-none">
                     <x-slot:head>
                         @foreach ($report['columns'] as $column)

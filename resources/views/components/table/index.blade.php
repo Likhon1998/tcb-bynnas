@@ -2,8 +2,8 @@
     'empty' => 'No records found.',
 ])
 
-<div {{ $attributes->merge(['class' => 'ui-table-wrap']) }}>
-    <table class="ui-table">
+<div {{ $attributes->merge(['class' => 'ui-table-wrap table-stack']) }}>
+    <table class="ui-table table-stack">
         @isset($head)
             <thead>
                 <tr>

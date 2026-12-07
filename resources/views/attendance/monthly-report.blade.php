@@ -42,7 +42,7 @@
         <div class="grid gap-4 lg:grid-cols-2">
             <x-card :padding="false">
                 <x-slot:header><div class="px-5 pt-1"><h2 class="text-base font-extrabold text-ink">{{ __('By location') }}</h2></div></x-slot:header>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-stack">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -70,7 +70,7 @@
 
             <x-card :padding="false">
                 <x-slot:header><div class="px-5 pt-1"><h2 class="text-base font-extrabold text-ink">{{ __('Entries') }}</h2></div></x-slot:header>
-                <div class="overflow-x-auto max-h-[420px]">
+                <div class="overflow-x-auto max-h-[420px] table-stack">
                     <table class="ui-table">
                         <thead>
                             <tr>

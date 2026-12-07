@@ -48,7 +48,7 @@
             <h4>{{ __('Line items') }}</h4>
             <p>{{ __('Historical unit prices saved on each line') }}</p>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto table-stack">
             <table class="ui-table">
                 <thead>
                     <tr>

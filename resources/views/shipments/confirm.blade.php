@@ -18,7 +18,7 @@
         <x-card>
             <form method="POST" action="{{ route('shipments.confirm.store', $shipment) }}" class="space-y-6">
                 @csrf
-                <div class="overflow-x-auto rounded-2xl border border-sidebar-border">
+                <div class="overflow-x-auto table-stack rounded-2xl border border-sidebar-border">
                     <table class="ui-table">
                         <thead>
                             <tr>

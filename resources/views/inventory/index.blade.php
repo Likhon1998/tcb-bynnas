@@ -137,7 +137,7 @@
                 </div>
 
                 {{-- Desktop matrix --}}
-                <div class="hidden overflow-x-auto lg:block">
+                <div class="hidden overflow-x-auto xl:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -246,7 +246,7 @@
                     @endforelse
                 </div>
 
-                <div class="hidden overflow-x-auto lg:block">
+                <div class="hidden overflow-x-auto xl:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -344,7 +344,7 @@
                     @endforeach
                 </div>
 
-                <div class="hidden overflow-x-auto lg:block">
+                <div class="hidden overflow-x-auto xl:block">
                     <table class="ui-table">
                         <thead>
                             <tr>

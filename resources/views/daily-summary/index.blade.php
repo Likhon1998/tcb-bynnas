@@ -1,15 +1,15 @@
 ﻿<x-layouts.app :title="__('Daily Business Summary')" :subtitle="__('Owner snapshot for any operating day')">
     <div class="page-stack">
         <div class="page-toolbar">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Insights') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Daily Business Summary') }}</h1>
-                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __(':label — compiled from shipments, sales, attendance, inventory and adjustments.', ['label' => $summary['label']]) }}</p>
+            <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Insights') }}</p>
+                <h1>{{ __('Daily Business Summary') }}</h1>
+                <p>{{ __(':label — compiled from shipments, sales, attendance, inventory and adjustments.', ['label' => $summary['label']]) }}</p>
             </div>
             <div class="page-toolbar-actions">
-                <x-button href="{{ route('daily-summary.print', ['date' => $date]) }}" variant="secondary" target="_blank"><x-icon name="printer" :size="16" /> {{ __('Print') }}</x-button>
-                <x-button href="{{ route('daily-summary.export.pdf', ['date' => $date]) }}" variant="secondary" target="_blank"><x-icon name="file-text" :size="16" /> {{ __('Download PDF') }}</x-button>
-                <x-button href="{{ route('daily-summary.export.excel', ['date' => $date]) }}" variant="secondary">{{ __('Excel') }}</x-button>
+                <x-button href="{{ route('daily-summary.print', ['date' => $date]) }}" variant="secondary" size="sm" target="_blank"><x-icon name="printer" :size="14" /> {{ __('Print') }}</x-button>
+                <x-button href="{{ route('daily-summary.export.pdf', ['date' => $date]) }}" variant="secondary" size="sm" target="_blank"><x-icon name="file-text" :size="14" /> {{ __('PDF') }}</x-button>
+                <x-button href="{{ route('daily-summary.export.excel', ['date' => $date]) }}" variant="secondary" size="sm">{{ __('Excel') }}</x-button>
             </div>
         </div>
 

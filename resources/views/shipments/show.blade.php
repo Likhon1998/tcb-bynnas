@@ -103,7 +103,7 @@
                         <p class="text-xs font-medium text-ink-muted">{{ __('Expected vs received with shortage calculation') }}</p>
                     </div>
                 </x-slot:header>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-stack">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -152,7 +152,7 @@
                         <p class="text-xs font-medium text-ink-muted">{{ __('Workforce present for this arrival') }}</p>
                     </div>
                 </x-slot:header>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-stack">
                     <table class="ui-table">
                         <thead>
                             <tr>
