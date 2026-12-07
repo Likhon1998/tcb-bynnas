@@ -15,7 +15,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
+        <div class="stat-grid-4">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Price rows') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['total']) }}</p></div>
             <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Active') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['active']) }}</p></div>
             <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Inactive') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['inactive']) }}</p></div>

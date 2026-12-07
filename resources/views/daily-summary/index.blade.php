@@ -24,7 +24,7 @@
             </form>
         </x-card>
 
-        <div class="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
+        <div class="stat-grid-4">
             @foreach ([
                 [__('Total Shipments'), $summary['totals']['shipments'], 'stat-card-mint'],
                 [__('Products Received'), number_format((float) $summary['totals']['products_received'], 3), 'stat-card-lime'],

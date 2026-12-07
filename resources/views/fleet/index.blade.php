@@ -20,7 +20,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
+        <div class="stat-grid-4">
             <div class="stat-card stat-card-mint">
                 <p class="text-sm font-bold opacity-80">{{ __('Drivers') }}</p>
                 <p class="mt-2 text-xl font-bold">{{ number_format($summary['drivers']) }}</p>

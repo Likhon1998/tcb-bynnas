@@ -26,7 +26,7 @@
             @endif
         </div>
 
-        <div class="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
+        <div class="stat-grid-4">
             <div class="stat-card stat-card-mint">
                 <p>{{ __('Total Products') }}</p>
                 <p>{{ number_format($summary['total']) }}</p>

@@ -1091,6 +1091,18 @@
         padding: 0.55rem 0.75rem !important;
     }
 
+    .stat-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+    }
+
+    @media (min-width: 640px) {
+        .stat-grid-4 {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
     .stat-card {
         position: relative;
         overflow: hidden;
@@ -3013,39 +3025,79 @@
         grid-template-columns: minmax(0, 1fr) !important;
     }
 
-    /* any summary/stat card row → always 2 columns on phone (4 cards = 2 rows) */
-    .app-shell .grid:has(> .stat-card),
-    .app-shell .grid:has(> .hero-metric),
-    .app-shell .grid.grid-cols-2,
-    .app-shell .grid.grid-cols-3 {
+    /* 4 summary cards → one dense row on mobile */
+    .stat-grid-4,
+    .app-shell .grid:has(> .stat-card:nth-child(4):last-child),
+    .app-shell .grid.grid-cols-2:has(> .stat-card:nth-child(4)),
+    .app-shell .grid.xl\:grid-cols-4:has(> .stat-card) {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 0.35rem !important;
+    }
+
+    /* 3 summary cards → one dense row */
+    .app-shell .grid:has(> .stat-card:nth-child(3):last-child) {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0.35rem !important;
+    }
+
+    /* hero metrics stay 2x2 */
+    .app-shell .grid:has(> .hero-metric) {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.45rem !important;
     }
 
-    /* stat card text tighter + less empty height */
+    /* compact vertical stat cards — no wide empty gap */
     .stat-card {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: center !important;
+        gap: 0.15rem !important;
         min-height: 0 !important;
-        padding: 0.45rem 0.55rem !important;
+        padding: 0.45rem 0.4rem !important;
     }
 
     .stat-card > p:first-child,
     .stat-card .text-sm {
-        font-size: 9px !important;
-        line-height: 1.2 !important;
+        font-size: 8.5px !important;
+        line-height: 1.15 !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
     }
 
     .stat-card > p:last-child,
     .stat-card .text-xl {
-        font-size: 0.95rem !important;
+        font-size: 0.88rem !important;
         margin-top: 0 !important;
+        line-height: 1 !important;
     }
 
     .stat-card .mt-2 {
-        margin-top: 0.15rem !important;
+        margin-top: 0 !important;
     }
 
-    /* page-toolbar: compact subtitle to 1 line */
-    .page-toolbar-copy > p:not(:first-child) {
+    /* compact filter rows */
+    .filter-bar-compact {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 0.45rem !important;
+        align-items: center;
+    }
+
+    .filter-bar-compact > :nth-child(3) {
+        grid-column: 1 / 2;
+    }
+
+    .filter-bar-compact > :nth-child(4) {
+        grid-column: 2 / 3;
+    }
+
+    /* page-toolbar: hide long subtitle on mobile */
+    .page-toolbar-copy > p:not(:first-child),
+    .page-toolbar > div > p.text-sm,
+    .page-toolbar > div > p.mt-1.text-sm {
         display: none !important;
     }
 
@@ -3078,16 +3130,11 @@
         table-layout: fixed !important;
     }
 
-    /* hide non-essential columns so the first two fit */
-    .ui-table thead th:nth-child(n+3),
-    .ui-table tbody td:nth-child(n+3) {
-        display: none;
-    }
-
-    /* always show first col (name/ref) and last col (actions) */
-    .ui-table thead th:last-child,
-    .ui-table tbody td:last-child {
-        display: table-cell !important;
+    /* keep tables from forcing page width; prefer page-level mobile cards */
+    .ui-table thead th,
+    .ui-table tbody td {
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .ui-modal {
