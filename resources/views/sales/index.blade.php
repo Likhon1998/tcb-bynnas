@@ -6,14 +6,14 @@
                 <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Sales & Distribution') }}</h1>
                 <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Sales and distribution only update inventory. No profit or loss is calculated.') }}</p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="page-toolbar-actions">
                 <x-button href="{{ route('sales.by-product', request()->query()) }}" variant="secondary">{{ __('Product-wise') }}</x-button>
                 <x-button href="{{ route('sales.export.excel', request()->query()) }}" variant="secondary">{{ __('Excel export') }}</x-button>
                 <x-button href="{{ route('sales.create') }}"><x-icon name="plus" :size="16" /> {{ __('New transaction') }}</x-button>
             </div>
         </div>
 
-        <div class="grid gap-1.5 sm:grid-cols-3">
+        <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Transactions') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['count']) }}</p></div>
             <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Posted') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['completed']) }}</p></div>
             <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Qty out') }}</p><p class="mt-2 text-xl font-bold">{{ number_format((float) $summary['qty_out'], 3) }}</p></div>

@@ -6,7 +6,7 @@
                 <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Daily Business Summary') }}</h1>
                 <p class="mt-1 text-sm font-medium text-ink-muted">{{ __(':label — compiled from shipments, sales, attendance, inventory and adjustments.', ['label' => $summary['label']]) }}</p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="page-toolbar-actions">
                 <x-button href="{{ route('daily-summary.print', ['date' => $date]) }}" variant="secondary" target="_blank"><x-icon name="printer" :size="16" /> {{ __('Print') }}</x-button>
                 <x-button href="{{ route('daily-summary.export.pdf', ['date' => $date]) }}" variant="secondary" target="_blank"><x-icon name="file-text" :size="16" /> {{ __('Download PDF') }}</x-button>
                 <x-button href="{{ route('daily-summary.export.excel', ['date' => $date]) }}" variant="secondary">{{ __('Excel') }}</x-button>
@@ -24,7 +24,7 @@
             </form>
         </x-card>
 
-        <div class="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
             @foreach ([
                 [__('Total Shipments'), $summary['totals']['shipments'], 'stat-card-mint'],
                 [__('Products Received'), number_format((float) $summary['totals']['products_received'], 3), 'stat-card-lime'],

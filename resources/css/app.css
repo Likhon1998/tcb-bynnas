@@ -2953,30 +2953,54 @@
         gap: 0.65rem;
     }
 
-    .page-toolbar-actions {
+    /* toolbar actions: always one horizontal row on mobile */
+    .page-toolbar-actions,
+    .page-toolbar > .flex.flex-wrap {
         width: 100%;
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.45rem;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center;
+        gap: 0.35rem !important;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        padding-bottom: 0.1rem;
+    }
+
+    .page-toolbar-actions::-webkit-scrollbar,
+    .page-toolbar > .flex.flex-wrap::-webkit-scrollbar {
+        display: none;
     }
 
     .page-toolbar-actions > a,
     .page-toolbar-actions > button,
     .page-toolbar-actions > form,
-    .page-toolbar-actions form > button {
-        width: 100%;
+    .page-toolbar > .flex.flex-wrap > a,
+    .page-toolbar > .flex.flex-wrap > button,
+    .page-toolbar > .flex.flex-wrap > form {
+        flex: 0 0 auto;
+        width: auto !important;
+        min-width: max-content;
     }
 
     .page-toolbar-actions a,
-    .page-toolbar-actions button {
+    .page-toolbar-actions button,
+    .page-toolbar > .flex.flex-wrap > a,
+    .page-toolbar > .flex.flex-wrap > button {
         justify-content: center;
-        min-height: 2.85rem;
-        width: 100%;
+        min-height: 2.35rem !important;
+        height: 2.35rem;
+        padding-inline: 0.7rem !important;
+        font-size: 0.78rem !important;
+        white-space: nowrap;
+        border-radius: 999px !important;
     }
 
     .app-shell a.rounded-full,
     .app-shell button.rounded-full {
-        min-height: 2.85rem;
+        min-height: 2.35rem;
     }
 
     /* force all filter grids to single column on mobile */
@@ -2989,22 +3013,35 @@
         grid-template-columns: minmax(0, 1fr) !important;
     }
 
-    /* except the page-toolbar stat cards which should be 2-col */
+    /* any summary/stat card row → always 2 columns on phone (4 cards = 2 rows) */
+    .app-shell .grid:has(> .stat-card),
+    .app-shell .grid:has(> .hero-metric),
+    .app-shell .grid.grid-cols-2,
     .app-shell .grid.grid-cols-3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    }
-
-    .app-shell .grid.grid-cols-2 {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.45rem !important;
     }
 
-    /* stat card text tighter */
-    .stat-card > p:first-child {
+    /* stat card text tighter + less empty height */
+    .stat-card {
+        min-height: 0 !important;
+        padding: 0.45rem 0.55rem !important;
+    }
+
+    .stat-card > p:first-child,
+    .stat-card .text-sm {
         font-size: 9px !important;
+        line-height: 1.2 !important;
     }
 
-    .stat-card > p:last-child {
-        font-size: 0.9rem !important;
+    .stat-card > p:last-child,
+    .stat-card .text-xl {
+        font-size: 0.95rem !important;
+        margin-top: 0 !important;
+    }
+
+    .stat-card .mt-2 {
+        margin-top: 0.15rem !important;
     }
 
     /* page-toolbar: compact subtitle to 1 line */
@@ -3120,9 +3157,12 @@
         min-height: 2.95rem;
     }
 
-    .stat-card,
     .hero-metric {
-        min-height: 4.75rem;
+        min-height: 4.25rem;
+    }
+
+    .stat-card {
+        min-height: 0;
     }
 
     .app-page-body > .space-y-2\.5 > .leading-tight .brand-wordmark {

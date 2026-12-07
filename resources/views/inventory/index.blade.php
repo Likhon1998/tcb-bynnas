@@ -6,7 +6,7 @@
                 <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Location-wise Inventory') }}</h1>
                 <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Each location keeps independent stock. Closing stock is calculated from the ledger, never overwritten silently.') }}</p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="page-toolbar-actions">
                 <x-button href="{{ route('inventory.ledger') }}" variant="secondary">{{ __('Ledger') }}</x-button>
                 <x-button href="{{ route('inventory.low-stock') }}" variant="secondary">{{ __('Low stock') }}</x-button>
                 <x-button href="{{ route('inventory.opening.create') }}" variant="secondary">{{ __('Opening stock') }}</x-button>
@@ -16,7 +16,7 @@
             </div>
         </div>
 
-        <div class="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Locations') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['locations']) }}</p></div>
             <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Products in stock') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['skus']) }}</p></div>
             <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Stock rows') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['rows']) }}</p></div>

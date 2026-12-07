@@ -15,7 +15,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-1">
+        <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
             <div class="stat-card stat-card-mint">
                 <p>{{ __('Total Locations') }}</p>
                 <p>{{ number_format($summary['total']) }}</p>
@@ -96,7 +96,7 @@
                             <span class="metric-chip">{{ $location->sales_count }} {{ __('sales') }}</span>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-1.5">
+                        <div class="grid grid-cols-2 gap-1 sm:grid-cols-3.5">
                             <x-detail-preview-trigger
                                 :url="route('locations.show', [$location, 'modal' => 1])"
                                 :title="$location->name"

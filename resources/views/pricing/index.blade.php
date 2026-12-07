@@ -6,7 +6,7 @@
                 <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Product Pricing') }}</h1>
                 <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Each location keeps its own selling price. Changes are history-tracked and never rewrite past sales.') }}</p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="page-toolbar-actions">
                 <x-button href="{{ route('pricing.history') }}" variant="secondary">{{ __('Price history') }}</x-button>
                 <x-button href="{{ route('pricing.create') }}">
                     <x-icon name="plus" :size="16" />
@@ -15,7 +15,7 @@
             </div>
         </div>
 
-        <div class="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Price rows') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['total']) }}</p></div>
             <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Active') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['active']) }}</p></div>
             <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Inactive') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['inactive']) }}</p></div>

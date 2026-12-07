@@ -12,7 +12,7 @@
             </x-button>
         </div>
 
-        <div class="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Total') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['total']) }}</p></div>
             <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Pending') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['pending']) }}</p></div>
             <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Received') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['received']) }}</p></div>

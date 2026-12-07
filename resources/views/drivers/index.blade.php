@@ -6,17 +6,17 @@
                 <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Drivers') }}</h1>
                 <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('One driver may operate different vehicles on different days.') }}</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <x-button href="{{ route('fleet.index') }}" variant="secondary">{{ __('Fleet hub') }}</x-button>
-                <x-button href="{{ route('vehicles.index') }}" variant="secondary">{{ __('Vehicles') }}</x-button>
-                <x-button href="{{ route('drivers.create') }}">
-                    <x-icon name="plus" :size="16" />
+            <div class="page-toolbar-actions">
+                <x-button href="{{ route('fleet.index') }}" variant="secondary" size="sm">{{ __('Fleet hub') }}</x-button>
+                <x-button href="{{ route('vehicles.index') }}" variant="secondary" size="sm">{{ __('Vehicles') }}</x-button>
+                <x-button href="{{ route('drivers.create') }}" size="sm">
+                    <x-icon name="plus" :size="14" />
                     {{ __('Add Driver') }}
                 </x-button>
             </div>
         </div>
 
-        <div class="grid gap-1.5 sm:grid-cols-3">
+        <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Total') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['total']) }}</p></div>
             <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Active') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['active']) }}</p></div>
             <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Inactive') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($summary['inactive']) }}</p></div>
