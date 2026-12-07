@@ -753,6 +753,28 @@
         border-radius: 0.65rem;
     }
 
+    /* Mobile: prevent horizontal swipe/slide caused by wide tables or overflow containers */
+    @media (max-width: 1279px) {
+        html,
+        body {
+            overscroll-behavior-x: none;
+        }
+
+        .overflow-x-auto {
+            overflow-x: hidden !important;
+        }
+
+        .ui-table-wrap,
+        .glass-panel .overflow-x-auto:has(.ui-table) {
+            overflow-x: hidden !important;
+        }
+
+        .ui-table {
+            min-width: 0 !important;
+            table-layout: fixed;
+        }
+    }
+
     .ui-table-wrap {
         border: 1px solid rgba(48, 65, 93, 0.12);
         border-radius: 0.65rem;
