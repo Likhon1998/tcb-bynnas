@@ -62,6 +62,8 @@
 
                 {{ $slot }}
             </main>
+
+            @include('layouts.partials.mobile-nav')
         </div>
     </div>
 

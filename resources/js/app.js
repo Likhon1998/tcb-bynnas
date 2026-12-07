@@ -284,6 +284,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.querySelectorAll('[data-mobile-more]').forEach((button) => {
+        button.addEventListener('click', () => openSidebar());
+    });
+
     const sidebarAccordion = document.querySelector('[data-sidebar-accordion]');
     if (sidebarAccordion) {
         const storageKey = 'tcb.sidebar.openSection';

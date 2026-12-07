@@ -58,7 +58,7 @@
         </div>
 
         {{-- Hero metrics --}}
-        <div class="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
             @foreach ($heroCards as $card)
                 <div class="hero-metric">
                     <div class="relative z-10 flex items-start justify-between gap-2">
