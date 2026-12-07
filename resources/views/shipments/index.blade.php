@@ -82,7 +82,7 @@
 
         <x-card :padding="false">
             {{-- Mobile cards --}}
-            <div class="divide-y divide-[#e4ebe6] lg:hidden">
+            <div class="divide-y divide-[#e4ebe6] xl:hidden">
                 @forelse ($shipments as $shipment)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">

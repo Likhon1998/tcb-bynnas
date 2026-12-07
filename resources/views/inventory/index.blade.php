@@ -94,7 +94,7 @@
         @if ($viewMode === 'combined' && $matrix)
             <x-card :padding="false">
                 {{-- Mobile: product cards with per-location stock --}}
-                <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                <div class="divide-y divide-[#e4ebe6] xl:hidden">
                     @forelse ($matrix['rows'] as $row)
                         <article class="space-y-2 px-3 py-3">
                             <div class="flex items-start justify-between gap-2">
@@ -204,7 +204,7 @@
                     </div>
                 </x-slot:header>
 
-                <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                <div class="divide-y divide-[#e4ebe6] xl:hidden">
                     @forelse ($rows as $row)
                         <article class="space-y-2 px-3 py-3">
                             <div class="flex items-start justify-between gap-2">
@@ -310,7 +310,7 @@
                     </div>
                 </x-slot:header>
 
-                <div class="divide-y divide-[#e4ebe6] lg:hidden">
+                <div class="divide-y divide-[#e4ebe6] xl:hidden">
                     @foreach ($rows as $row)
                         <article class="space-y-2 px-3 py-3">
                             <div class="flex items-start justify-between gap-2">

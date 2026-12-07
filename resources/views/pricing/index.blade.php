@@ -75,7 +75,7 @@
 
         <x-card :padding="false">
             {{-- Mobile price cards --}}
-            <div class="divide-y divide-[#e4ebe6] lg:hidden">
+            <div class="divide-y divide-[#e4ebe6] xl:hidden">
                 @forelse ($prices as $price)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">

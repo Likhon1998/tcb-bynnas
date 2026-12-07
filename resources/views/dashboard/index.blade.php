@@ -179,7 +179,7 @@
                     </div>
                 </x-slot:header>
 
-                <div class="dash-recent-list lg:hidden">
+                <div class="dash-recent-list xl:hidden">
                     @forelse ($recentShipments as $shipment)
                         <a href="{{ route('shipments.show', $shipment) }}" class="dash-recent-row">
                             <div>
@@ -247,7 +247,7 @@
                     </div>
                 </x-slot:header>
 
-                <div class="dash-recent-list lg:hidden">
+                <div class="dash-recent-list xl:hidden">
                     @forelse ($recentSales as $sale)
                         <a href="{{ route('sales.show', $sale) }}" class="dash-recent-row">
                             <div>

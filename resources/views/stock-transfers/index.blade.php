@@ -14,7 +14,7 @@
         </div>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] lg:hidden">
+            <div class="divide-y divide-[#e4ebe6] xl:hidden">
                 @forelse ($transfers as $transfer)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
@@ -47,7 +47,7 @@
                 @endforelse
             </div>
 
-            <div class="hidden lg:block">
+            <div class="hidden xl:block">
                 <x-table.index class="rounded-none border-0 shadow-none">
                     <x-slot:head>
                         <x-table.th>{{ __('Reference') }}</x-table.th>

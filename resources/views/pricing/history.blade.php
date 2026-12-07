@@ -1,36 +1,71 @@
 <x-layouts.app :title="__('Price History')" :subtitle="__('Audit trail of location price changes')">
-    <div class="space-y-6">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Pricing') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Price History') }}</h1>
+    <div class="page-stack">
+        <div class="page-toolbar">
+            <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Pricing') }}</p>
+                <h1>{{ __('Price History') }}</h1>
             </div>
-            <x-button href="{{ route('pricing.index') }}" variant="secondary">{{ __('Current prices') }}</x-button>
+            <div class="page-toolbar-actions">
+                <x-button href="{{ route('pricing.index') }}" variant="secondary" size="sm">{{ __('Current prices') }}</x-button>
+            </div>
         </div>
 
         <x-card>
-            <form method="GET" action="{{ route('pricing.history') }}" class="grid gap-3 md:grid-cols-3">
-                <x-form.select name="location_id">
+            <form method="GET" action="{{ route('pricing.history') }}" class="filter-bar filter-bar-dense">
+                <x-form.select name="location_id" class="!min-h-8">
                     <option value="">{{ __('All locations') }}</option>
                     @foreach ($locations as $location)
                         <option value="{{ $location->id }}" @selected($filters['location_id'] == $location->id)>{{ $location->name }}</option>
                     @endforeach
                 </x-form.select>
-                <x-form.select name="product_id">
+                <x-form.select name="product_id" class="!min-h-8">
                     <option value="">{{ __('All products') }}</option>
                     @foreach ($products as $product)
                         <option value="{{ $product->id }}" @selected($filters['product_id'] == $product->id)>{{ $product->name }}</option>
                     @endforeach
                 </x-form.select>
-                <div class="flex gap-2">
-                    <x-button type="submit" variant="secondary">{{ __('Filter') }}</x-button>
-                    <x-button href="{{ route('pricing.history') }}" variant="ghost">{{ __('Clear') }}</x-button>
+                <div class="filter-actions flex flex-wrap gap-2">
+                    <x-button type="submit" variant="secondary" size="sm">{{ __('Filter') }}</x-button>
+                    <x-button href="{{ route('pricing.history') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
                 </div>
             </form>
         </x-card>
 
         <x-card :padding="false">
-            <div class="overflow-x-auto">
+            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+                @forelse ($history as $row)
+                    <article class="space-y-2 px-3 py-3">
+                        <div class="min-w-0">
+                            <p class="truncate text-[13px] font-extrabold text-ink">{{ $row->product?->name }}</p>
+                            <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $row->changed_at?->format('d M Y H:i') }} · {{ $row->location?->name }}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Old → New') }}</p>
+                                <p class="mt-0.5 text-[12px] font-bold text-ink">
+                                    {{ $row->old_selling_price !== null ? number_format((float) $row->old_selling_price, 2) : '—' }}
+                                    →
+                                    <span class="font-extrabold">{{ $row->new_selling_price !== null ? number_format((float) $row->new_selling_price, 2) : '—' }}</span>
+                                </p>
+                            </div>
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('By') }}</p>
+                                <p class="mt-0.5 truncate text-[12px] font-bold text-ink">{{ $row->changer?->name ?: '—' }}</p>
+                            </div>
+                            @if ($row->reason)
+                                <div class="col-span-2 rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                    <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Reason') }}</p>
+                                    <p class="mt-0.5 text-[12px] text-ink">{{ $row->reason }}</p>
+                                </div>
+                            @endif
+                        </div>
+                    </article>
+                @empty
+                    <div class="px-4 py-8 text-center text-[13px] text-ink-muted">{{ __('No price history found.') }}</div>
+                @endforelse
+            </div>
+
+            <div class="hidden overflow-x-auto xl:block">
                 <table class="ui-table">
                     <thead>
                         <tr>
@@ -45,7 +80,7 @@
                     <tbody>
                         @forelse ($history as $row)
                             <tr>
-                                <x-table.td class="text-xs whitespace-nowrap">{{ $row->changed_at?->format('d M Y H:i') }}</x-table.td>
+                                <x-table.td class="text-xs">{{ $row->changed_at?->format('d M Y H:i') }}</x-table.td>
                                 <x-table.td class="font-semibold">{{ $row->product?->name }}</x-table.td>
                                 <x-table.td>{{ $row->location?->name }}</x-table.td>
                                 <x-table.td>
@@ -63,7 +98,7 @@
                 </table>
             </div>
             @if ($history->hasPages())
-                <div class="border-t border-sidebar-border px-5 py-4">{{ $history->links() }}</div>
+                <div class="border-t border-sidebar-border px-3 py-2.5">{{ $history->links() }}</div>
             @endif
         </x-card>
     </div>

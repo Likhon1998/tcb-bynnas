@@ -3434,42 +3434,146 @@
         min-height: 5.5rem;
     }
 
-    /* tables stay inside the card; never widen the page */
+    /* ZERO horizontal slide — one-eye mobile view */
     .ui-table-wrap,
     .glass-panel .overflow-x-auto:has(.ui-table),
     .overflow-x-auto,
-    .table-scroll {
-        display: block;
-        width: 100% !important;
+    .table-scroll,
+    .app-page-body,
+    .page-stack,
+    .glass-panel,
+    .ui-modal-body-scroll,
+    pre {
+        overflow-x: hidden !important;
+        overscroll-behavior-x: none !important;
         max-width: 100% !important;
         min-width: 0 !important;
-        overflow-x: auto !important;
-        overscroll-behavior-x: contain;
-        -webkit-overflow-scrolling: touch;
     }
 
     .ui-table {
         width: 100% !important;
-        max-width: none;
-        min-width: 100% !important;
-        table-layout: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        table-layout: fixed !important;
     }
 
-    .ui-table thead th,
+    /* stack every visible table into cards — no sideways swipe */
+    .ui-table thead {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        border: 0 !important;
+    }
+
+    .ui-table tbody,
+    .ui-table tfoot {
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .ui-table tbody tr,
+    .ui-table tfoot tr {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.35rem 0.55rem !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        padding: 0.75rem 0.85rem !important;
+        margin: 0 !important;
+        border-bottom: 1px solid #e8eee9 !important;
+        background: #ffffff !important;
+    }
+
     .ui-table tbody td,
     .ui-table tfoot td {
-        white-space: nowrap !important;
-        overflow-wrap: normal !important;
-        word-break: normal !important;
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        text-align: left !important;
+        font-size: 0.78rem !important;
+        line-height: 1.35 !important;
+    }
+
+    .ui-table tbody td:first-child,
+    .ui-table tbody td[colspan],
+    .ui-table tfoot td:first-child {
+        grid-column: 1 / -1 !important;
+    }
+
+    .ui-table tbody td[colspan] {
+        text-align: center !important;
+        padding: 1.25rem 0.5rem !important;
     }
 
     .ui-table .cell-code,
     .ui-table .cell-title,
-    .ui-table .cell-meta {
-        white-space: nowrap !important;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
+    .ui-table .cell-meta,
+    .ui-table tbody td .font-bold,
+    .ui-table tbody td a {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
+        max-width: 100% !important;
+        overflow-wrap: anywhere !important;
+    }
+
+    .ui-table .table-actions,
+    .ui-table tbody td .flex.items-center.justify-end,
+    .ui-table tbody td .flex.justify-end,
+    .ui-table tbody td .inline-flex {
+        display: flex !important;
+        width: 100% !important;
+        justify-content: stretch !important;
+        gap: 0.35rem !important;
+        border: 0 !important;
+        background: transparent !important;
+        overflow: visible !important;
+    }
+
+    .ui-table .table-action,
+    .ui-table tbody td .table-action,
+    .ui-table tbody td .flex.justify-end > a,
+    .ui-table tbody td .flex.justify-end > button,
+    .ui-table tbody td .inline-flex > a,
+    .ui-table tbody td .inline-flex > button,
+    .ui-table tbody td .inline-flex > form > button {
+        flex: 1 1 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        min-height: 2.25rem !important;
+        height: 2.25rem !important;
+        border: 1px solid #d8e1db !important;
+        border-radius: 0.65rem !important;
+        background: #fff !important;
+    }
+
+    /* kill leftover wide utility classes */
+    .app-shell .min-w-\[220px\],
+    .app-shell .min-w-\[200px\],
+    .app-shell [class*="min-w-["] {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .app-shell .whitespace-nowrap {
+        white-space: normal !important;
+    }
+
+    .app-shell .flex-nowrap {
+        flex-wrap: wrap !important;
     }
 
     /* generic dense mobile filters for raw form.grid pages */
@@ -3684,6 +3788,37 @@
     .product-create-actions > button {
         width: auto;
         min-width: 8.5rem;
+    }
+
+    .ui-table-wrap,
+    .overflow-x-auto,
+    .table-scroll {
+        overflow-x: auto;
+    }
+
+    .ui-table {
+        table-layout: auto;
+        min-width: 100%;
+    }
+
+    .ui-table thead {
+        position: static;
+        width: auto;
+        height: auto;
+        padding: 0;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        border: 0;
+    }
+
+    .ui-table tbody,
+    .ui-table tfoot,
+    .ui-table tbody tr,
+    .ui-table tfoot tr,
+    .ui-table tbody td,
+    .ui-table tfoot td {
+        display: revert;
     }
 }
 

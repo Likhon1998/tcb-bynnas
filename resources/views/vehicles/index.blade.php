@@ -43,7 +43,7 @@
         </x-card>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] lg:hidden">
+            <div class="divide-y divide-[#e4ebe6] xl:hidden">
                 @forelse ($vehicles as $vehicle)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
