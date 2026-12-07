@@ -1094,7 +1094,9 @@
     .stat-grid-4 {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.4rem;
+        grid-auto-rows: auto;
+        align-content: start;
+        gap: 0.28rem;
     }
 
     @media (min-width: 640px) {
@@ -3038,66 +3040,87 @@
         grid-template-columns: minmax(0, 1fr) !important;
     }
 
-    /* 4 summary cards → 2x2 on mobile (readable, no empty stretch) */
+    .page-stack {
+        gap: 0.35rem !important;
+        align-content: start !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+
+    /* 4 summary cards → tight 2x2, never stretch */
     .stat-grid-4,
     .app-shell .grid:has(> .stat-card:nth-child(4):last-child),
     .app-shell .grid.grid-cols-2:has(> .stat-card:nth-child(4)),
     .app-shell .grid.xl\:grid-cols-4:has(> .stat-card) {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 0.4rem !important;
+        grid-auto-rows: auto !important;
+        align-content: start !important;
+        align-items: stretch !important;
+        gap: 0.28rem !important;
+        height: auto !important;
+        min-height: 0 !important;
+        flex: none !important;
     }
 
     /* 3 summary cards → one dense row */
     .app-shell .grid:has(> .stat-card:nth-child(3):last-child) {
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 0.35rem !important;
+        grid-auto-rows: auto !important;
+        gap: 0.28rem !important;
+        height: auto !important;
     }
 
     /* hero metrics stay 2x2 */
     .app-shell .grid:has(> .hero-metric) {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 0.45rem !important;
+        gap: 0.35rem !important;
     }
 
-    /* compact vertical stat cards — no wide empty gap */
+    /* compact horizontal stat chips */
     .stat-card {
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        justify-content: center !important;
-        gap: 0.2rem !important;
-        min-height: 0 !important;
-        height: auto !important;
-        padding: 0.5rem 0.55rem !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 0.35rem !important;
+        min-height: 2.35rem !important;
+        height: 2.35rem !important;
+        max-height: 2.35rem !important;
+        padding: 0.35rem 0.55rem !important;
+        margin: 0 !important;
     }
 
     .stat-card > p:first-child,
     .stat-card .text-sm {
         font-size: 10px !important;
-        line-height: 1.2 !important;
+        line-height: 1.15 !important;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 100%;
+        max-width: 65%;
+        margin: 0 !important;
     }
 
     .stat-card > p:last-child,
     .stat-card .text-xl {
-        font-size: 1rem !important;
-        margin-top: 0 !important;
+        font-size: 0.95rem !important;
+        margin: 0 !important;
         line-height: 1 !important;
+        flex-shrink: 0;
     }
 
     .stat-card .mt-2 {
         margin-top: 0 !important;
     }
 
-    /* compact filter rows */
+    /* compact filter rows — no tall empty gaps */
     .filter-bar-compact {
         display: grid !important;
         grid-template-columns: 1fr 1fr !important;
-        gap: 0.45rem !important;
+        grid-auto-rows: auto !important;
+        gap: 0.28rem !important;
         align-items: center;
+        height: auto !important;
     }
 
     .filter-bar-compact > :nth-child(3) {
@@ -3106,6 +3129,19 @@
 
     .filter-bar-compact > :nth-child(4) {
         grid-column: 2 / 3;
+    }
+
+    .filter-bar-compact .ui-input,
+    .filter-bar-compact select,
+    .filter-bar-compact input,
+    .filter-bar-compact button {
+        min-height: 2.35rem !important;
+        height: 2.35rem !important;
+        margin: 0 !important;
+    }
+
+    .glass-panel:has(.filter-bar-compact) > div {
+        padding: 0.45rem !important;
     }
 
     /* page-toolbar: hide long subtitle on mobile */
