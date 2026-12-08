@@ -6,12 +6,6 @@
                 <h1>{{ __('Add product') }}</h1>
                 <p>{{ __('This will not create stock at any location automatically.') }}</p>
             </div>
-            <div class="page-toolbar-actions">
-                <x-button href="{{ route('products.index') }}" variant="secondary" size="sm">
-                    <x-icon name="arrow-left" :size="14" />
-                    {{ __('Back') }}
-                </x-button>
-            </div>
         </div>
 
         @if ($errors->any())

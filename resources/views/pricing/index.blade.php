@@ -63,10 +63,6 @@
                     <option value="active" @selected($filters['status'] === 'active')>{{ __('Active') }}</option>
                     <option value="inactive" @selected($filters['status'] === 'inactive')>{{ __('Inactive') }}</option>
                 </x-form.select>
-                <x-button type="submit" variant="secondary" size="sm">
-                    <x-icon name="filter" :size="14" />
-                    {{ __('Filter') }}
-                </x-button>
                 @if (collect($filters)->filter()->isNotEmpty())
                     <x-button href="{{ route('pricing.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
                 @endif

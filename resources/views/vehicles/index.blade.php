@@ -8,7 +8,6 @@
             </div>
             <div class="page-toolbar-actions">
                 <x-button href="{{ route('fleet.index') }}" variant="secondary" size="sm">{{ __('Fleet hub') }}</x-button>
-                <x-button href="{{ route('drivers.index') }}" variant="secondary" size="sm">{{ __('Drivers') }}</x-button>
                 <x-button href="{{ route('vehicles.create') }}" size="sm">
                     <x-icon name="plus" :size="14" />
                     {{ __('Add Vehicle') }}
@@ -34,7 +33,6 @@
                     <option value="inactive" @selected($filters['status'] === 'inactive')>{{ __('Inactive') }}</option>
                 </x-form.select>
                 <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
                     @if ($filters['search'] || $filters['status'])
                         <x-button href="{{ route('vehicles.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
                     @endif

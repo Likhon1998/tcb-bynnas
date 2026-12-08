@@ -7,7 +7,6 @@
                 <p>{{ __('Product, location, type, reference, quantity, date, user and notes for every movement.') }}</p>
             </div>
             <div class="page-toolbar-actions">
-                <x-button href="{{ route('inventory.index') }}" variant="secondary" size="sm">{{ __('Stock overview') }}</x-button>
                 <x-button href="{{ route('inventory.adjustments.create') }}" size="sm">{{ __('New adjustment') }}</x-button>
             </div>
         </div>
@@ -39,7 +38,6 @@
                 <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input !min-h-8">
                 <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input !min-h-8">
                 <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
                     @if (collect($filters)->filter()->isNotEmpty())
                         <x-button href="{{ route('inventory.ledger') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
                     @endif

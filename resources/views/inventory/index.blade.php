@@ -73,10 +73,6 @@
                         @endforeach
                     </x-form.select>
                 @endif
-                <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
-                    <x-button href="{{ route('inventory.index', ['view' => $viewMode]) }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
-                </div>
             </form>
         </x-card>
 
@@ -106,14 +102,15 @@
                                         {{ $row['product']->unit?->abbreviation }}
                                     </p>
                                 </div>
-                                <div class="shrink-0 text-right">
+                                <div class="min-w-0 shrink-0 text-right">
                                     <p class="text-[10px] font-bold uppercase text-ink-soft">{{ __('Total') }}</p>
-                                    <p class="text-[13px] font-extrabold text-ink">{{ number_format((float) $row['total'], 3) }}</p>
+                                    <x-stock-qty :product="$row['product']" :quantity="$row['total']" class="items-end text-right" />
                                     @if ($row['is_low'])
                                         <span class="status-pill status-pill-inactive mt-1">{{ __('Low') }}</span>
                                     @endif
                                 </div>
                             </div>
+                            <p class="text-[11px] font-medium text-ink-muted">{{ $row['product']->packSummary() }}</p>
                             <div class="grid grid-cols-2 gap-1.5">
                                 @foreach ($locations as $location)
                                     <button
@@ -126,7 +123,9 @@
                                         data-loading="{{ __('Loading…') }}"
                                     >
                                         <p class="truncate text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ $location->code ?: $location->name }}</p>
-                                        <p class="mt-0.5 text-[12px] font-extrabold text-ink">{{ number_format((float) $row['stocks'][$location->id], 3) }}</p>
+                                        <div class="mt-0.5">
+                                            <x-stock-qty :product="$row['product']" :quantity="$row['stocks'][$location->id]" class="!gap-0.5" />
+                                        </div>
                                     </button>
                                 @endforeach
                             </div>
@@ -153,7 +152,7 @@
                                 <tr>
                                     <x-table.td>
                                         <p class="font-bold text-ink">{{ $row['product']->name }}</p>
-                                        <p class="text-xs text-ink-muted">{{ $row['product']->sku }} · {{ $row['product']->unit?->abbreviation }}</p>
+                                        <p class="text-xs text-ink-muted">{{ $row['product']->sku }} · {{ $row['product']->packSummary() }}</p>
                                         @if ($row['is_low'])
                                             <span class="mt-1 inline-flex rounded-full bg-accent-coral px-2 py-0.5 text-[10px] font-bold uppercase text-accent-coral-ink">{{ __('Low') }}</span>
                                         @endif
@@ -162,18 +161,20 @@
                                         <x-table.td>
                                             <button
                                                 type="button"
-                                                class="font-semibold text-ink hover:text-brand-700"
+                                                class="text-left hover:opacity-80"
                                                 data-detail-preview
                                                 data-url="{{ route('inventory.show', [$location, $row['product'], 'modal' => 1]) }}"
                                                 data-title="{{ $row['product']->name }}"
                                                 data-subtitle="{{ $location->name }} · {{ $row['product']->sku }} · {{ $row['product']->unit?->abbreviation }}"
                                                 data-loading="{{ __('Loading…') }}"
                                             >
-                                                {{ number_format((float) $row['stocks'][$location->id], 3) }}
+                                                <x-stock-qty :product="$row['product']" :quantity="$row['stocks'][$location->id]" />
                                             </button>
                                         </x-table.td>
                                     @endforeach
-                                    <x-table.td class="font-extrabold">{{ number_format((float) $row['total'], 3) }}</x-table.td>
+                                    <x-table.td>
+                                        <x-stock-qty :product="$row['product']" :quantity="$row['total']" />
+                                    </x-table.td>
                                 </tr>
                             @empty
                                 <tr><td colspan="{{ $locations->count() + 2 }}" class="px-4 py-10 text-center text-sm text-ink-muted">{{ __('No products found.') }}</td></tr>
@@ -211,22 +212,22 @@
                                 <div class="min-w-0">
                                     <p class="truncate text-[13px] font-extrabold text-ink">{{ $row->product?->name }}</p>
                                     <p class="mt-0.5 truncate text-[11px] text-ink-muted">
-                                        {{ $row->product?->sku }} · {{ $row->product?->unit?->abbreviation }}
+                                        {{ $row->product?->sku }} · {{ $row->product?->packSummary() }}
                                     </p>
                                 </div>
                                 @if ($row->isLowStock())
                                     <span class="status-pill status-pill-inactive shrink-0">{{ __('Low') }}</span>
                                 @endif
                             </div>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
-                                    <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('On hand') }}</p>
-                                    <p class="mt-0.5 text-[12px] font-extrabold text-ink">{{ number_format((float) $row->quantity_on_hand, 3) }}</p>
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('On hand') }}</p>
+                                <div class="mt-0.5">
+                                    <x-stock-qty :product="$row->product" :quantity="$row->quantity_on_hand" class="!gap-0.5" />
                                 </div>
-                                <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
-                                    <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Reorder') }}</p>
-                                    <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }}</p>
-                                </div>
+                            </div>
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Reorder') }}</p>
+                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }} {{ $row->product?->unit?->abbreviation }}</p>
                             </div>
                             <div class="card-row-actions" data-cols="1">
                                 <button
@@ -262,13 +263,15 @@
                                 <tr>
                                     <x-table.td>
                                         <p class="font-bold text-ink">{{ $row->product?->name }}</p>
-                                        <p class="text-xs text-ink-muted">{{ $row->product?->sku }} · {{ $row->product?->unit?->abbreviation }}</p>
+                                        <p class="text-xs text-ink-muted">{{ $row->product?->sku }} · {{ $row->product?->packSummary() }}</p>
                                     </x-table.td>
                                     <x-table.td>
-                                        <span class="font-extrabold">{{ number_format((float) $row->quantity_on_hand, 3) }}</span>
-                                        @if ($row->isLowStock())
-                                            <span class="ml-2 rounded-full bg-accent-coral px-2 py-0.5 text-[10px] font-bold uppercase text-accent-coral-ink">{{ __('Low') }}</span>
-                                        @endif
+                                        <div class="flex flex-wrap items-start gap-2">
+                                            <x-stock-qty :product="$row->product" :quantity="$row->quantity_on_hand" />
+                                            @if ($row->isLowStock())
+                                                <span class="rounded-full bg-accent-coral px-2 py-0.5 text-[10px] font-bold uppercase text-accent-coral-ink">{{ __('Low') }}</span>
+                                            @endif
+                                        </div>
                                     </x-table.td>
                                     <x-table.td>{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }}</x-table.td>
                                     <x-table.td class="text-xs text-ink-muted">{{ $row->last_moved_at?->format('d M Y H:i') ?: '—' }}</x-table.td>
@@ -306,7 +309,7 @@
                 <x-slot:header>
                     <div>
                         <h2 class="text-[13px] font-extrabold text-ink">{{ $productFocus->name }}</h2>
-                        <p class="text-[11px] font-medium text-ink-muted">{{ $productFocus->sku }} · {{ __('stock by location') }} · {{ __('Reorder') }} {{ number_format((float) $productFocus->reorder_level, 3) }} {{ $productFocus->unit?->abbreviation }}</p>
+                        <p class="text-[11px] font-medium text-ink-muted">{{ $productFocus->sku }} · {{ $productFocus->packSummary() }} · {{ __('stock by location') }} · {{ __('Reorder') }} {{ number_format((float) $productFocus->reorder_level, 3) }} {{ $productFocus->unit?->abbreviation }}</p>
                     </div>
                 </x-slot:header>
 
@@ -326,7 +329,9 @@
                             </div>
                             <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
                                 <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('On hand') }}</p>
-                                <p class="mt-0.5 text-[12px] font-extrabold text-ink">{{ number_format((float) $row['quantity_on_hand'], 3) }}</p>
+                                <div class="mt-0.5">
+                                    <x-stock-qty :product="$productFocus" :quantity="$row['quantity_on_hand']" class="!gap-0.5" />
+                                </div>
                             </div>
                             <div class="card-row-actions" data-cols="1">
                                 <button
@@ -358,7 +363,9 @@
                             @foreach ($rows as $row)
                                 <tr>
                                     <x-table.td class="font-bold text-ink">{{ $row['location']->name }}</x-table.td>
-                                    <x-table.td class="font-extrabold">{{ number_format((float) $row['quantity_on_hand'], 3) }}</x-table.td>
+                                    <x-table.td>
+                                        <x-stock-qty :product="$productFocus" :quantity="$row['quantity_on_hand']" />
+                                    </x-table.td>
                                     <x-table.td>
                                         @if ($row['is_low'])
                                             <span class="rounded-full bg-accent-coral px-2.5 py-1 text-xs font-bold text-accent-coral-ink">{{ __('Low stock') }}</span>

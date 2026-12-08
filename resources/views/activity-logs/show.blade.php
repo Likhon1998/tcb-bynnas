@@ -1,40 +1,71 @@
-<x-layouts.app :title="__('Activity Detail')" :subtitle="__('Full audit payload')">
-    <div class="mx-auto max-w-3xl space-y-6">
-        <div class="flex items-center justify-between gap-3">
-            <div>
-                <h1 class="text-lg font-bold text-ink">{{ $log->action }}</h1>
-                <p class="text-sm text-ink-muted">{{ $log->created_at?->format('d M Y H:i:s') }}</p>
+<x-layouts.app :title="$log->actionLabel()" :subtitle="__('Full audit payload')">
+    <div class="mx-auto max-w-3xl page-stack">
+        <div class="page-toolbar">
+            <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ $log->module ?: __('System') }}</p>
+                <h1>{{ $log->actionLabel() }}</h1>
+                <p>{{ $log->created_at?->format('d M Y, g:i:s A') }} · {{ $log->user?->name ?: __('System') }}</p>
             </div>
-            <x-button href="{{ route('activity-logs.index') }}" variant="secondary">{{ __('Back') }}</x-button>
+            <div class="page-toolbar-actions">
+                <x-button href="{{ route('activity-logs.index') }}" variant="secondary" size="sm">{{ __('Back') }}</x-button>
+            </div>
         </div>
 
         <x-card>
-            <dl class="grid gap-4 md:grid-cols-2 text-sm">
-                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('User') }}</dt><dd class="mt-1 font-semibold">{{ $log->user?->name ?: __('System') }}</dd></div>
-                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Module') }}</dt><dd class="mt-1 font-semibold">{{ $log->module ?: '—' }}</dd></div>
-                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Reference') }}</dt><dd class="mt-1 font-semibold">{{ $log->reference ?: '—' }}</dd></div>
-                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Location') }}</dt><dd class="mt-1 font-semibold">{{ $log->location?->name ?: '—' }}</dd></div>
-                <div class="md:col-span-2"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Description') }}</dt><dd class="mt-1 font-semibold">{{ $log->description ?: '—' }}</dd></div>
-                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('IP') }}</dt><dd class="mt-1 font-semibold">{{ $log->ip_address ?: '—' }}</dd></div>
+            <dl class="detail-preview-grid !p-0">
+                <div>
+                    <dt>{{ __('User') }}</dt>
+                    <dd>{{ $log->user?->name ?: __('System') }}</dd>
+                </div>
+                <div>
+                    <dt>{{ __('Module') }}</dt>
+                    <dd>{{ $log->module ?: '—' }}</dd>
+                </div>
+                <div>
+                    <dt>{{ __('Reference') }}</dt>
+                    <dd>{{ $log->reference ?: '—' }}</dd>
+                </div>
+                <div>
+                    <dt>{{ __('Location') }}</dt>
+                    <dd>{{ $log->location?->name ?: '—' }}</dd>
+                </div>
+                <div>
+                    <dt>{{ __('IP') }}</dt>
+                    <dd>{{ $log->ip_address ?: '—' }}</dd>
+                </div>
+                <div>
+                    <dt>{{ __('Description') }}</dt>
+                    <dd>{{ $log->description ?: '—' }}</dd>
+                </div>
             </dl>
         </x-card>
 
-        @if (! empty($log->properties['old']) || ! empty($log->properties['new']))
+        @php
+            $old = $log->properties['old'] ?? null;
+            $new = $log->properties['new'] ?? null;
+            $meta = collect($log->properties ?? [])
+                ->reject(fn ($value, $key) => in_array((string) $key, ['old', 'new'], true))
+                ->all();
+        @endphp
+
+        @if ($meta !== [])
+            <x-card>
+                <x-slot:header><h2 class="text-base font-extrabold text-ink">{{ __('Details') }}</h2></x-slot:header>
+                <x-detail-props :items="$meta" />
+            </x-card>
+        @endif
+
+        @if (! empty($old) || ! empty($new))
             <div class="grid gap-4 md:grid-cols-2">
                 <x-card>
                     <x-slot:header><h2 class="text-base font-extrabold text-ink">{{ __('Old values') }}</h2></x-slot:header>
-                    <pre class="overflow-x-auto rounded-2xl bg-surface p-4 text-xs">{{ json_encode($log->properties['old'] ?? [], JSON_PRETTY_PRINT) }}</pre>
+                    <x-detail-props :items="$old ?? []" />
                 </x-card>
                 <x-card>
                     <x-slot:header><h2 class="text-base font-extrabold text-ink">{{ __('New values') }}</h2></x-slot:header>
-                    <pre class="overflow-x-auto rounded-2xl bg-surface p-4 text-xs">{{ json_encode($log->properties['new'] ?? [], JSON_PRETTY_PRINT) }}</pre>
+                    <x-detail-props :items="$new ?? []" />
                 </x-card>
             </div>
-        @elseif ($log->properties)
-            <x-card>
-                <x-slot:header><h2 class="text-base font-extrabold text-ink">{{ __('Properties') }}</h2></x-slot:header>
-                <pre class="overflow-x-auto rounded-2xl bg-surface p-4 text-xs">{{ json_encode($log->properties, JSON_PRETTY_PRINT) }}</pre>
-            </x-card>
         @endif
     </div>
 </x-layouts.app>

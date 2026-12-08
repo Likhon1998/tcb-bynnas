@@ -20,10 +20,6 @@
                         <option value="{{ $role->id }}" @selected($filters['role_id'] == $role->id)>{{ $role->name }}</option>
                     @endforeach
                 </x-form.select>
-                <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm">{{ __('Filter') }}</x-button>
-                    <x-button href="{{ route('users.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
-                </div>
             </form>
         </x-card>
 

@@ -72,6 +72,14 @@ return [
                 'icon' => 'boxes',
                 'ready' => true,
                 'permission' => 'inventory.manage',
+                // Adjustments live under inventory.* URLs but have their own nav item.
+                'match' => [
+                    'inventory.index',
+                    'inventory.show',
+                    'inventory.ledger',
+                    'inventory.low-stock',
+                    'inventory.opening.*',
+                ],
             ],
             [
                 'label' => 'Shipments',
@@ -86,6 +94,10 @@ return [
                 'icon' => 'sliders-horizontal',
                 'ready' => true,
                 'permission' => 'stock-adjustments.manage',
+                'match' => [
+                    'stock-adjustments.*',
+                    'inventory.adjustments.*',
+                ],
             ],
             [
                 'label' => 'Stock Transfers',

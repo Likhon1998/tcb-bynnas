@@ -32,9 +32,9 @@
             line-height: 1.35;
         }
         .brand-bar {
-            background: #00471B;
+            background: #05361e;
             color: #ffffff;
-            padding: 10px 14px;
+            padding: 12px 14px;
             border-radius: 6px;
         }
         .brand-table { width: 100%; border-collapse: collapse; }
@@ -63,7 +63,7 @@
         .title-block {
             margin-top: 14px;
             margin-bottom: 10px;
-            border-bottom: 2px solid #00471B;
+            border-bottom: 2px solid #05361e;
             padding-bottom: 8px;
         }
         .eyebrow {
@@ -77,7 +77,7 @@
         h1 {
             margin: 0;
             font-size: 16pt;
-            color: #00471B;
+            color: #05361e;
             font-weight: bold;
         }
         .subtitle {
@@ -110,20 +110,22 @@
             margin-top: 3px;
             font-size: 11pt;
             font-weight: bold;
-            color: #00471B;
+            color: #05361e;
         }
         .section-head {
             margin: 8px 0 6px;
             font-size: 10pt;
             font-weight: bold;
-            color: #00471B;
+            color: #05361e;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
         }
         .data {
             width: 100%;
             border-collapse: collapse;
         }
         .data th {
-            background: #00471B;
+            background: #05361e;
             color: #ffffff;
             font-size: 7.5pt;
             font-weight: bold;
@@ -151,14 +153,6 @@
         .filters {
             margin-top: 4px;
             font-size: 8pt;
-            color: #30415D;
-        }
-        .note {
-            margin-top: 12px;
-            padding: 8px 10px;
-            background: #fff8f8;
-            border-left: 3px solid #C40000;
-            font-size: 7.5pt;
             color: #30415D;
         }
         .logo {
@@ -232,7 +226,7 @@
         @endforeach
     @endif
 
-    <div class="section-head">{{ __('Report data') }} · {{ __(':count rows', ['count' => count($report['rows'])]) }}</div>
+    <div class="section-head">{{ __('Details') }} · {{ __(':count rows', ['count' => count($report['rows'])]) }}</div>
 
     <table class="data">
         <thead>
@@ -256,9 +250,5 @@
             @endforelse
         </tbody>
     </table>
-
-    <div class="note">
-        {{ __('Every report reads live inventory and operations data. No profit or loss is calculated.') }}
-    </div>
 </body>
 </html>

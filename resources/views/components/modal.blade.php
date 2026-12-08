@@ -35,7 +35,7 @@
         </div>
 
         @isset($footer)
-            <div class="flex items-center justify-end gap-2 border-t border-[#e7eee9] px-4 py-3">
+            <div class="ui-modal-footer">
                 {{ $footer }}
             </div>
         @endisset

@@ -60,7 +60,6 @@
                 <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input !min-h-8" title="{{ __('From date') }}">
                 <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input !min-h-8" title="{{ __('To date') }}">
                 <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
                     @if (collect($filters)->filter()->isNotEmpty())
                         <x-button href="{{ route('shipments.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
                     @endif

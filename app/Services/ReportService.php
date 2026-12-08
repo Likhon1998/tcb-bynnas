@@ -82,7 +82,46 @@ class ReportService
             'columns' => $payload['columns'],
             'rows' => $payload['rows'],
             'summary' => $payload['summary'],
-            'chart' => $payload['chart'] ?? null,
+            'chart' => $this->usableChart($payload['chart'] ?? null),
+        ];
+    }
+
+    /**
+     * Drop charts that add noise (empty, single slice, or all-zero).
+     *
+     * @param  array{labels?: list<string>, datasets?: list<array<string, mixed>>}|null  $chart
+     * @return array{labels: list<string>, datasets: list<array<string, mixed>>}|null
+     */
+    private function usableChart(?array $chart): ?array
+    {
+        if ($chart === null) {
+            return null;
+        }
+
+        $labels = array_values($chart['labels'] ?? []);
+        $datasets = array_values($chart['datasets'] ?? []);
+
+        if (count($labels) < 2 || $datasets === []) {
+            return null;
+        }
+
+        $hasData = false;
+        foreach ($datasets as $dataset) {
+            foreach ($dataset['data'] ?? [] as $value) {
+                if (abs((float) $value) > 0) {
+                    $hasData = true;
+                    break 2;
+                }
+            }
+        }
+
+        if (! $hasData) {
+            return null;
+        }
+
+        return [
+            'labels' => $labels,
+            'datasets' => $datasets,
         ];
     }
 

@@ -49,7 +49,7 @@
                 <tbody>
                     @forelse ($history as $row)
                         <tr>
-                            <x-table.td class="text-xs">{{ $row->changed_at?->format('d M Y H:i') }}</x-table.td>
+                            <x-table.td class="text-xs">{{ $row->changed_at?->format('d M Y, g:i A') }}</x-table.td>
                             <x-table.td>{{ $row->old_selling_price !== null ? number_format((float) $row->old_selling_price, 2) : '—' }}</x-table.td>
                             <x-table.td class="font-bold">{{ $row->new_selling_price !== null ? number_format((float) $row->new_selling_price, 2) : '—' }}</x-table.td>
                             <x-table.td class="text-xs">{{ $row->changer?->name ?: '—' }}</x-table.td>
@@ -64,6 +64,6 @@
 
     <div class="detail-preview-actions">
         <a class="detail-preview-btn is-secondary" href="{{ route('pricing.edit', $price) }}">{{ __('Update') }}</a>
-        <a class="detail-preview-btn is-primary" href="{{ route('pricing.show', $price) }}">{{ __('Full details') }}</a>
+        <a class="detail-preview-btn is-primary" href="{{ route('pricing.show', $price) }}">{{ __('Open full page') }}</a>
     </div>
 </div>

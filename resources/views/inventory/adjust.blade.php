@@ -1,12 +1,9 @@
 <x-layouts.app :title="__('Stock Adjustment')" :subtitle="__('Adjustments and damaged/lost postings create ledger entries')">
     <div class="mx-auto max-w-4xl space-y-6">
-        <div class="flex items-center justify-between gap-3">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Inventory') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Stock Adjustment') }}</h1>
-                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Use adjustment for corrections, or damaged/lost for write-offs. Negative stock is blocked unless authorized.') }}</p>
-            </div>
-            <x-button href="{{ route('inventory.index') }}" variant="secondary">{{ __('Back') }}</x-button>
+        <div>
+            <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Inventory') }}</p>
+            <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Stock Adjustment') }}</h1>
+            <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Use adjustment for corrections, or damaged/lost for write-offs. Negative stock is blocked unless authorized.') }}</p>
         </div>
 
         <x-card>

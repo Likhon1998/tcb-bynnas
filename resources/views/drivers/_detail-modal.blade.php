@@ -76,6 +76,6 @@
 
     <div class="detail-preview-actions">
         <a class="detail-preview-btn is-secondary" href="{{ route('drivers.edit', $driver) }}">{{ __('Edit') }}</a>
-        <a class="detail-preview-btn is-primary" href="{{ route('drivers.show', $driver) }}">{{ __('Full details') }}</a>
+        <a class="detail-preview-btn is-primary" href="{{ route('drivers.show', $driver) }}">{{ __('Open full page') }}</a>
     </div>
 </div>

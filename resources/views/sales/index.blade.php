@@ -42,10 +42,6 @@
                 </x-form.select>
                 <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input !min-h-8" title="{{ __('From') }}">
                 <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input !min-h-8" title="{{ __('To') }}">
-                <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
-                    <x-button href="{{ route('sales.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
-                </div>
             </form>
         </x-card>
 

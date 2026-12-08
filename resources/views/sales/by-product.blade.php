@@ -26,9 +26,6 @@
                         <option value="{{ $type->value }}" @selected($filters['transaction_type'] === $type->value)>{{ $type->label() }}</option>
                     @endforeach
                 </x-form.select>
-                <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm">{{ __('Filter') }}</x-button>
-                </div>
             </form>
         </x-card>
 

@@ -1,21 +1,23 @@
 ﻿<x-layouts.app :title="__('Reports')" :subtitle="__('Operational reporting across all locations')">
-    <div class="page-stack">
-        <div>
-            <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Insights') }}</p>
-            <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Reports') }}</h1>
-            <p class="mt-1 max-w-3xl text-sm font-medium text-ink-muted">
-                {{ __('Every report reads live inventory and operations data. No profit or loss is calculated.') }}
-            </p>
+    <div class="page-stack report-suite">
+        <div class="page-toolbar">
+            <div class="page-toolbar-copy min-w-0">
+                <h1>{{ __('Reports') }}</h1>
+                <p>{{ __('Operational reporting across all locations') }}</p>
+            </div>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div class="report-catalog">
             @foreach ($catalog as $item)
-                <a href="{{ route('reports.show', $item['type']->value) }}" class="rounded-3xl border border-sidebar-border bg-white p-5 transition hover:border-brand-300 hover:shadow-sm">
-                    <span class="flex size-11 items-center justify-center rounded-2xl bg-accent-mint text-accent-mint-ink">
+                <a href="{{ route('reports.show', $item['type']->value) }}" class="report-catalog-card">
+                    <span class="report-catalog-icon" aria-hidden="true">
                         <x-icon :name="$item['icon']" :size="18" />
                     </span>
-                    <h2 class="mt-4 text-base font-extrabold text-ink">{{ $item['label'] }}</h2>
-                    <p class="mt-1 text-sm font-medium text-ink-muted">{{ $item['description'] }}</p>
+                    <div class="report-catalog-copy">
+                        <h2>{{ $item['label'] }}</h2>
+                        <p>{{ $item['description'] }}</p>
+                    </div>
+                    <span class="report-catalog-open" aria-hidden="true">→</span>
                 </a>
             @endforeach
         </div>

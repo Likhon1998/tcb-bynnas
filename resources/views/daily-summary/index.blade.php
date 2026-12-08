@@ -13,14 +13,25 @@
             </div>
         </div>
 
+        <header class="report-document-letterhead">
+            <div>
+                <p class="report-document-brand">{{ config('app.name') }}</p>
+                <p class="report-document-tag">{{ __('Official daily operations snapshot') }}</p>
+            </div>
+            <div class="report-document-meta">
+                <strong>{{ $summary['label'] }}</strong>
+                <span>{{ __('Owner summary') }}</span>
+            </div>
+        </header>
+
         <x-card>
-            <form method="GET" class="flex flex-wrap items-end gap-3">
-                <div>
-                    <label class="ui-label">{{ __('Select date') }}</label>
-                    <input type="date" name="date" value="{{ $date }}" class="ui-input" required>
-                </div>
-                <x-button type="submit" variant="secondary"><x-icon name="filter" :size="16" /> {{ __('Load summary') }}</x-button>
-                <x-button href="{{ route('daily-summary.index', ['date' => now()->toDateString()]) }}" variant="ghost">{{ __('Today') }}</x-button>
+            <form method="GET" class="filter-bar filter-bar-dense">
+                <input type="date" name="date" value="{{ $date }}" class="ui-input !min-h-8" required title="{{ __('Select date') }}">
+                @if ($date !== now()->toDateString())
+                    <div class="filter-actions flex flex-wrap gap-2">
+                        <x-button href="{{ route('daily-summary.index', ['date' => now()->toDateString()]) }}" variant="ghost" size="sm">{{ __('Today') }}</x-button>
+                    </div>
+                @endif
             </form>
         </x-card>
 

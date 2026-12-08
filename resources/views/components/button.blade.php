@@ -7,10 +7,10 @@
 
 @php
     $variants = [
-        'primary' => 'bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white hover:from-brand-600 hover:via-brand-500 hover:to-brand-400 shadow-sm shadow-brand-700/25',
-        'secondary' => 'bg-white text-ink border border-brand-200 hover:bg-brand-50 hover:border-brand-300 shadow-sm',
-        'danger' => 'bg-gradient-to-r from-tcb-600 to-tcb-700 text-white hover:from-tcb-500 hover:to-tcb-600 shadow-sm shadow-tcb-600/20',
-        'ghost' => 'bg-transparent text-ink-muted hover:bg-brand-50 hover:text-brand-700',
+        'primary' => 'bg-brand-700 text-white hover:bg-brand-600 shadow-sm shadow-brand-900/15 border border-brand-800/20',
+        'secondary' => 'bg-white text-ink border border-[#d5ddd8] hover:bg-[#f7faf8] hover:border-brand-300 shadow-sm',
+        'danger' => 'bg-tcb-600 text-white hover:bg-tcb-500 shadow-sm shadow-tcb-700/15 border border-tcb-700/20',
+        'ghost' => 'bg-transparent text-ink-muted hover:bg-[#eef3f0] hover:text-brand-800',
     ];
 
     $sizes = [
@@ -20,7 +20,7 @@
     ];
 
     $classes = trim(
-        'inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition ui-focus disabled:pointer-events-none disabled:opacity-50 '
+        'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold tracking-tight transition ui-focus disabled:pointer-events-none disabled:opacity-50 '
         . ($variants[$variant] ?? $variants['primary']) . ' '
         . ($sizes[$size] ?? $sizes['md'])
     );

@@ -6,12 +6,6 @@
                 <h1>{{ __('Edit') }} {{ $product->name }}</h1>
                 <p>{{ __('SKU') }}: {{ $product->sku }}</p>
             </div>
-            <div class="page-toolbar-actions">
-                <x-button href="{{ route('products.show', $product) }}" variant="secondary" size="sm">
-                    <x-icon name="arrow-left" :size="14" />
-                    {{ __('Back') }}
-                </x-button>
-            </div>
         </div>
 
         @if ($errors->any())

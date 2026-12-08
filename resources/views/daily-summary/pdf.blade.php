@@ -12,25 +12,25 @@
     <title>{{ __('Daily Business Summary') }}</title>
     <style>
         body { font-family: notosansbengali, dejavusans, sans-serif; color: #1f2a24; font-size: 9pt; }
-        .brand-bar { background: #00471B; color: #fff; padding: 10px 14px; border-radius: 6px; }
+        .brand-bar { background: #05361e; color: #fff; padding: 12px 14px; border-radius: 6px; }
         .brand-table { width: 100%; border-collapse: collapse; }
         .brand-table td { vertical-align: middle; color: #fff; }
         .brand-name { font-size: 14pt; font-weight: bold; }
         .brand-tag { font-size: 8pt; color: #d7ebe0; margin-top: 2px; }
         .meta { text-align: right; font-size: 8pt; color: #d7ebe0; }
         .meta strong { display: block; color: #fff; font-size: 9pt; margin-bottom: 2px; }
-        .title-block { margin-top: 14px; margin-bottom: 10px; border-bottom: 2px solid #00471B; padding-bottom: 8px; }
+        .title-block { margin-top: 14px; margin-bottom: 10px; border-bottom: 2px solid #05361e; padding-bottom: 8px; }
         .eyebrow { font-size: 7.5pt; font-weight: bold; letter-spacing: 0.12em; text-transform: uppercase; color: #C40000; margin: 0 0 3px; }
-        h1 { margin: 0; font-size: 16pt; color: #00471B; font-weight: bold; }
-        .subtitle { margin: 4px 0 0; color: #30415D; font-size: 8.5pt; }
+        h1 { margin: 0; font-size: 16pt; color: #05361e; font-weight: bold; }
+        .subtitle { margin: 4px 0 0; color: #4a5b6e; font-size: 8.5pt; }
         .summary { width: 100%; border-collapse: separate; border-spacing: 6px; margin: 4px 0 10px; }
-        .summary td { width: 25%; background: #f3f8f5; border: 1px solid #d7e3db; border-radius: 5px; padding: 8px 9px; vertical-align: top; }
-        .summary .label { font-size: 7pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7c90; }
-        .summary .value { margin-top: 3px; font-size: 11pt; font-weight: bold; color: #00471B; }
-        h2 { margin: 14px 0 6px; font-size: 10pt; color: #00471B; }
-        .plain { margin: 0 0 8px; font-size: 8.5pt; color: #30415D; }
+        .summary td { width: 25%; background: #f4f7f5; border: 1px solid #d7e0da; border-radius: 5px; padding: 8px 9px; vertical-align: top; }
+        .summary .label { font-size: 7pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; color: #6a7b8d; }
+        .summary .value { margin-top: 3px; font-size: 11pt; font-weight: bold; color: #05361e; }
+        h2 { margin: 14px 0 6px; font-size: 9pt; color: #05361e; text-transform: uppercase; letter-spacing: 0.04em; }
+        .plain { margin: 0 0 8px; font-size: 8.5pt; color: #1e2b3a; }
         table.data { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        .data th { background: #00471B; color: #fff; font-size: 7.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em; padding: 7px 6px; border: 1px solid #003816; text-align: left; }
+        .data th { background: #05361e; color: #fff; font-size: 7.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em; padding: 7px 6px; border: 1px solid #032810; text-align: left; }
         .data td { border: 1px solid #d7e3db; padding: 6px; font-size: 8pt; vertical-align: top; }
         .data tr:nth-child(even) td { background: #f7faf8; }
         .logo { width: 42px; height: auto; margin-right: 10px; }

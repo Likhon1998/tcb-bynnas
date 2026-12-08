@@ -203,7 +203,10 @@ class SalesDistributionTest extends TestCase
             ->assertSee('12.00');
 
         $this->actingAs($user)->get(route('sales.print', $sale))->assertOk()->assertSee($sale->reference_number);
-        $this->actingAs($user)->get(route('sales.export.pdf', $sale))->assertOk()->assertSee('Save as PDF');
+        $this->actingAs($user)->get(route('sales.export.pdf', $sale))
+            ->assertOk()
+            ->assertSee($sale->reference_number)
+            ->assertSee('bynnas-tcb-logo.png', false);
         $this->actingAs($user)->get(route('sales.export.excel'))->assertOk();
         $this->actingAs($user)->get(route('sales.by-product'))->assertOk()->assertSee($product->name);
     }

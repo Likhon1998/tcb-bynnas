@@ -45,10 +45,20 @@
                     return ! $permission || auth()->user()?->hasPermission($permission);
                 })->values();
 
-                $sectionOpen = $visibleItems->contains(function ($item) {
-                    return request()->routeIs($item['route'])
-                        || request()->routeIs(str_replace('.index', '.*', $item['route']));
-                });
+                $navItemIsActive = static function (array $item): bool {
+                    $patterns = $item['match'] ?? [
+                        $item['route'],
+                        str_replace('.index', '.*', $item['route']),
+                    ];
+
+                    return collect($patterns)->contains(
+                        fn (string $pattern) => request()->routeIs($pattern)
+                    );
+                };
+
+                $sectionOpen = $visibleItems->contains(
+                    fn (array $item) => $navItemIsActive($item)
+                );
 
                 $panelId = 'sidebar-section-'.$groupIndex;
             @endphp
@@ -87,8 +97,7 @@
                 >
                     @foreach ($visibleItems as $item)
                         @php
-                            $active = request()->routeIs($item['route'])
-                                || request()->routeIs(str_replace('.index', '.*', $item['route']));
+                            $active = $navItemIsActive($item);
                         @endphp
 
                         <a

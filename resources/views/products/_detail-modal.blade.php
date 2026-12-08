@@ -79,6 +79,6 @@
         @if (auth()->user()?->hasPermission('products.manage'))
             <a class="detail-preview-btn is-secondary" href="{{ route('products.edit', $product) }}">{{ __('Edit') }}</a>
         @endif
-        <a class="detail-preview-btn is-primary" href="{{ route('products.show', $product) }}">{{ __('Full details') }}</a>
+        <a class="detail-preview-btn is-primary" href="{{ route('products.show', $product) }}">{{ __('Open full page') }}</a>
     </div>
 </div>

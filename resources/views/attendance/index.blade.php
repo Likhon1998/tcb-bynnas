@@ -36,18 +36,15 @@
         </div>
 
         <x-card>
-            <form method="GET" class="filter-bar-compact">
-                <input type="date" name="date" value="{{ $filters['date'] }}" class="ui-input" required>
-                <x-form.select name="location_id">
+            <form method="GET" class="filter-bar filter-bar-dense">
+                <input type="date" name="date" value="{{ $filters['date'] }}" class="ui-input !min-h-8" required title="{{ __('Date') }}">
+                <x-form.select name="location_id" class="!min-h-8">
                     <option value="">{{ __('All locations') }}</option>
                     @foreach ($locations as $location)
                         <option value="{{ $location->id }}" @selected($filters['location_id'] == $location->id)>{{ $location->name }}</option>
                     @endforeach
                 </x-form.select>
-                <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="{{ __('Search worker...') }}" class="ui-input">
-                <x-button type="submit" variant="secondary" size="sm">
-                    <x-icon name="filter" :size="14" /> {{ __('Filter') }}
-                </x-button>
+                <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="{{ __('Search worker...') }}" class="ui-input !min-h-8">
             </form>
         </x-card>
 

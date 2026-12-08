@@ -9,7 +9,7 @@
         </div>
 
         <x-card>
-            <form method="GET" class="grid gap-3 lg:grid-cols-5">
+            <form method="GET" data-live-filter class="grid gap-3 lg:grid-cols-4">
                 <input type="number" name="year" value="{{ $filters['year'] }}" class="ui-input" min="2020" max="2100">
                 <select name="month" class="ui-input">
                     @for ($m = 1; $m <= 12; $m++)
@@ -28,7 +28,6 @@
                         <option value="{{ $worker->id }}" @selected($filters['worker_id'] == $worker->id)>{{ $worker->name }}</option>
                     @endforeach
                 </x-form.select>
-                <x-button type="submit" variant="secondary">{{ __('Generate') }}</x-button>
             </form>
         </x-card>
 

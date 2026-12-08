@@ -1,20 +1,22 @@
 <div class="inventory-detail-modal" data-inventory-detail>
+    <p class="text-[11px] font-medium text-ink-muted">{{ $product->packSummary() }}</p>
+
     <div class="inventory-detail-stats">
         <div class="stat-card stat-card-mint">
             <p>{{ __('Opening') }}</p>
-            <p>{{ number_format((float) $summary['opening'], 3) }}</p>
+            <x-stock-qty :product="$product" :quantity="$summary['opening']" class="stock-qty-stat" />
         </div>
         <div class="stat-card stat-card-lime">
             <p>{{ __('Received + Stock In') }}</p>
-            <p>{{ number_format((float) bcadd($summary['received'], $summary['stock_in'], 3), 3) }}</p>
+            <x-stock-qty :product="$product" :quantity="bcadd($summary['received'], $summary['stock_in'], 3)" class="stock-qty-stat" />
         </div>
         <div class="stat-card stat-card-coral">
             <p>{{ __('Stock Out') }}</p>
-            <p>{{ number_format((float) $summary['stock_out'], 3) }}</p>
+            <x-stock-qty :product="$product" :quantity="$summary['stock_out']" class="stock-qty-stat" />
         </div>
         <div class="stat-card stat-card-lavender">
             <p>{{ __('Closing / On hand') }}</p>
-            <p>{{ number_format((float) $summary['quantity_on_hand'], 3) }}</p>
+            <x-stock-qty :product="$product" :quantity="$summary['quantity_on_hand']" class="stock-qty-stat" />
         </div>
     </div>
 
@@ -82,7 +84,7 @@
                 <tbody>
                     @forelse ($history as $txn)
                         <tr>
-                            <x-table.td class="text-xs">{{ $txn->occurred_at?->format('d M Y H:i') }}</x-table.td>
+                            <x-table.td class="text-xs">{{ $txn->occurred_at?->format('d M Y, g:i A') }}</x-table.td>
                             <x-table.td><span class="rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold uppercase text-ink-muted">{{ $txn->type->label() }}</span></x-table.td>
                             <x-table.td class="font-bold {{ bccomp((string) $txn->quantity, '0', 3) < 0 ? 'text-accent-coral-ink' : 'text-accent-mint-ink' }}">
                                 {{ number_format((float) $txn->quantity, 3) }}

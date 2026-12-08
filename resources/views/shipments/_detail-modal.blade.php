@@ -89,6 +89,6 @@
         @if ($shipment->status->isEditable())
             <a class="detail-preview-btn is-secondary" href="{{ route('shipments.confirm', $shipment) }}">{{ __('Confirm receiving') }}</a>
         @endif
-        <a class="detail-preview-btn is-primary" href="{{ route('shipments.show', $shipment) }}">{{ __('Full details') }}</a>
+        <a class="detail-preview-btn is-primary" href="{{ route('shipments.show', $shipment) }}">{{ __('Open full page') }}</a>
     </div>
 </div>

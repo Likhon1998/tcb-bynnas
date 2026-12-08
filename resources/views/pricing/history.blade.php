@@ -24,10 +24,6 @@
                         <option value="{{ $product->id }}" @selected($filters['product_id'] == $product->id)>{{ $product->name }}</option>
                     @endforeach
                 </x-form.select>
-                <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm">{{ __('Filter') }}</x-button>
-                    <x-button href="{{ route('pricing.history') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
-                </div>
             </form>
         </x-card>
 

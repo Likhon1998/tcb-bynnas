@@ -9,7 +9,7 @@
         </div>
 
         <x-card>
-            <form method="GET" class="grid gap-3 lg:grid-cols-5">
+            <form method="GET" data-live-filter class="grid gap-3 lg:grid-cols-4">
                 <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input">
                 <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input">
                 <x-form.select name="location_id">
@@ -24,7 +24,6 @@
                         <option value="{{ $worker->id }}" @selected($filters['worker_id'] == $worker->id)>{{ $worker->name }}</option>
                     @endforeach
                 </x-form.select>
-                <x-button type="submit" variant="secondary">{{ __('Filter') }}</x-button>
             </form>
         </x-card>
 

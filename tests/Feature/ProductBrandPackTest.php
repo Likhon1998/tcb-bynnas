@@ -167,4 +167,40 @@ class ProductBrandPackTest extends TestCase
             ->assertOk()
             ->assertSee('Fresh');
     }
+
+    public function test_stock_breakdown_shows_carton_and_bottle_totals(): void
+    {
+        $liter = ProductUnit::factory()->create(['abbreviation' => 'L']);
+        $oil = Product::factory()->create([
+            'product_unit_id' => $liter->id,
+            'pack_name' => 'Carton',
+            'piece_name' => 'Bottle',
+            'pieces_per_carton' => 12,
+            'base_qty_per_piece' => 1,
+        ])->load('unit');
+
+        $unit = $oil->unit?->abbreviation;
+        $this->assertSame('2 Carton + 3 Bottle · 27.000 '.$unit, $oil->formatStockBreakdown(27));
+        $this->assertSame(2, $oil->stockBreakdown(27)['packs']);
+        $this->assertSame(3, $oil->stockBreakdown(27)['pieces']);
+
+        $bottle = Product::factory()->create([
+            'product_unit_id' => $liter->id,
+            'pack_name' => 'Bottle',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 5,
+        ])->load('unit');
+
+        $this->assertSame('4 Bottle · 20.000 '.$bottle->unit?->abbreviation, $bottle->formatStockBreakdown(20));
+
+        $kg = ProductUnit::factory()->create(['abbreviation' => 'kg']);
+        $bosta = Product::factory()->create([
+            'product_unit_id' => $kg->id,
+            'pack_name' => 'Bosta',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+        ])->load('unit');
+
+        $this->assertSame('2 Bosta + 20.000 '.$bosta->unit?->abbreviation.' · 120.000 '.$bosta->unit?->abbreviation, $bosta->formatStockBreakdown(120));
+    }
 }

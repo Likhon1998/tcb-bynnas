@@ -7,7 +7,6 @@
                 <p>{{ __('Workers can attend different locations on different days.') }}</p>
             </div>
             <div class="page-toolbar-actions">
-                <x-button href="{{ route('attendance.index') }}" variant="secondary" size="sm">{{ __('Attendance') }}</x-button>
                 <x-button href="{{ route('workers.create') }}" size="sm"><x-icon name="plus" :size="14" /> {{ __('Add worker') }}</x-button>
             </div>
         </div>
@@ -35,10 +34,6 @@
                     <option value="active" @selected($filters['status'] === 'active')>{{ __('Active') }}</option>
                     <option value="inactive" @selected($filters['status'] === 'inactive')>{{ __('Inactive') }}</option>
                 </x-form.select>
-                <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm"><x-icon name="filter" :size="14" /> {{ __('Filter') }}</x-button>
-                    <x-button href="{{ route('workers.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
-                </div>
             </form>
         </x-card>
 

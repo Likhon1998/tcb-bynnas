@@ -36,6 +36,7 @@ import {
     CircleDollarSign,
     FileBarChart,
     CalendarCheck,
+    Clock,
     TrendingUp,
     ScrollText,
     Users,
@@ -198,6 +199,7 @@ const icons = {
     CircleDollarSign,
     FileBarChart,
     CalendarCheck,
+    Clock,
     TrendingUp,
     ScrollText,
     Users,
@@ -389,6 +391,49 @@ document.addEventListener('DOMContentLoaded', () => {
         wasDesktop = desktop;
     });
 
+    document.querySelectorAll('[data-live-clock]').forEach((wrap) => {
+        const dateEl = wrap.querySelector('[data-live-date]');
+        const timeEl = wrap.querySelector('[data-live-time]');
+        const timezone = wrap.getAttribute('data-timezone') || undefined;
+        const locale = wrap.getAttribute('data-locale') || undefined;
+
+        const tick = () => {
+            const now = new Date();
+            const dateParts = {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                timeZone: timezone,
+            };
+            const timeParts = {
+                hour: 'numeric',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true,
+                timeZone: timezone,
+            };
+
+            try {
+                if (dateEl) {
+                    dateEl.textContent = new Intl.DateTimeFormat(locale, dateParts).format(now);
+                }
+                if (timeEl) {
+                    timeEl.textContent = new Intl.DateTimeFormat(locale, timeParts).format(now);
+                }
+            } catch {
+                if (dateEl) {
+                    dateEl.textContent = now.toLocaleDateString();
+                }
+                if (timeEl) {
+                    timeEl.textContent = now.toLocaleTimeString(undefined, { hour12: true });
+                }
+            }
+        };
+
+        tick();
+        window.setInterval(tick, 1000);
+    });
+
     document.querySelectorAll('[data-dropdown-toggle]').forEach((toggle) => {
         const menuId = toggle.getAttribute('data-dropdown-toggle');
         const menu = document.getElementById(menuId);
@@ -457,11 +502,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const productRows = root.querySelector('[data-product-rows]');
         const workerRows = root.querySelector('[data-worker-rows]');
         const expenseRows = root.querySelector('[data-expense-rows]');
-        const productTemplate = root.parentElement?.querySelector('[data-product-row-template]')
+        const productTemplate = root.querySelector('[data-product-row-template]')
+            || root.parentElement?.querySelector('[data-product-row-template]')
             || document.querySelector('[data-product-row-template]');
-        const workerTemplate = root.parentElement?.querySelector('[data-worker-row-template]')
+        const workerTemplate = root.querySelector('[data-worker-row-template]')
+            || root.parentElement?.querySelector('[data-worker-row-template]')
             || document.querySelector('[data-worker-row-template]');
-        const expenseTemplate = root.parentElement?.querySelector('[data-expense-row-template]')
+        const expenseTemplate = root.querySelector('[data-expense-row-template]')
+            || root.parentElement?.querySelector('[data-expense-row-template]')
             || document.querySelector('[data-expense-row-template]');
 
         const reindex = (container, rowSelector, prefix) => {
@@ -469,16 +517,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 row.querySelectorAll('[name]').forEach((input) => {
                     input.name = input.name.replace(new RegExp(`^${prefix}\\[\\d+\\]`), `${prefix}[${index}]`);
                 });
+
+                const rowIndex = row.querySelector('.receive-row-index');
+                if (rowIndex) {
+                    rowIndex.textContent = String(index + 1);
+                }
             });
         };
 
         const packQtyLabelTemplate = root.getAttribute('data-pack-qty-label')
             || 'How many :pack arrived?';
 
-        const packFactorFromOption = (productOption) => {
+        const packMetaFromOption = (productOption) => {
             const pieces = Math.max(1, parseInt(productOption?.getAttribute('data-pieces-per-carton') || '1', 10) || 1);
             const perPiece = Math.max(0.001, parseFloat(productOption?.getAttribute('data-base-qty-per-piece') || '1') || 1);
-            return pieces * perPiece;
+
+            return {
+                pieces,
+                perPiece,
+                factor: pieces * perPiece,
+                packName: productOption?.getAttribute('data-pack-name') || 'Pack',
+                pieceName: productOption?.getAttribute('data-piece-name') || 'Piece',
+                unit: productOption?.getAttribute('data-unit') || '',
+            };
+        };
+
+        const formatCount = (value) => {
+            if (!Number.isFinite(value)) {
+                return '—';
+            }
+
+            return Number.isInteger(value)
+                ? String(value)
+                : value.toFixed(3).replace(/\.?0+$/, '');
         };
 
         const syncReceiveQty = (row) => {
@@ -487,17 +558,44 @@ document.addEventListener('DOMContentLoaded', () => {
             const entryInput = row.querySelector('[data-receive-entry-qty]');
             const baseInput = row.querySelector('[data-receive-base-qty]');
             const expectedInput = row.querySelector('[data-expected-qty]');
-            const resultQty = row.querySelector('[data-receive-result-qty]');
-            const unitDisplay = row.querySelector('[data-unit-display]');
-            const factor = packFactorFromOption(selected);
+            const equation = row.querySelector('[data-receive-result-breakdown]');
+            const packQty = row.querySelector('[data-receive-pack-qty]');
+            const packLabel = row.querySelector('[data-receive-pack-label]');
+            const pieceMetric = row.querySelector('[data-receive-metric="piece"]');
+            const pieceQty = row.querySelector('[data-receive-piece-qty]');
+            const pieceLabel = row.querySelector('[data-receive-piece-label]');
+            const baseDisplay = row.querySelector('[data-receive-base-display]');
+            const unitLabel = row.querySelector('[data-receive-unit-label]');
+            const meta = packMetaFromOption(selected);
             const entryQty = parseFloat(entryInput?.value || '0');
-            const base = (Number.isFinite(entryQty) ? entryQty : 0) * factor;
-            const value = base > 0 ? base.toFixed(3) : '';
+            const hasQty = Boolean(selected) && Number.isFinite(entryQty) && entryQty > 0;
+            const base = hasQty ? entryQty * meta.factor : 0;
+            const value = hasQty ? base.toFixed(3) : '';
 
             if (baseInput) baseInput.value = value;
             if (expectedInput) expectedInput.value = value;
-            if (resultQty) resultQty.textContent = value || '—';
-            if (unitDisplay) unitDisplay.textContent = selected?.getAttribute('data-unit') || '';
+
+            if (packQty) packQty.textContent = hasQty ? formatCount(entryQty) : '—';
+            if (packLabel) packLabel.textContent = hasQty ? meta.packName : 'Pack';
+            if (baseDisplay) baseDisplay.textContent = hasQty ? base.toFixed(3) : '—';
+            if (unitLabel) unitLabel.textContent = hasQty ? (meta.unit || 'Base') : 'Base';
+
+            if (pieceMetric) {
+                const showPieces = hasQty && meta.pieces > 1;
+                pieceMetric.classList.toggle('is-hidden', !showPieces);
+                if (pieceQty) {
+                    pieceQty.textContent = showPieces ? formatCount(entryQty * meta.pieces) : '—';
+                }
+                if (pieceLabel) {
+                    pieceLabel.textContent = hasQty ? meta.pieceName : 'Bottle';
+                }
+            }
+
+            if (equation) {
+                equation.textContent = hasQty
+                    ? `${formatCount(entryQty)} ${meta.packName} × ${meta.factor.toFixed(3)} ${meta.unit}`.trim()
+                    : '';
+            }
         };
 
         const bindProductRow = (row) => {
@@ -541,6 +639,10 @@ document.addEventListener('DOMContentLoaded', () => {
             productRows.insertAdjacentHTML('beforeend', html);
             const row = productRows.lastElementChild;
             if (row) {
+                const rowIndex = row.querySelector('.receive-row-index');
+                if (rowIndex) {
+                    rowIndex.textContent = String(index + 1);
+                }
                 bindProductRow(row);
                 window.refreshLucideIcons?.();
             }
@@ -951,8 +1053,24 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-report-chart]').forEach((wrap) => {
         try {
             const payload = JSON.parse(wrap.getAttribute('data-chart-payload') || '{}');
-            const type = (payload.datasets || []).length > 1 ? 'bar' : (payload.labels?.length > 8 ? 'bar' : 'doughnut');
-            makeChart(wrap.querySelector('canvas'), type === 'doughnut' && payload.labels?.length > 6 ? 'bar' : type, payload);
+            const labels = payload.labels || [];
+            const datasets = payload.datasets || [];
+            const looksLikeDates = labels.length > 0 && labels.every((label) => /^\d{4}-\d{2}-\d{2}/.test(String(label))
+                || /^\d{1,2}[\/\-]\d{1,2}/.test(String(label))
+                || /\d{4}/.test(String(label)));
+            let type = 'bar';
+
+            if (datasets.length > 1) {
+                type = 'bar';
+            } else if (looksLikeDates) {
+                type = labels.length > 14 ? 'line' : 'bar';
+            } else if (labels.length >= 3 && labels.length <= 8) {
+                type = 'doughnut';
+            } else {
+                type = 'bar';
+            }
+
+            makeChart(wrap.querySelector('canvas'), type, payload);
         } catch {
             // Ignore malformed chart payloads.
         }
@@ -970,6 +1088,101 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         period?.addEventListener('change', sync);
         sync();
+    });
+
+    const liveFilterFocusKey = 'tcb-live-filter-focus';
+    try {
+        const raw = sessionStorage.getItem(liveFilterFocusKey);
+        if (raw) {
+            sessionStorage.removeItem(liveFilterFocusKey);
+            const saved = JSON.parse(raw);
+            if (saved?.name && saved.path === window.location.pathname) {
+                const field = document.querySelector(
+                    `form.filter-bar [name="${CSS.escape(saved.name)}"], form[data-live-filter] [name="${CSS.escape(saved.name)}"]`
+                );
+                if (field && typeof field.focus === 'function') {
+                    field.focus();
+                    if (typeof field.setSelectionRange === 'function' && typeof saved.start === 'number') {
+                        const len = field.value?.length ?? 0;
+                        field.setSelectionRange(Math.min(saved.start, len), Math.min(saved.end ?? saved.start, len));
+                    }
+                }
+            }
+        }
+    } catch {
+        // Ignore focus restore failures.
+    }
+
+    document.querySelectorAll('form.filter-bar, form[data-live-filter]').forEach((form) => {
+        if (form.dataset.liveFilterBound === '1') {
+            return;
+        }
+        form.dataset.liveFilterBound = '1';
+
+        let timer = null;
+        let submitting = false;
+
+        const submitNow = (source) => {
+            if (submitting) {
+                return;
+            }
+
+            const period = form.querySelector('[name="period"]');
+            if (period?.value === 'custom') {
+                if (source?.name === 'period') {
+                    return;
+                }
+                const from = form.querySelector('[name="date_from"]');
+                const to = form.querySelector('[name="date_to"]');
+                if ((from && !from.value) || (to && !to.value)) {
+                    return;
+                }
+            }
+
+            if (source && (source.type === 'search' || source.type === 'text' || source.type === 'number')) {
+                try {
+                    sessionStorage.setItem(liveFilterFocusKey, JSON.stringify({
+                        name: source.name,
+                        start: source.selectionStart,
+                        end: source.selectionEnd,
+                        path: window.location.pathname,
+                    }));
+                } catch {
+                    // Ignore storage failures.
+                }
+            }
+
+            submitting = true;
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                form.submit();
+            }
+        };
+
+        form.addEventListener('change', (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) {
+                return;
+            }
+            if (!target.matches('select, input[type="date"], input[type="checkbox"], input[type="radio"]')) {
+                return;
+            }
+            clearTimeout(timer);
+            submitNow(target);
+        });
+
+        form.addEventListener('input', (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLInputElement)) {
+                return;
+            }
+            if (!['search', 'text', 'number'].includes(target.type)) {
+                return;
+            }
+            clearTimeout(timer);
+            timer = setTimeout(() => submitNow(target), 350);
+        });
     });
 
     document.querySelectorAll('[data-pack-section]').forEach((section) => {

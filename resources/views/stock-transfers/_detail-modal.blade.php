@@ -26,7 +26,7 @@
             </div>
             <div>
                 <dt>{{ __('Completed') }}</dt>
-                <dd>{{ $transfer->completed_at?->format('d M Y H:i') ?: '—' }}</dd>
+                <dd>{{ $transfer->completed_at?->format('d M Y, g:i A') ?: '—' }}</dd>
             </div>
             <div>
                 <dt>{{ __('Created by') }}</dt>
@@ -64,6 +64,6 @@
     </div>
 
     <div class="detail-preview-actions">
-        <a class="detail-preview-btn is-primary" href="{{ route('stock-transfers.show', $transfer) }}">{{ __('Full details') }}</a>
+        <a class="detail-preview-btn is-primary" href="{{ route('stock-transfers.show', $transfer) }}">{{ __('Open full page') }}</a>
     </div>
 </div>

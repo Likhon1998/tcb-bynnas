@@ -6,9 +6,6 @@
                 <h1>{{ __('Low Stock Alerts') }}</h1>
                 <p>{{ __('Alerts are location-specific. Reorder level comes from the product catalog.') }}</p>
             </div>
-            <div class="page-toolbar-actions">
-                <x-button href="{{ route('inventory.index') }}" variant="secondary" size="sm">{{ __('Back to inventory') }}</x-button>
-            </div>
         </div>
 
         <x-card>
@@ -19,9 +16,6 @@
                         <option value="{{ $location->id }}" @selected($filters['location_id'] == $location->id)>{{ $location->name }}</option>
                     @endforeach
                 </x-form.select>
-                <div class="filter-actions flex flex-wrap gap-2">
-                    <x-button type="submit" variant="secondary" size="sm">{{ __('Filter') }}</x-button>
-                </div>
             </form>
         </x-card>
 
@@ -32,7 +26,7 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="truncate text-[13px] font-extrabold text-ink">{{ $row->product?->name }}</p>
-                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $row->product?->sku }} · {{ $row->product?->unit?->abbreviation }}</p>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $row->product?->sku }} · {{ $row->product?->packSummary() }}</p>
                             </div>
                             <span class="status-pill status-pill-inactive shrink-0">{{ __('Low') }}</span>
                         </div>
@@ -43,11 +37,13 @@
                             </div>
                             <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
                                 <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('On hand') }}</p>
-                                <p class="mt-0.5 text-[12px] font-extrabold text-accent-coral-ink">{{ number_format((float) $row->quantity_on_hand, 3) }}</p>
+                                <div class="mt-0.5">
+                                    <x-stock-qty :product="$row->product" :quantity="$row->quantity_on_hand" :emphasize="true" class="!gap-0.5" />
+                                </div>
                             </div>
                             <div class="col-span-2 rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
                                 <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Reorder level') }}</p>
-                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }}</p>
+                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }} {{ $row->product?->unit?->abbreviation }}</p>
                             </div>
                         </div>
                         <div class="card-row-actions" data-cols="1">
@@ -84,11 +80,13 @@
                             <tr>
                                 <x-table.td>
                                     <p class="font-bold text-ink">{{ $row->product?->name }}</p>
-                                    <p class="text-xs text-ink-muted">{{ $row->product?->sku }} · {{ $row->product?->unit?->abbreviation }}</p>
+                                    <p class="text-xs text-ink-muted">{{ $row->product?->sku }} · {{ $row->product?->packSummary() }}</p>
                                 </x-table.td>
                                 <x-table.td>{{ $row->location?->name }}</x-table.td>
-                                <x-table.td class="font-extrabold text-accent-coral-ink">{{ number_format((float) $row->quantity_on_hand, 3) }}</x-table.td>
-                                <x-table.td>{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }}</x-table.td>
+                                <x-table.td>
+                                    <x-stock-qty :product="$row->product" :quantity="$row->quantity_on_hand" :emphasize="true" />
+                                </x-table.td>
+                                <x-table.td>{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }} {{ $row->product?->unit?->abbreviation }}</x-table.td>
                                 <x-table.td class="text-right">
                                     <div class="table-actions">
                                         <button

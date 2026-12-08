@@ -42,7 +42,6 @@ class ReportController extends Controller
             'locations' => LocationAccess::accessibleLocations($request->user()),
             'products' => Product::query()->where('is_active', true)->orderBy('name')->get(),
             'periods' => DateRange::presetOptions(),
-            'catalog' => $this->filteredCatalog($request),
         ]);
     }
 

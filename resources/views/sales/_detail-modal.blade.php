@@ -38,7 +38,7 @@
             </div>
             <div>
                 <dt>{{ __('Posted at') }}</dt>
-                <dd>{{ $sale->inventory_posted_at?->format('d M Y H:i') ?: __('Not posted') }}</dd>
+                <dd>{{ $sale->inventory_posted_at?->format('d M Y, g:i A') ?: __('Not posted') }}</dd>
             </div>
         </dl>
     </div>
@@ -83,6 +83,6 @@
         @if ($sale->status !== \App\Enums\SaleStatus::Cancelled)
             <a class="detail-preview-btn is-secondary" href="{{ route('sales.edit', $sale) }}">{{ __('Edit') }}</a>
         @endif
-        <a class="detail-preview-btn is-primary" href="{{ route('sales.show', $sale) }}">{{ __('Full details') }}</a>
+        <a class="detail-preview-btn is-primary" href="{{ route('sales.show', $sale) }}">{{ __('Open full page') }}</a>
     </div>
 </div>

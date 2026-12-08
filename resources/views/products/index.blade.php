@@ -9,15 +9,6 @@
 
             @if (auth()->user()?->hasPermission('products.manage'))
                 <div class="page-toolbar-actions">
-                    <x-button href="{{ route('product-categories.index') }}" variant="secondary" size="sm">
-                        {{ __('Categories') }}
-                    </x-button>
-                    <x-button href="{{ route('product-brands.index') }}" variant="secondary" size="sm">
-                        {{ __('Brands') }}
-                    </x-button>
-                    <x-button href="{{ route('product-units.index') }}" variant="secondary" size="sm">
-                        {{ __('Units') }}
-                    </x-button>
                     <x-button href="{{ route('products.create') }}" size="sm">
                         <x-icon name="plus" :size="14" />
                         {{ __('Add product') }}
@@ -70,12 +61,6 @@
                     <option value="active" @selected($filters['status'] === 'active')>{{ __('Active') }}</option>
                     <option value="inactive" @selected($filters['status'] === 'inactive')>{{ __('Inactive') }}</option>
                 </x-form.select>
-
-                <x-button type="submit" variant="secondary" size="sm">
-                    <x-icon name="filter" :size="14" />
-                    {{ __('Filter') }}
-                </x-button>
-
                 @if ($filters['search'] || $filters['status'] || $filters['category'])
                     <x-button href="{{ route('products.index') }}" variant="ghost" size="sm">{{ __('Clear') }}</x-button>
                 @endif

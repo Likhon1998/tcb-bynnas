@@ -29,9 +29,22 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <div class="hidden items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-ink-muted shadow-sm sm:flex">
-                <x-icon name="calendar-check" :size="14" class="text-brand-700" />
-                <span>{{ now()->translatedFormat('d M Y') }}</span>
+            <div
+                class="topbar-live hidden items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm sm:flex"
+                data-live-clock
+                data-timezone="{{ \App\Models\Setting::getValue('timezone', config('app.timezone')) }}"
+                data-locale="{{ str_replace('_', '-', app()->getLocale()) }}"
+                title="{{ __('Live local time') }}"
+            >
+                <span class="topbar-live-pulse" aria-hidden="true"></span>
+                <div class="min-w-0 leading-tight">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-ink-soft">{{ __('Live') }}</p>
+                    <p class="text-[13px] font-bold tabular-nums text-ink">
+                        <span data-live-date>{{ now()->translatedFormat('d M Y') }}</span>
+                        <span class="mx-1 font-semibold text-ink-soft">·</span>
+                        <span data-live-time>{{ now()->format('g:i:s A') }}</span>
+                    </p>
+                </div>
             </div>
 
             <div class="relative">
@@ -86,10 +99,6 @@
                         <p class="truncate text-[13px] text-ink-muted">{{ auth()->user()->email }}</p>
                     </div>
                     <div class="p-1.5">
-                        <a href="{{ route('settings.index') }}" class="flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-[14px] font-semibold text-ink transition hover:bg-brand-50">
-                            <x-icon name="settings" :size="15" />
-                            {{ __('Settings') }}
-                        </a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-[14px] font-semibold text-rose-600 transition hover:bg-rose-50">

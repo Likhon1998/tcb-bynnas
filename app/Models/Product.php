@@ -163,6 +163,95 @@ class Product extends Model
         ]);
     }
 
+    /**
+     * Break a base-unit on-hand quantity into packs, inner pieces, and leftover base.
+     *
+     * @return array{
+     *     packs: int,
+     *     pack_name: string,
+     *     pieces: int,
+     *     piece_name: string,
+     *     leftover: string,
+     *     base: string,
+     *     unit: string,
+     *     has_pack: bool,
+     *     has_piece: bool
+     * }
+     */
+    public function stockBreakdown(float|int|string $baseQuantity): array
+    {
+        $unit = $this->unit?->abbreviation ?: __('unit');
+        $base = number_format(max(0, (float) $baseQuantity), 3, '.', '');
+        $piecesPerPack = max(1, (int) $this->pieces_per_carton);
+        $pieceFactor = max(0.001, (float) $this->base_qty_per_piece);
+        $packFactor = $piecesPerPack * $pieceFactor;
+        $packName = $this->packName();
+        $pieceName = $this->pieceName();
+
+        $packs = 0;
+        $pieces = 0;
+        $leftover = $base;
+
+        if (bccomp((string) $packFactor, '0', 3) > 0) {
+            $packs = (int) floor((float) bcdiv($base, number_format($packFactor, 3, '.', ''), 3));
+            $usedByPacks = bcmul((string) $packs, number_format($packFactor, 3, '.', ''), 3);
+            $leftover = bcsub($base, $usedByPacks, 3);
+        }
+
+        $hasInnerPieces = $piecesPerPack > 1;
+        if ($hasInnerPieces && bccomp((string) $pieceFactor, '0', 3) > 0) {
+            $pieces = (int) floor((float) bcdiv($leftover, number_format($pieceFactor, 3, '.', ''), 3));
+            $usedByPieces = bcmul((string) $pieces, number_format($pieceFactor, 3, '.', ''), 3);
+            $leftover = bcsub($leftover, $usedByPieces, 3);
+        }
+
+        $meaningfulPack = abs($packFactor - 1.0) > 0.0005
+            || ! in_array(mb_strtolower($packName), ['piece', 'pc', 'পিস'], true);
+
+        return [
+            'packs' => $packs,
+            'pack_name' => $packName,
+            'pieces' => $pieces,
+            'piece_name' => $pieceName,
+            'leftover' => $leftover,
+            'base' => $base,
+            'unit' => $unit,
+            'has_pack' => $meaningfulPack,
+            'has_piece' => $hasInnerPieces,
+        ];
+    }
+
+    public function formatStockBreakdown(float|int|string $baseQuantity): string
+    {
+        $b = $this->stockBreakdown($baseQuantity);
+        $parts = [];
+
+        if ($b['has_pack'] && $b['packs'] > 0) {
+            $parts[] = $b['packs'].' '.$b['pack_name'];
+        }
+
+        if ($b['has_piece'] && $b['pieces'] > 0) {
+            $parts[] = $b['pieces'].' '.$b['piece_name'];
+        }
+
+        if (bccomp($b['leftover'], '0', 3) > 0) {
+            $parts[] = number_format((float) $b['leftover'], 3).' '.$b['unit'];
+        }
+
+        if ($parts === []) {
+            $parts[] = '0 '.$b['unit'];
+        }
+
+        $primary = implode(' + ', $parts);
+        $baseLabel = number_format((float) $b['base'], 3).' '.$b['unit'];
+
+        if ($primary === $baseLabel) {
+            return $primary;
+        }
+
+        return $primary.' · '.$baseLabel;
+    }
+
     public function inventories(): HasMany
     {
         return $this->hasMany(LocationInventory::class);

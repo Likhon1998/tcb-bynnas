@@ -82,6 +82,6 @@
 
     <div class="detail-preview-actions">
         <a class="detail-preview-btn is-secondary" href="{{ route('locations.edit', $location) }}">{{ __('Edit') }}</a>
-        <a class="detail-preview-btn is-primary" href="{{ route('locations.show', $location) }}">{{ __('Full details') }}</a>
+        <a class="detail-preview-btn is-primary" href="{{ route('locations.show', $location) }}">{{ __('Open full page') }}</a>
     </div>
 </div>

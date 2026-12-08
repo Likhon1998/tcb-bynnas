@@ -4,7 +4,7 @@
             <div>
                 <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Inventory detail') }}</p>
                 <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ $product->name }}</h1>
-                <p class="mt-1 text-sm font-semibold text-ink-muted">{{ $location->name }} · {{ $product->sku }} · {{ $product->unit?->abbreviation }}</p>
+                <p class="mt-1 text-sm font-semibold text-ink-muted">{{ $location->name }} · {{ $product->sku }} · {{ $product->packSummary() }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <x-button href="{{ route('inventory.index') }}" variant="secondary">{{ __('Inventory') }}</x-button>
@@ -14,10 +14,22 @@
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Opening') }}</p><p class="mt-2 text-2xl font-extrabold">{{ number_format((float) $summary['opening'], 3) }}</p></div>
-            <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Received + Stock In') }}</p><p class="mt-2 text-2xl font-extrabold">{{ number_format((float) bcadd($summary['received'], $summary['stock_in'], 3), 3) }}</p></div>
-            <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Stock Out') }}</p><p class="mt-2 text-2xl font-extrabold">{{ number_format((float) $summary['stock_out'], 3) }}</p></div>
-            <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Closing / On hand') }}</p><p class="mt-2 text-2xl font-extrabold">{{ number_format((float) $summary['quantity_on_hand'], 3) }}</p></div>
+            <div class="stat-card stat-card-mint">
+                <p class="text-sm font-bold opacity-80">{{ __('Opening') }}</p>
+                <div class="mt-2"><x-stock-qty :product="$product" :quantity="$summary['opening']" class="stock-qty-stat" /></div>
+            </div>
+            <div class="stat-card stat-card-lime">
+                <p class="text-sm font-bold opacity-80">{{ __('Received + Stock In') }}</p>
+                <div class="mt-2"><x-stock-qty :product="$product" :quantity="bcadd($summary['received'], $summary['stock_in'], 3)" class="stock-qty-stat" /></div>
+            </div>
+            <div class="stat-card stat-card-coral">
+                <p class="text-sm font-bold opacity-80">{{ __('Stock Out') }}</p>
+                <div class="mt-2"><x-stock-qty :product="$product" :quantity="$summary['stock_out']" class="stock-qty-stat" /></div>
+            </div>
+            <div class="stat-card stat-card-lavender">
+                <p class="text-sm font-bold opacity-80">{{ __('Closing / On hand') }}</p>
+                <div class="mt-2"><x-stock-qty :product="$product" :quantity="$summary['quantity_on_hand']" class="stock-qty-stat" /></div>
+            </div>
         </div>
 
         <x-card>
@@ -28,22 +40,20 @@
                 </div>
             </x-slot:header>
 
-            <form method="GET" class="mb-5 grid gap-3 md:grid-cols-[1fr_1fr_auto_auto]">
+            <form method="GET" data-live-filter class="mb-5 grid gap-3 md:grid-cols-2">
                 <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input" title="{{ __('From') }}">
                 <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input" title="{{ __('To') }}">
-                <x-button type="submit" variant="secondary">{{ __('Apply period') }}</x-button>
-                <x-button href="{{ route('inventory.show', [$location, $product]) }}" variant="ghost">{{ __('Clear') }}</x-button>
             </form>
 
             <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Opening Stock') }}</dt><dd class="mt-1 font-extrabold">{{ number_format((float) $summary['opening'], 3) }}</dd></div>
-                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Stock In') }}</dt><dd class="mt-1 font-extrabold">{{ number_format((float) $summary['stock_in'], 3) }}</dd></div>
-                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Stock Received') }}</dt><dd class="mt-1 font-extrabold">{{ number_format((float) $summary['received'], 3) }}</dd></div>
-                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Stock Sold') }}</dt><dd class="mt-1 font-extrabold">{{ number_format((float) $summary['sold'], 3) }}</dd></div>
-                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Distributed') }}</dt><dd class="mt-1 font-extrabold">{{ number_format((float) $summary['distributed'], 3) }}</dd></div>
-                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Damaged / Lost') }}</dt><dd class="mt-1 font-extrabold">{{ number_format((float) $summary['damaged'], 3) }}</dd></div>
-                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Adjustments (net)') }}</dt><dd class="mt-1 font-extrabold">{{ number_format((float) $summary['adjustments'], 3) }}</dd></div>
-                <div class="rounded-2xl bg-accent-mint/40 p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Closing Calculated') }}</dt><dd class="mt-1 font-extrabold">{{ number_format((float) $summary['closing_calculated'], 3) }}</dd></div>
+                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Opening Stock') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['opening']" /></dd></div>
+                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Stock In') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['stock_in']" /></dd></div>
+                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Stock Received') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['received']" /></dd></div>
+                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Stock Sold') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['sold']" /></dd></div>
+                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Distributed') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['distributed']" /></dd></div>
+                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Damaged / Lost') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['damaged']" /></dd></div>
+                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Adjustments (net)') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['adjustments']" /></dd></div>
+                <div class="rounded-2xl bg-accent-mint/40 p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Closing Calculated') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['closing_calculated']" /></dd></div>
             </dl>
 
             @if (! ($filters['date_from'] || $filters['date_to']))

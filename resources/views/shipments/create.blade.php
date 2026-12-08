@@ -1,23 +1,50 @@
-﻿<x-layouts.app :title="__('New Shipment')" :subtitle="__('Record a daily arrival without posting stock')">
-    <div class="form-page">
-        <div class="flex items-center justify-between gap-3">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Shipments') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Create Shipment') }}</h1>
-                <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Reference number is assigned automatically. Saving this chalan marks it received and adds stock.') }}</p>
+﻿<x-layouts.app :title="__('Create Shipment')" :subtitle="__('Record truck arrival and add stock')">
+    <div class="page-stack shipment-form-page">
+        <div class="page-toolbar">
+            <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Shipments') }}</p>
+                <h1>{{ __('Create Shipment') }}</h1>
+                <p>{{ __('Fill chalan details, enter packs from the truck, then save. Stock posts automatically.') }}</p>
             </div>
-            <x-button href="{{ route('shipments.index') }}" variant="secondary">{{ __('Back') }}</x-button>
         </div>
 
-        <x-card>
-            <form method="POST" action="{{ route('shipments.store') }}" class="space-y-2.5">
-                @csrf
-                @include('shipments._form')
-                <div class="form-actions">
+        <nav class="shipment-steps" aria-label="{{ __('Chalan steps') }}">
+            <div class="shipment-step is-active">
+                <span class="shipment-step-num">1</span>
+                <span class="shipment-step-copy">
+                    <strong>{{ __('Chalan info') }}</strong>
+                    <small>{{ __('Where, when, truck') }}</small>
+                </span>
+            </div>
+            <div class="shipment-step-line" aria-hidden="true"></div>
+            <div class="shipment-step">
+                <span class="shipment-step-num">2</span>
+                <span class="shipment-step-copy">
+                    <strong>{{ __('Products') }}</strong>
+                    <small>{{ __('Packs from truck') }}</small>
+                </span>
+            </div>
+            <div class="shipment-step-line" aria-hidden="true"></div>
+            <div class="shipment-step">
+                <span class="shipment-step-num">3</span>
+                <span class="shipment-step-copy">
+                    <strong>{{ __('Labour & cost') }}</strong>
+                    <small>{{ __('Optional extras') }}</small>
+                </span>
+            </div>
+        </nav>
+
+        <form method="POST" action="{{ route('shipments.store') }}" class="shipment-doc">
+            @csrf
+            @include('shipments._form')
+
+            <div class="shipment-footer">
+                <p class="shipment-footer-note">{{ __('Saving marks this chalan received and adds stock to the location.') }}</p>
+                <div class="shipment-footer-actions">
                     <x-button href="{{ route('shipments.index') }}" variant="ghost">{{ __('Cancel') }}</x-button>
-                    <x-button type="submit"><x-icon name="plus" :size="16" /> {{ __('Save Shipment') }}</x-button>
+                    <x-button type="submit"><x-icon name="circle-check" :size="16" /> {{ __('Save chalan') }}</x-button>
                 </div>
-            </form>
-        </x-card>
+            </div>
+        </form>
     </div>
 </x-layouts.app>

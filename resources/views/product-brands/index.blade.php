@@ -8,7 +8,6 @@
             </div>
             <div class="page-toolbar-actions">
                 <x-button href="{{ route('products.index') }}" variant="secondary" size="sm">{{ __('Back to products') }}</x-button>
-                <x-button href="{{ route('product-units.index') }}" variant="secondary" size="sm">{{ __('Manage units') }}</x-button>
             </div>
         </div>
 

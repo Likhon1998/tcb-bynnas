@@ -48,12 +48,6 @@
                     <option value="active" @selected($filters['status'] === 'active')>{{ __('Active') }}</option>
                     <option value="inactive" @selected($filters['status'] === 'inactive')>{{ __('Inactive') }}</option>
                 </x-form.select>
-
-                <x-button type="submit" variant="secondary" size="sm">
-                    <x-icon name="filter" :size="14" />
-                    {{ __('Filter') }}
-                </x-button>
-
                 @if ($filters['search'] || $filters['status'])
                     <x-button href="{{ route('locations.index') }}" variant="ghost" size="sm">
                         {{ __('Clear') }}
