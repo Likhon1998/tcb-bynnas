@@ -20,6 +20,7 @@ use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\WastageController;
 use App\Http\Controllers\WorkerController;
 use Illuminate\Support\Facades\Route;
 
@@ -111,6 +112,13 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('inventory/adjustments', [InventoryController::class, 'storeAdjustment'])->name('inventory.adjustments.store');
         Route::get('inventory/{location}/{product}', [InventoryController::class, 'show'])->name('inventory.show');
         Route::redirect('stock-adjustments', '/inventory/adjustments/create')->name('stock-adjustments.index');
+    });
+
+    Route::middleware('permission:wastage.manage,inventory.manage')->group(function () {
+        Route::get('wastages', [WastageController::class, 'index'])->name('wastages.index');
+        Route::get('wastages/create', [WastageController::class, 'create'])->name('wastages.create');
+        Route::post('wastages', [WastageController::class, 'store'])->name('wastages.store');
+        Route::get('wastages/{wastage}', [WastageController::class, 'show'])->name('wastages.show');
     });
 
     Route::middleware('permission:sales.manage')->group(function () {

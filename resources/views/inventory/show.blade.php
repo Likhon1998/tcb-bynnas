@@ -52,6 +52,7 @@
                 <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Stock Sold') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['sold']" /></dd></div>
                 <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Distributed') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['distributed']" /></dd></div>
                 <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Damaged / Lost') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['damaged']" /></dd></div>
+                <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Wastage') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['wastage']" /></dd></div>
                 <div class="rounded-2xl bg-surface p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Adjustments (net)') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['adjustments']" /></dd></div>
                 <div class="rounded-2xl bg-accent-mint/40 p-3"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Closing Calculated') }}</dt><dd class="mt-1"><x-stock-qty :product="$product" :quantity="$summary['closing_calculated']" /></dd></div>
             </dl>

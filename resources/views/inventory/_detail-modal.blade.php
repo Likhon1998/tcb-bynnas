@@ -52,6 +52,10 @@
                 <dd>{{ number_format((float) $summary['damaged'], 3) }}</dd>
             </div>
             <div>
+                <dt>{{ __('Wastage') }}</dt>
+                <dd>{{ number_format((float) ($summary['wastage'] ?? 0), 3) }}</dd>
+            </div>
+            <div>
                 <dt>{{ __('Adjustments (net)') }}</dt>
                 <dd>{{ number_format((float) $summary['adjustments'], 3) }}</dd>
             </div>

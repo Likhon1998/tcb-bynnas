@@ -11,6 +11,7 @@ enum InventoryTransactionType: string
     case DistributionOut = 'distribution_out';
     case DistributionReturn = 'distribution_return';
     case DamageOut = 'damage_out';
+    case WastageOut = 'wastage_out';
     case AdjustmentIn = 'adjustment_in';
     case AdjustmentOut = 'adjustment_out';
     case TransferIn = 'transfer_in';
@@ -26,6 +27,7 @@ enum InventoryTransactionType: string
             self::DistributionOut => __('Stock Distributed'),
             self::DistributionReturn => __('Distribution Return / Cancel'),
             self::DamageOut => __('Damaged / Lost'),
+            self::WastageOut => __('Wastage'),
             self::AdjustmentIn => __('Stock Adjustment (In)'),
             self::AdjustmentOut => __('Stock Adjustment (Out)'),
             self::TransferIn => __('Stock In (Transfer)'),
@@ -46,7 +48,7 @@ enum InventoryTransactionType: string
     }
 
     /**
-     * @return 'opening'|'received'|'stock_in'|'sold'|'sold_return'|'distributed'|'distributed_return'|'damaged'|'adjustment_in'|'adjustment_out'
+     * @return 'opening'|'received'|'stock_in'|'sold'|'sold_return'|'distributed'|'distributed_return'|'damaged'|'wastage'|'adjustment_in'|'adjustment_out'
      */
     public function ledgerBucket(): string
     {
@@ -59,6 +61,7 @@ enum InventoryTransactionType: string
             self::DistributionOut, self::TransferOut => 'distributed',
             self::DistributionReturn => 'distributed_return',
             self::DamageOut => 'damaged',
+            self::WastageOut => 'wastage',
             self::AdjustmentIn => 'adjustment_in',
             self::AdjustmentOut => 'adjustment_out',
         };

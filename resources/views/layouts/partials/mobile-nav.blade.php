@@ -19,7 +19,7 @@
             'route' => 'inventory.index',
             'icon' => 'boxes',
             'permission' => 'inventory.manage',
-            'match' => ['inventory.*', 'shipments.*', 'stock-adjustments.*', 'stock-transfers.*'],
+            'match' => ['inventory.*', 'shipments.*', 'stock-adjustments.*', 'stock-transfers.*', 'wastages.*'],
         ],
         [
             'label' => __('Sales'),

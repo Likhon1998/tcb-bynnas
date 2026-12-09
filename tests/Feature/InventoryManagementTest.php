@@ -106,6 +106,14 @@ class InventoryManagementTest extends TestCase
             ['product_id' => $product->id, 'quantity' => 15],
         ], $user);
 
+        // Wastage
+        app(\App\Services\WastageService::class)->record(
+            locationId: $location->id,
+            lines: [['product_id' => $product->id, 'quantity' => 5]],
+            actor: $user,
+            reason: \App\Enums\WastageReason::Spoilage,
+        );
+
         // Net adjustments: +30 then -10
         $adjustments->recordAdjustment($location->id, [
             ['product_id' => $product->id, 'quantity_change' => 30],
@@ -116,8 +124,8 @@ class InventoryManagementTest extends TestCase
         ], $user, reason: 'Count loss');
 
         // Expected:
-        // Opening 1000 + StockIn 50 + Received 200 - Sold 120 - Distributed 80 - Damaged 15 + Adj (30-10)
-        // = 1000 + 50 + 200 - 120 - 80 - 15 + 20 = 1055
+        // Opening 1000 + StockIn 50 + Received 200 - Sold 120 - Distributed 80 - Damaged 15 - Wastage 5 + Adj (30-10)
+        // = 1000 + 50 + 200 - 120 - 80 - 15 - 5 + 20 = 1050
         $summary = $ledger->periodSummary($location->id, $product->id);
 
         $this->assertSame('1000.000', $summary['opening']);
@@ -126,9 +134,10 @@ class InventoryManagementTest extends TestCase
         $this->assertSame('120.000', $summary['sold']);
         $this->assertSame('80.000', $summary['distributed']);
         $this->assertSame('15.000', $summary['damaged']);
+        $this->assertSame('5.000', $summary['wastage']);
         $this->assertSame('20.000', $summary['adjustments']);
-        $this->assertSame('1055.000', $summary['closing_calculated']);
-        $this->assertSame('1055.000', $summary['quantity_on_hand']);
+        $this->assertSame('1050.000', $summary['closing_calculated']);
+        $this->assertSame('1050.000', $summary['quantity_on_hand']);
         $this->assertTrue($summary['matches_on_hand']);
 
         // Other location remains independent: 500 - 50 transfer out = 450

@@ -21,6 +21,7 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'বিক্রয় ব্যবস্থাপনা', 'slug' => 'sales.manage', 'group' => 'sales'],
             ['name' => 'ফ্লিট ব্যবস্থাপনা', 'slug' => 'fleet.manage', 'group' => 'fleet'],
             ['name' => 'স্টক সমন্বয় ব্যবস্থাপনা', 'slug' => 'stock-adjustments.manage', 'group' => 'inventory'],
+            ['name' => 'অপচয় ব্যবস্থাপনা', 'slug' => 'wastage.manage', 'group' => 'inventory'],
             ['name' => 'স্টক স্থানান্তর ব্যবস্থাপনা', 'slug' => 'stock-transfers.manage', 'group' => 'inventory'],
             ['name' => 'রিপোর্ট দেখা', 'slug' => 'reports.view', 'group' => 'reports'],
             ['name' => 'ব্যবহারকারী ব্যবস্থাপনা', 'slug' => 'users.manage', 'group' => 'users'],
@@ -56,6 +57,7 @@ class RolePermissionSeeder extends Seeder
                     'sales.manage',
                     'fleet.manage',
                     'stock-adjustments.manage',
+                    'wastage.manage',
                     'stock-transfers.manage',
                     'reports.view',
                 ],
@@ -72,6 +74,7 @@ class RolePermissionSeeder extends Seeder
                     'workers.manage',
                     'fleet.manage',
                     'stock-adjustments.manage',
+                    'wastage.manage',
                 ],
             ],
             [

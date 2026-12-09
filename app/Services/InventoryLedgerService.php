@@ -16,7 +16,7 @@ class InventoryLedgerService
     }
 
     /**
-     * Closing Stock = Opening + Stock In + Received - Sold - Distributed - Damaged + Adjustments
+     * Closing Stock = Opening + Stock In + Received - Sold - Distributed - Damaged - Wastage + Adjustments
      * Each ledger row contributes to exactly one bucket.
      *
      * @return array{
@@ -26,6 +26,7 @@ class InventoryLedgerService
      *     sold: string,
      *     distributed: string,
      *     damaged: string,
+     *     wastage: string,
      *     adjustments: string,
      *     stock_out: string,
      *     closing_calculated: string,
@@ -48,6 +49,7 @@ class InventoryLedgerService
             'distributed' => '0.000',
             'distributed_return' => '0.000',
             'damaged' => '0.000',
+            'wastage' => '0.000',
             'adjustment_in' => '0.000',
             'adjustment_out' => '0.000',
         ];
@@ -73,8 +75,8 @@ class InventoryLedgerService
         $distributedNet = bcsub($buckets['distributed'], $buckets['distributed_return'], 3);
         $adjustments = bcsub($buckets['adjustment_in'], $buckets['adjustment_out'], 3);
         $stockOut = bcadd(
-            bcadd($soldNet, $distributedNet, 3),
-            $buckets['damaged'],
+            bcadd(bcadd($soldNet, $distributedNet, 3), $buckets['damaged'], 3),
+            $buckets['wastage'],
             3
         );
 
@@ -84,6 +86,7 @@ class InventoryLedgerService
         $closing = bcsub($closing, $soldNet, 3);
         $closing = bcsub($closing, $distributedNet, 3);
         $closing = bcsub($closing, $buckets['damaged'], 3);
+        $closing = bcsub($closing, $buckets['wastage'], 3);
         $closing = bcadd($closing, $adjustments, 3);
 
         $onHand = $this->inventoryService->quantityOnHand($locationId, $productId);
@@ -100,6 +103,7 @@ class InventoryLedgerService
             'sold' => $soldNet,
             'distributed' => $distributedNet,
             'damaged' => $buckets['damaged'],
+            'wastage' => $buckets['wastage'],
             'adjustments' => $adjustments,
             'stock_out' => $stockOut,
             'closing_calculated' => $closing,

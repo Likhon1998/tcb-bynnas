@@ -100,6 +100,16 @@ return [
                 ],
             ],
             [
+                'label' => 'Wastage',
+                'route' => 'wastages.index',
+                'icon' => 'trash-2',
+                'ready' => true,
+                'permission' => 'wastage.manage',
+                'match' => [
+                    'wastages.*',
+                ],
+            ],
+            [
                 'label' => 'Stock Transfers',
                 'route' => 'stock-transfers.index',
                 'icon' => 'arrow-left-right',

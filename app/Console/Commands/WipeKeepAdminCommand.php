@@ -19,6 +19,8 @@ class WipeKeepAdminCommand extends Command
 
     /** @var list<string> */
     protected array $businessTables = [
+        'wastage_items',
+        'wastages',
         'shipment_expenses',
         'shipment_workers',
         'shipment_items',

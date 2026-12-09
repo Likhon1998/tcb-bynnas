@@ -10,6 +10,9 @@
                 <x-button href="{{ route('inventory.ledger') }}" variant="secondary" size="sm">{{ __('Ledger') }}</x-button>
                 <x-button href="{{ route('inventory.low-stock') }}" variant="secondary" size="sm">{{ __('Low stock') }}</x-button>
                 <x-button href="{{ route('inventory.opening.create') }}" variant="secondary" size="sm">{{ __('Opening stock') }}</x-button>
+                <x-button href="{{ route('wastages.create') }}" variant="secondary" size="sm">
+                    <x-icon name="trash-2" :size="14" /> {{ __('Wastage') }}
+                </x-button>
                 <x-button href="{{ route('inventory.adjustments.create') }}" size="sm">
                     <x-icon name="plus" :size="14" /> {{ __('Adjust stock') }}
                 </x-button>
