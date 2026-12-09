@@ -4017,18 +4017,6 @@
         padding: 0.7rem 0.75rem calc(4.75rem + env(safe-area-inset-bottom, 0px));
     }
 
-    .wastage-page .wastage-toolbar-actions {
-        flex: 1 1 100% !important;
-        width: 100% !important;
-        justify-content: stretch !important;
-    }
-
-    .wastage-page .wastage-primary-cta,
-    .wastage-page .wastage-toolbar-actions > a {
-        width: 100% !important;
-        justify-content: center;
-    }
-
     .wastage-page .wastage-toolbar-sub {
         font-size: 0.78rem;
         line-height: 1.35;
@@ -4171,23 +4159,52 @@
         border-radius: 0.7rem !important;
     }
 
-    /* 3+ toolbar buttons → full-width 2-col grid under title */
-    .page-toolbar:has(.page-toolbar-actions > :nth-child(3)) .page-toolbar-copy {
-        flex: 1 1 100% !important;
+    /* Mobile toolbar: title on top, primary (+) create first, then secondary actions */
+    .page-toolbar {
+        flex-direction: column !important;
+        align-items: stretch !important;
     }
 
-    .page-toolbar:has(.page-toolbar-actions > :nth-child(3)) .page-toolbar-actions {
+    .page-toolbar-copy,
+    .page-toolbar > div:first-child {
+        flex: 0 0 auto !important;
         width: 100% !important;
         max-width: 100% !important;
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
 
-    .page-toolbar:has(.page-toolbar-actions > :nth-child(3)) .page-toolbar-actions > a,
-    .page-toolbar:has(.page-toolbar-actions > :nth-child(3)) .page-toolbar-actions > button,
-    .page-toolbar:has(.page-toolbar-actions > :nth-child(3)) .page-toolbar-actions a,
-    .page-toolbar:has(.page-toolbar-actions > :nth-child(3)) .page-toolbar-actions button {
+    .page-toolbar-actions,
+    .page-toolbar > .flex.flex-wrap {
         width: 100% !important;
+        max-width: 100% !important;
+        flex: 0 0 auto !important;
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        justify-content: stretch !important;
+        gap: 0.35rem !important;
+    }
+
+    .page-toolbar-actions > a,
+    .page-toolbar-actions > button,
+    .page-toolbar-actions > form,
+    .page-toolbar > .flex.flex-wrap > a,
+    .page-toolbar > .flex.flex-wrap > button,
+    .page-toolbar > .flex.flex-wrap > form,
+    .page-toolbar-actions a,
+    .page-toolbar-actions button {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    /* Primary create (+) is last in markup — pin it to the top, full width */
+    .page-toolbar-actions > :last-child,
+    .page-toolbar > .flex.flex-wrap > :last-child {
+        order: -1;
+        grid-column: 1 / -1;
+    }
+
+    /* Single action: still full-width primary under title */
+    .page-toolbar:not(:has(.page-toolbar-actions > :nth-child(2))) .page-toolbar-actions {
+        grid-template-columns: minmax(0, 1fr) !important;
     }
 
     .app-shell a.rounded-full,
