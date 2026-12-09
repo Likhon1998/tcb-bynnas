@@ -8,9 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('shipment_workers', function (Blueprint $table) {
-            $table->dropForeign(['worker_id']);
-        });
+        try {
+            Schema::table('shipment_workers', function (Blueprint $table) {
+                $table->dropForeign(['worker_id']);
+            });
+        } catch (\Throwable) {
+            // Fresh installs / partial deploys may already lack this FK name.
+        }
 
         try {
             Schema::table('shipment_workers', function (Blueprint $table) {
@@ -24,16 +28,24 @@ return new class extends Migration
             $table->unsignedBigInteger('worker_id')->nullable()->change();
         });
 
-        Schema::table('shipment_workers', function (Blueprint $table) {
-            $table->foreign('worker_id')->references('id')->on('workers')->nullOnDelete();
-        });
+        try {
+            Schema::table('shipment_workers', function (Blueprint $table) {
+                $table->foreign('worker_id')->references('id')->on('workers')->nullOnDelete();
+            });
+        } catch (\Throwable) {
+            // FK may already exist with the desired definition.
+        }
     }
 
     public function down(): void
     {
-        Schema::table('shipment_workers', function (Blueprint $table) {
-            $table->dropForeign(['worker_id']);
-        });
+        try {
+            Schema::table('shipment_workers', function (Blueprint $table) {
+                $table->dropForeign(['worker_id']);
+            });
+        } catch (\Throwable) {
+            //
+        }
 
         Schema::table('shipment_workers', function (Blueprint $table) {
             $table->unsignedBigInteger('worker_id')->nullable(false)->change();
