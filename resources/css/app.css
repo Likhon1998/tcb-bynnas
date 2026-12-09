@@ -2258,6 +2258,72 @@
         grid-template-columns: minmax(0, 1fr) minmax(6.5rem, 8.5rem) minmax(6.5rem, 8.5rem) minmax(6rem, 7.5rem) auto;
     }
 
+    /* Wastage filters: stacked on phone so selects are never clipped */
+    .filter-bar-wastage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.55rem;
+        align-items: end;
+    }
+
+    .filter-bar-wastage > * {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .wastage-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        padding: 2rem 1.1rem;
+        text-align: center;
+    }
+
+    .wastage-empty-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 3.25rem;
+        height: 3.25rem;
+        border-radius: 999px;
+        background: rgba(0, 71, 27, 0.08);
+        color: #00471b;
+    }
+
+    .wastage-empty-title {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #14231a;
+    }
+
+    .wastage-empty-copy {
+        margin: 0;
+        max-width: 22rem;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        font-weight: 500;
+        color: #5b6b7c;
+    }
+
+    .wastage-empty-cta {
+        margin-top: 0.35rem;
+    }
+
+    @media (min-width: 640px) {
+        .filter-bar-wastage {
+            grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .filter-bar-wastage {
+            grid-template-columns: minmax(0, 1.35fr) repeat(4, minmax(0, 1fr));
+        }
+    }
+
     .glass-panel:has(.filter-bar) > div {
         padding: 0.35rem 0.45rem !important;
     }
@@ -3949,6 +4015,23 @@
         overflow-x: clip;
         /* room for fixed bottom nav so content never hides under it */
         padding: 0.7rem 0.75rem calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .wastage-page .wastage-toolbar-actions {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        justify-content: stretch !important;
+    }
+
+    .wastage-page .wastage-primary-cta,
+    .wastage-page .wastage-toolbar-actions > a {
+        width: 100% !important;
+        justify-content: center;
+    }
+
+    .wastage-page .wastage-toolbar-sub {
+        font-size: 0.78rem;
+        line-height: 1.35;
     }
 
     .mobile-bottom-nav {

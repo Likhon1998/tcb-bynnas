@@ -1,37 +1,39 @@
 <x-layouts.app :title="__('Wastage')" :subtitle="__('Record waste and deduct stock from inventory')">
-    <div class="page-stack">
+    <div class="page-stack wastage-page">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Stock & Logistics') }}</p>
                 <h1>{{ __('Wastage') }}</h1>
-                <p>{{ __('Each entry permanently deducts product quantity from the selected location.') }}</p>
+                <p class="wastage-toolbar-sub">{{ __('Deduct wasted stock from a location.') }}</p>
             </div>
-            <div class="page-toolbar-actions">
-                <x-button href="{{ route('wastages.create') }}" size="sm">
+            <div class="page-toolbar-actions wastage-toolbar-actions">
+                <x-button href="{{ route('wastages.create') }}" size="sm" class="wastage-primary-cta">
                     <x-icon name="plus" :size="14" /> {{ __('Record wastage') }}
                 </x-button>
             </div>
         </div>
 
-        <x-card>
-            <form method="GET" action="{{ route('wastages.index') }}" class="filter-bar filter-bar-dense" data-live-filter>
-                <x-form.input name="search" :label="__('Search')" :value="$filters['search']" :placeholder="__('Reference or notes')" />
-                <x-form.select name="location_id" :label="__('Location')">
-                    <option value="">{{ __('All locations') }}</option>
-                    @foreach ($locations as $location)
-                        <option value="{{ $location->id }}" @selected((string) $filters['location_id'] === (string) $location->id)>{{ $location->name }}</option>
-                    @endforeach
-                </x-form.select>
-                <x-form.select name="reason" :label="__('Reason')">
-                    <option value="">{{ __('All reasons') }}</option>
-                    @foreach ($reasons as $reason)
-                        <option value="{{ $reason->value }}" @selected($filters['reason'] === $reason->value)>{{ $reason->label() }}</option>
-                    @endforeach
-                </x-form.select>
-                <x-form.input name="date_from" :label="__('From')" type="date" :value="$filters['date_from']" />
-                <x-form.input name="date_to" :label="__('To')" type="date" :value="$filters['date_to']" />
-            </form>
-        </x-card>
+        @if ($wastages->total() > 0 || request()->hasAny(['search', 'location_id', 'reason', 'date_from', 'date_to']))
+            <x-card>
+                <form method="GET" action="{{ route('wastages.index') }}" class="filter-bar filter-bar-wastage" data-live-filter>
+                    <x-form.input name="search" :label="__('Search')" :value="$filters['search']" :placeholder="__('Reference or notes')" />
+                    <x-form.select name="location_id" :label="__('Location')">
+                        <option value="">{{ __('All locations') }}</option>
+                        @foreach ($locations as $location)
+                            <option value="{{ $location->id }}" @selected((string) $filters['location_id'] === (string) $location->id)>{{ $location->name }}</option>
+                        @endforeach
+                    </x-form.select>
+                    <x-form.select name="reason" :label="__('Reason')">
+                        <option value="">{{ __('All reasons') }}</option>
+                        @foreach ($reasons as $reason)
+                            <option value="{{ $reason->value }}" @selected($filters['reason'] === $reason->value)>{{ $reason->label() }}</option>
+                        @endforeach
+                    </x-form.select>
+                    <x-form.input name="date_from" :label="__('From')" type="date" :value="$filters['date_from']" />
+                    <x-form.input name="date_to" :label="__('To')" type="date" :value="$filters['date_to']" />
+                </form>
+            </x-card>
+        @endif
 
         <x-card :padding="false">
             <div class="divide-y divide-[#e4ebe6] xl:hidden">
@@ -63,7 +65,16 @@
                         </div>
                     </article>
                 @empty
-                    <div class="px-4 py-8 text-center text-[13px] text-ink-muted">{{ __('No wastage records yet.') }}</div>
+                    <div class="wastage-empty">
+                        <div class="wastage-empty-icon" aria-hidden="true">
+                            <x-icon name="trash-2" :size="28" />
+                        </div>
+                        <p class="wastage-empty-title">{{ __('No wastage records yet.') }}</p>
+                        <p class="wastage-empty-copy">{{ __('Record spoilage, expiry, or process loss and stock will be deducted automatically.') }}</p>
+                        <x-button href="{{ route('wastages.create') }}" class="wastage-empty-cta">
+                            <x-icon name="plus" :size="14" /> {{ __('Record wastage') }}
+                        </x-button>
+                    </div>
                 @endforelse
             </div>
 
@@ -109,7 +120,15 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-10 text-center text-sm text-ink-muted">{{ __('No wastage records yet.') }}</td>
+                            <td colspan="7" class="px-4 py-10">
+                                <div class="wastage-empty">
+                                    <p class="wastage-empty-title">{{ __('No wastage records yet.') }}</p>
+                                    <p class="wastage-empty-copy">{{ __('Record spoilage, expiry, or process loss and stock will be deducted automatically.') }}</p>
+                                    <x-button href="{{ route('wastages.create') }}" class="wastage-empty-cta">
+                                        <x-icon name="plus" :size="14" /> {{ __('Record wastage') }}
+                                    </x-button>
+                                </div>
+                            </td>
                         </tr>
                     @endforelse
                 </x-table.index>

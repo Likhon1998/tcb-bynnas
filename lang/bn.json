@@ -1330,5 +1330,7 @@
     "All reasons": "সব কারণ",
     "Before": "আগে",
     "After": "পরে",
-    "wastage.recorded": "অপচয় রেকর্ড"
+    "wastage.recorded": "অপচয় রেকর্ড",
+    "Deduct wasted stock from a location.": "লোকেশন থেকে অপচয় হওয়া স্টক কেটে নিন।",
+    "Record spoilage, expiry, or process loss and stock will be deducted automatically.": "নষ্ট, মেয়াদোত্তীর্ণ বা প্রক্রিয়াজনিত ক্ষতি রেকর্ড করুন — স্টক স্বয়ংক্রিয়ভাবে কেটে যাবে।"
 }
