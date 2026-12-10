@@ -9,6 +9,7 @@
     $product = $product ?? new \App\Models\Product([
         'is_active' => true,
         'default_cost' => 0,
+        'default_selling_price' => 0,
         'reorder_level' => 0,
         'pack_name' => 'Bosta',
         'piece_name' => 'Bottle',
@@ -308,6 +309,27 @@
                 @endif
             </p>
             <p class="pack-preview-sub">{{ __('Stock is always stored in the base unit selected above.') }}</p>
+        </div>
+    </section>
+
+    <section class="form-section">
+        <div class="form-section-head">
+            <span class="form-section-icon"><x-icon name="badge-dollar-sign" :size="13" /></span>
+            <h2 class="form-section-title">{{ __('Selling price') }}</h2>
+        </div>
+        <p class="form-section-hint">{{ __('Price per base unit. Sales use this price to calculate the daily sold amount.') }}</p>
+        <div class="form-grid form-grid-2">
+            <x-form.input
+                name="default_selling_price"
+                type="number"
+                :label="__('Selling price')"
+                :value="old('default_selling_price', (float) ($product->default_selling_price ?? 0) > 0 ? $product->default_selling_price : '')"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                inputmode="decimal"
+                required
+            />
         </div>
     </section>
 

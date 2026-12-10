@@ -39,7 +39,7 @@
         @error('edit') <x-alert type="danger">{{ $message }}</x-alert> @enderror
 
         <x-alert type="info">
-            {{ __('This post updates stock only. Profit and loss are not calculated in this system.') }}
+            {{ __('Sale amount uses the unit price saved on each line.') }}
             @if ($sale->inventoryHasBeenPosted())
                 {{ __('Inventory has been posted for this transaction.') }}
             @else
@@ -47,9 +47,10 @@
             @endif
         </x-alert>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Lines') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($sale->items->count()) }}</p></div>
             <div class="stat-card stat-card-lime"><p class="text-sm font-bold opacity-80">{{ __('Qty out') }}</p><p class="mt-2 text-xl font-bold">{{ number_format((float) $sale->items->sum('quantity'), 3) }}</p></div>
+            <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Total') }}</p><p class="mt-2 text-xl font-bold">{{ number_format((float) $sale->total_amount, 2) }}</p></div>
             <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Inventory') }}</p><p class="mt-2 text-xl font-bold">{{ $sale->inventoryHasBeenPosted() ? __('Posted') : __('Draft') }}</p></div>
         </div>
 

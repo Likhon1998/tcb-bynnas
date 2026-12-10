@@ -49,6 +49,25 @@ class SaleController extends Controller
             ->whereIn('sale_id', $completedIds)
             ->sum('quantity');
 
+        $salesAmount = (float) (clone $this->filteredQuery($request))
+            ->where('status', SaleStatus::Completed)
+            ->where('transaction_type', SaleTransactionType::Sale)
+            ->sum('total_amount');
+
+        $dailyQuery = (clone $this->filteredQuery($request))
+            ->where('status', SaleStatus::Completed)
+            ->where('transaction_type', SaleTransactionType::Sale);
+
+        if (! $request->filled('date_from') && ! $request->filled('date_to')) {
+            $dailyQuery->whereDate('sale_date', '>=', now()->subDays(13)->toDateString());
+        }
+
+        $dailySales = $dailyQuery
+            ->selectRaw('sale_date, count(*) as txn_count, sum(total_amount) as amount')
+            ->groupBy('sale_date')
+            ->orderByDesc('sale_date')
+            ->get();
+
         return view('sales.index', [
             'sales' => $sales,
             'locations' => LocationAccess::accessibleLocations($request->user()),
@@ -59,7 +78,9 @@ class SaleController extends Controller
                 'count' => (clone $this->filteredQuery($request))->count(),
                 'qty_out' => number_format($qtyOut, 3, '.', ''),
                 'completed' => (clone $this->filteredQuery($request))->where('status', SaleStatus::Completed)->count(),
+                'sales_amount' => number_format($salesAmount, 2, '.', ''),
             ],
+            'dailySales' => $dailySales,
         ]);
     }
 
@@ -282,13 +303,15 @@ class SaleController extends Controller
         $priceMap = [];
         $stockMap = [];
 
-        if ($forcedLocation) {
-            foreach ($products as $product) {
-                $priceMap[$product->id] = $this->pricingService->currentSellingPrice($forcedLocation, $product->id);
+        foreach ($products as $product) {
+            if ($forcedLocation) {
+                $priceMap[$product->id] = $this->pricingService->resolvedSellingPrice($forcedLocation, $product->id);
                 $stockMap[$product->id] = \App\Models\LocationInventory::query()
                     ->where('location_id', $forcedLocation)
                     ->where('product_id', $product->id)
                     ->value('quantity_on_hand') ?? '0';
+            } elseif ((float) $product->default_selling_price > 0) {
+                $priceMap[$product->id] = number_format((float) $product->default_selling_price, 2, '.', '');
             }
         }
 

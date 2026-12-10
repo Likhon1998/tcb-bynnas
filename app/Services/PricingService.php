@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Location;
 use App\Models\LocationProductPrice;
 use App\Models\PriceHistory;
 use App\Models\Product;
@@ -119,6 +120,79 @@ class PricingService
     }
 
     /**
+     * Copy the catalog selling price onto locations that still use the previous default.
+     */
+    public function applyCatalogSellingPrice(Product $product, ?User $actor = null, string|float|null $previousDefault = null): void
+    {
+        $price = number_format((float) $product->default_selling_price, 2, '.', '');
+
+        if (bccomp($price, '0', 2) <= 0) {
+            return;
+        }
+
+        $previous = $previousDefault !== null
+            ? number_format((float) $previousDefault, 2, '.', '')
+            : null;
+
+        $locationIds = Location::query()->where('is_active', true)->pluck('id');
+
+        foreach ($locationIds as $locationId) {
+            $existing = LocationProductPrice::query()
+                ->where('location_id', $locationId)
+                ->where('product_id', $product->id)
+                ->first();
+
+            if (! $existing) {
+                $this->setLocationPrice(
+                    locationId: (int) $locationId,
+                    productId: $product->id,
+                    sellingPrice: $price,
+                    actor: $actor,
+                    reason: 'Catalog selling price',
+                );
+
+                continue;
+            }
+
+            $current = number_format((float) $existing->selling_price, 2, '.', '');
+            $matchesPrevious = $previous !== null && bccomp($current, $previous, 2) === 0;
+            $isZero = bccomp($current, '0', 2) === 0;
+
+            if ($matchesPrevious || $isZero) {
+                $this->setLocationPrice(
+                    locationId: (int) $locationId,
+                    productId: $product->id,
+                    sellingPrice: $price,
+                    costPrice: $existing->cost_price,
+                    actor: $actor,
+                    reason: 'Catalog selling price update',
+                    isActive: true,
+                );
+            }
+        }
+    }
+
+    /**
+     * Location price when set, otherwise the product catalog selling price.
+     */
+    public function resolvedSellingPrice(int $locationId, int $productId): ?string
+    {
+        $price = $this->currentSellingPrice($locationId, $productId, requireActive: true);
+
+        if ($price !== null && bccomp($price, '0', 2) > 0) {
+            return $price;
+        }
+
+        $default = Product::query()->whereKey($productId)->value('default_selling_price');
+
+        if ($default !== null && bccomp((string) $default, '0', 2) > 0) {
+            return number_format((float) $default, 2, '.', '');
+        }
+
+        return $price;
+    }
+
+    /**
      * Latest applicable selling price for a location/product (for new sales).
      * Does not fall back to a global catalog price across locations.
      */
@@ -144,10 +218,10 @@ class PricingService
      */
     public function requireSellingPrice(int $locationId, int $productId): string
     {
-        $price = $this->currentSellingPrice($locationId, $productId, requireActive: true);
+        $price = $this->resolvedSellingPrice($locationId, $productId);
 
         if ($price === null) {
-            throw new RuntimeException('No active selling price is set for this product at the selected location.');
+            throw new RuntimeException('No selling price is set for this product. Enter a unit price or set the product selling price.');
         }
 
         return $price;

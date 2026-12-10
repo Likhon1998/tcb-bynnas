@@ -4,19 +4,23 @@
             <div class="page-toolbar-copy min-w-0">
                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
                 <h1>{{ __('Sales') }}</h1>
-                <p>{{ __('Sales and distribution only update inventory. No profit or loss is calculated.') }}</p>
+                <p>{{ __('Record unit prices so each day shows how much was sold.') }}</p>
             </div>
             <div class="page-toolbar-actions">
+                @if (auth()->user()?->hasPermission('reports.view'))
+                    <x-button href="{{ route('reports.show', ['report' => 'daily_sales_amount', 'period' => 'this_month']) }}" variant="secondary" size="sm">{{ __('Daily sales amount') }}</x-button>
+                @endif
                 <x-button href="{{ route('sales.by-product', request()->query()) }}" variant="secondary" size="sm">{{ __('Product-wise') }}</x-button>
                 <x-button href="{{ route('sales.export.excel', request()->query()) }}" variant="secondary" size="sm">{{ __('Excel') }}</x-button>
                 <x-button href="{{ route('sales.create') }}" size="sm"><x-icon name="plus" :size="14" /> {{ __('New') }}</x-button>
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
+        <div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
             <div class="stat-card stat-card-mint"><p>{{ __('Transactions') }}</p><p>{{ number_format($summary['count']) }}</p></div>
             <div class="stat-card stat-card-lime"><p>{{ __('Posted') }}</p><p>{{ number_format($summary['completed']) }}</p></div>
             <div class="stat-card stat-card-lavender"><p>{{ __('Qty out') }}</p><p>{{ number_format((float) $summary['qty_out'], 0) }}</p></div>
+            <div class="stat-card stat-card-coral"><p>{{ __('Sold amount') }}</p><p>{{ number_format((float) $summary['sales_amount'], 2) }}</p></div>
         </div>
 
         <x-card>
@@ -43,6 +47,48 @@
                 <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input !min-h-8" title="{{ __('From') }}">
                 <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input !min-h-8" title="{{ __('To') }}">
             </form>
+        </x-card>
+
+        <x-card :padding="false">
+            <div class="border-b border-sidebar-border px-3 py-2.5">
+                <h2 class="text-[13px] font-extrabold text-ink">{{ __('Sold amount by day') }}</h2>
+                <p class="text-[11px] font-medium text-ink-muted">{{ __('Completed sales totals for each date.') }}</p>
+            </div>
+            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+                @forelse ($dailySales as $day)
+                    <article class="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <div>
+                            <p class="text-[13px] font-extrabold text-ink">{{ \Carbon\Carbon::parse($day->sale_date)->format('d M Y') }}</p>
+                            <p class="text-[11px] text-ink-muted">{{ number_format((int) $day->txn_count) }} {{ __('Transactions') }}</p>
+                        </div>
+                        <p class="text-[13px] font-extrabold text-ink">{{ number_format((float) $day->amount, 2) }}</p>
+                    </article>
+                @empty
+                    <div class="px-4 py-6 text-center text-[13px] text-ink-muted">{{ __('No completed sales amounts for this period.') }}</div>
+                @endforelse
+            </div>
+            <div class="hidden overflow-x-auto xl:block">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <x-table.th>{{ __('Date') }}</x-table.th>
+                            <x-table.th>{{ __('Transactions') }}</x-table.th>
+                            <x-table.th>{{ __('Sales Amount') }}</x-table.th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($dailySales as $day)
+                            <tr>
+                                <x-table.td>{{ \Carbon\Carbon::parse($day->sale_date)->format('d M Y') }}</x-table.td>
+                                <x-table.td>{{ number_format((int) $day->txn_count) }}</x-table.td>
+                                <x-table.td class="font-extrabold">{{ number_format((float) $day->amount, 2) }}</x-table.td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="px-4 py-6 text-center text-sm text-ink-muted">{{ __('No completed sales amounts for this period.') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </x-card>
 
         <x-card :padding="false">

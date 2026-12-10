@@ -1,0 +1,123 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ReportType;
+use App\Enums\SaleTransactionType;
+use App\Models\Location;
+use App\Models\LocationProductPrice;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\ProductUnit;
+use App\Models\User;
+use App\Services\PricingService;
+use App\Services\ReportService;
+use App\Services\SaleService;
+use App\Services\StockAdjustmentService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ProductSellingPriceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_product_selling_price_is_saved_and_used_for_daily_sales_amount(): void
+    {
+        $user = User::factory()->create();
+        $category = ProductCategory::factory()->create();
+        $unit = ProductUnit::factory()->create();
+        $location = Location::factory()->create(['is_active' => true]);
+
+        $this->actingAs($user)->post(route('products.store'), [
+            'name' => 'Priced Rice',
+            'sku' => 'PRD-PRICE-01',
+            'product_category_id' => $category->id,
+            'product_unit_id' => $unit->id,
+            'default_selling_price' => 55.5,
+            'reorder_level' => 5,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $product = Product::query()->where('sku', 'PRD-PRICE-01')->firstOrFail();
+
+        $this->assertSame('55.50', number_format((float) $product->default_selling_price, 2, '.', ''));
+        $this->assertDatabaseHas('location_product_prices', [
+            'location_id' => $location->id,
+            'product_id' => $product->id,
+            'selling_price' => 55.5,
+        ]);
+        $this->assertSame('55.50', app(PricingService::class)->resolvedSellingPrice($location->id, $product->id));
+
+        $this->actingAs($user)
+            ->get(route('products.create'))
+            ->assertOk()
+            ->assertSee(__('Selling price'));
+
+        app(StockAdjustmentService::class)->recordOpeningStock($location->id, [
+            ['product_id' => $product->id, 'quantity' => 20],
+        ], $user);
+
+        $sale = app(SaleService::class)->create(
+            [
+                'location_id' => $location->id,
+                'sale_date' => now()->toDateString(),
+                'transaction_type' => SaleTransactionType::Sale->value,
+            ],
+            [['product_id' => $product->id, 'quantity' => 2]],
+            $user,
+            confirm: true,
+        );
+
+        $this->assertSame('111.00', number_format((float) $sale->total_amount, 2, '.', ''));
+
+        $this->actingAs($user)
+            ->get(route('sales.index'))
+            ->assertOk()
+            ->assertSee(__('Sold amount'))
+            ->assertSee('111.00');
+
+        $report = app(ReportService::class)->build(ReportType::DailySalesAmount, [
+            'period' => 'today',
+        ]);
+
+        $this->assertSame(['Date', 'Location', 'Transactions', 'Qty Sold', 'Sales Amount'], $report['columns']);
+        $this->assertSame('111.00', $report['summary']['sales_amount']);
+        $this->assertSame(now()->toDateString(), $report['rows'][0][0]);
+
+        $this->actingAs($user)
+            ->get(route('reports.show', ReportType::DailySalesAmount->value))
+            ->assertOk()
+            ->assertSee(__('Daily Sales Amount Report'))
+            ->assertSee('111.00');
+    }
+
+    public function test_sale_uses_catalog_price_when_location_price_is_missing(): void
+    {
+        $user = User::factory()->create();
+        $location = Location::factory()->create();
+        $product = Product::factory()->create([
+            'default_selling_price' => 30,
+        ]);
+
+        $this->assertNull(app(PricingService::class)->currentSellingPrice($location->id, $product->id));
+        $this->assertSame('30.00', app(PricingService::class)->resolvedSellingPrice($location->id, $product->id));
+
+        app(StockAdjustmentService::class)->recordOpeningStock($location->id, [
+            ['product_id' => $product->id, 'quantity' => 8],
+        ], $user);
+
+        $sale = app(SaleService::class)->create(
+            [
+                'location_id' => $location->id,
+                'sale_date' => now()->toDateString(),
+                'transaction_type' => SaleTransactionType::Sale->value,
+            ],
+            [['product_id' => $product->id, 'quantity' => 3]],
+            $user,
+            confirm: true,
+        );
+
+        $this->assertSame('90.00', number_format((float) $sale->total_amount, 2, '.', ''));
+        $this->assertSame(0, LocationProductPrice::query()->where('product_id', $product->id)->count());
+    }
+}

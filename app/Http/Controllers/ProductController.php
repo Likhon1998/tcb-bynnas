@@ -11,6 +11,7 @@ use App\Models\ProductBrand;
 use App\Models\ProductCategory;
 use App\Models\ProductUnit;
 use App\Services\ActivityLogger;
+use App\Services\PricingService;
 use App\Support\LocationAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,8 +20,10 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function __construct(private readonly ActivityLogger $activityLogger)
-    {
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+        private readonly PricingService $pricingService,
+    ) {
     }
 
     public function index(Request $request): View
@@ -70,6 +73,7 @@ class ProductController extends Controller
         }
 
         $product = Product::query()->create($data);
+        $this->pricingService->applyCatalogSellingPrice($product, $request->user());
 
         // Intentionally do not create location inventory rows on product creation.
 
@@ -105,7 +109,8 @@ class ProductController extends Controller
                 return [
                     'location' => $location,
                     'quantity_on_hand' => $inventory?->quantity_on_hand ?? 0,
-                    'selling_price' => $price?->selling_price,
+                    'selling_price' => $price?->selling_price
+                        ?? (((float) $product->default_selling_price > 0) ? $product->default_selling_price : null),
                     'cost_price' => $price?->cost_price,
                     'has_stock_record' => (bool) $inventory,
                 ];
@@ -140,6 +145,7 @@ class ProductController extends Controller
 
     public function update(UpdateProductRequest $request, Product $product): RedirectResponse
     {
+        $previousSellingPrice = $product->default_selling_price;
         $data = $request->safe()->except(['image', 'remove_image']);
 
         if ($request->boolean('remove_image') && $product->image_path) {
@@ -157,6 +163,7 @@ class ProductController extends Controller
 
         // Product updates never touch location_inventories.
         $product->update($data);
+        $this->pricingService->applyCatalogSellingPrice($product->fresh(), $request->user(), $previousSellingPrice);
 
         $this->activityLogger->log(
             action: 'product.updated',

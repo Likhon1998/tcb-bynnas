@@ -442,7 +442,7 @@
             </div>
 
             <p class="footnote">
-                {{ __('This document updates stock only. Profit and loss are not calculated.') }}
+                {{ __('Totals use the unit price saved on each line.') }}
             </p>
         </div>
     </article>

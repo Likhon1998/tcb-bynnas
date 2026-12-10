@@ -45,7 +45,9 @@ class ReportService
      */
     public function build(ReportType $type, array $filters = []): array
     {
-        $defaultPeriod = $type === ReportType::MonthlySales ? 'this_month' : 'today';
+        $defaultPeriod = in_array($type, [ReportType::MonthlySales, ReportType::DailySalesAmount], true)
+            ? 'this_month'
+            : 'today';
         $range = $type->usesLiveStock()
             ? DateRange::fromRequest(['period' => 'custom', 'date_from' => Carbon::today()->toDateString(), 'date_to' => Carbon::today()->toDateString()])
             : DateRange::fromRequest($filters, $defaultPeriod);
@@ -58,6 +60,7 @@ class ReportService
             ReportType::DailyShipments => $this->dailyShipments($range, $locationId, $search),
             ReportType::LocationInventory => $this->locationInventory($locationId, $productId, $search),
             ReportType::DailySales => $this->dailySales($range, $locationId, $productId, $search),
+            ReportType::DailySalesAmount => $this->dailySalesAmount($range, $locationId, $productId, $search),
             ReportType::MonthlySales => $this->monthlySales($range, $locationId, $productId),
             ReportType::ProductWise => $this->productWise($range, $locationId, $productId, $search),
             ReportType::WorkerAttendance => $this->workerAttendance($range, $locationId, $search),
@@ -316,6 +319,82 @@ class ReportService
                 'datasets' => [[
                     'label' => 'Sales amount',
                     'data' => $byDay->map(fn ($group) => round((float) $group->sum('total_amount'), 2))->values()->all(),
+                ]],
+            ],
+        ];
+    }
+
+    /**
+     * @return array{columns: list<string>, rows: list<list<mixed>>, summary: array<string, mixed>, chart: array<string, mixed>}
+     */
+    private function dailySalesAmount(DateRange $range, ?int $locationId, ?int $productId, string $search): array
+    {
+        $sales = Sale::query()
+            ->with(['location', 'items'])
+            ->where('status', SaleStatus::Completed)
+            ->where('transaction_type', SaleTransactionType::Sale)
+            ->dateBetween($range->from, $range->to)
+            ->location($locationId)
+            ->search($search !== '' ? $search : null)
+            ->when($productId, fn ($q) => $q->whereHas('items', fn ($i) => $i->where('product_id', $productId)))
+            ->orderBy('sale_date')
+            ->orderBy('id')
+            ->get();
+
+        $grouped = [];
+        foreach ($sales as $sale) {
+            $date = $sale->sale_date?->format('Y-m-d') ?: 'n/a';
+            $locationName = $sale->location?->name ?: '—';
+            $key = $date.'|'.$sale->location_id;
+            $grouped[$key] ??= [
+                'date' => $date,
+                'location' => $locationName,
+                'transactions' => 0,
+                'qty' => 0.0,
+                'amount' => 0.0,
+            ];
+            $grouped[$key]['transactions']++;
+
+            if ($productId) {
+                foreach ($sale->items as $item) {
+                    if ((int) $item->product_id !== $productId) {
+                        continue;
+                    }
+                    $grouped[$key]['qty'] += (float) $item->quantity;
+                    $grouped[$key]['amount'] += (float) $item->line_total;
+                }
+            } else {
+                $grouped[$key]['qty'] += (float) $sale->items->sum('quantity');
+                $grouped[$key]['amount'] += (float) $sale->total_amount;
+            }
+        }
+
+        ksort($grouped);
+
+        $rows = collect($grouped)->map(fn (array $row) => [
+            $row['date'],
+            $row['location'],
+            $row['transactions'],
+            number_format($row['qty'], 3, '.', ''),
+            number_format($row['amount'], 2, '.', ''),
+        ])->values()->all();
+
+        $byDay = collect($grouped)->groupBy('date');
+
+        return [
+            'columns' => ['Date', 'Location', 'Transactions', 'Qty Sold', 'Sales Amount'],
+            'rows' => $rows,
+            'summary' => [
+                'days' => $byDay->count(),
+                'transactions' => $sales->count(),
+                'quantity_sold' => number_format((float) collect($grouped)->sum('qty'), 3, '.', ''),
+                'sales_amount' => number_format((float) collect($grouped)->sum('amount'), 2, '.', ''),
+            ],
+            'chart' => [
+                'labels' => $byDay->keys()->values()->all(),
+                'datasets' => [[
+                    'label' => 'Sales amount',
+                    'data' => $byDay->map(fn ($group) => round((float) $group->sum('amount'), 2))->values()->all(),
                 ]],
             ],
         ];

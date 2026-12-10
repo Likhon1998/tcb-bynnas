@@ -900,15 +900,46 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
+        const priceUrl = form.getAttribute('data-price-url');
+        const locationField = () => form.querySelector('[name="location_id"]');
+
+        const resolveListedPrice = async (selected) => {
+            let listed = selected?.getAttribute('data-price') || '';
+            const locationId = locationField()?.value;
+            if (!priceUrl || !locationId || !selected?.value) {
+                return listed;
+            }
+
+            try {
+                const url = new URL(priceUrl, window.location.origin);
+                url.searchParams.set('location_id', locationId);
+                url.searchParams.set('product_id', selected.value);
+                const response = await fetch(url.toString(), {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.selling_price) {
+                        listed = data.selling_price;
+                        selected.setAttribute('data-price', listed);
+                    }
+                }
+            } catch {
+                // Keep the catalog or location price already on the option.
+            }
+
+            return listed;
+        };
+
         const bindRow = (row) => {
-            const onProductChange = () => {
+            const onProductChange = async () => {
                 const select = row.querySelector('[data-sale-product]');
                 const priceInput = row.querySelector('[data-sale-price]');
                 const stockInput = row.querySelector('[data-sale-stock]');
                 const baseHint = row.querySelector('[data-sale-base-hint]');
                 const baseInput = row.querySelector('[data-sale-qty]');
                 const selected = select?.selectedOptions[0];
-                const listed = selected?.getAttribute('data-price');
+                const listed = await resolveListedPrice(selected);
                 const unit = selected?.getAttribute('data-unit') || '';
                 const stock = selected?.getAttribute('data-stock');
 
@@ -994,6 +1025,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     input.name = input.name.replace(/items\[\d+]/, `items[${index}]`);
                 });
             });
+            form.querySelector('[name="location_id"]')?.addEventListener('change', () => {
+                lines?.querySelectorAll('[data-sale-line]').forEach((row) => {
+                    const selected = row.querySelector('[data-sale-product]')?.selectedOptions?.[0];
+                    if (selected?.value) {
+                        row.querySelector('[data-sale-product]')?.dispatchEvent(new Event('change'));
+                    }
+                });
+            });
+
             recalc();
         });
     });

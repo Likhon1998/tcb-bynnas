@@ -64,7 +64,7 @@
         <div class="mb-4 flex items-center justify-between gap-3">
             <div>
                 <h3 class="text-sm font-extrabold text-ink">{{ __('Products sold') }}</h3>
-                <p class="text-xs font-medium text-ink-muted">{{ __('Add all products for this post together. Prices come from location pricing.') }}</p>
+                <p class="text-xs font-medium text-ink-muted">{{ __('Add all products for this post together. Unit price fills from the product price and can be changed.') }}</p>
             </div>
             <x-button type="button" variant="secondary" size="sm" data-add-sale-line><x-icon name="plus" :size="14" /> {{ __('Add product') }}</x-button>
         </div>
@@ -83,7 +83,7 @@
                             @foreach ($products as $product)
                                 <option
                                     value="{{ $product->id }}"
-                                    data-price="{{ $priceMap[$product->id] ?? '' }}"
+                                    data-price="{{ $priceMap[$product->id] ?? ((float) $product->default_selling_price > 0 ? number_format((float) $product->default_selling_price, 2, '.', '') : '') }}"
                                     data-unit="{{ $product->unit?->abbreviation }}"
                                     data-stock="{{ $stockMap[$product->id] ?? 0 }}"
                                     data-pieces-per-carton="{{ $product->pieces_per_carton ?: 1 }}"
@@ -97,8 +97,11 @@
                                         ({{ $product->brand->name }})
                                     @endif
                                     — {{ __('Stock') }}: {{ number_format((float) ($stockMap[$product->id] ?? 0), 3) }} {{ $product->unit?->abbreviation }}
-                                    @if (! empty($priceMap[$product->id]))
-                                        — {{ number_format((float) $priceMap[$product->id], 2) }}/{{ $product->unit?->abbreviation }}
+                                    @php
+                                        $optionPrice = $priceMap[$product->id] ?? ((float) $product->default_selling_price > 0 ? $product->default_selling_price : null);
+                                    @endphp
+                                    @if (! empty($optionPrice))
+                                        — {{ number_format((float) $optionPrice, 2) }}/{{ $product->unit?->abbreviation }}
                                     @endif
                                 </option>
                             @endforeach

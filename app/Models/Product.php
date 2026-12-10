@@ -29,6 +29,7 @@ class Product extends Model
         'description',
         'image_path',
         'default_cost',
+        'default_selling_price',
         'reorder_level',
         'is_active',
     ];
@@ -37,6 +38,7 @@ class Product extends Model
     {
         return [
             'default_cost' => 'decimal:2',
+            'default_selling_price' => 'decimal:2',
             'reorder_level' => 'decimal:3',
             'pieces_per_carton' => 'integer',
             'base_qty_per_piece' => 'decimal:3',

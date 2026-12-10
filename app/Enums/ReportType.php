@@ -7,6 +7,7 @@ enum ReportType: string
     case DailyShipments = 'daily_shipments';
     case LocationInventory = 'location_inventory';
     case DailySales = 'daily_sales';
+    case DailySalesAmount = 'daily_sales_amount';
     case MonthlySales = 'monthly_sales';
     case ProductWise = 'product_wise';
     case WorkerAttendance = 'worker_attendance';
@@ -20,6 +21,7 @@ enum ReportType: string
             self::DailyShipments => __('Daily Shipment Report'),
             self::LocationInventory => __('Location-wise Inventory Report'),
             self::DailySales => __('Daily Sales Report'),
+            self::DailySalesAmount => __('Daily Sales Amount Report'),
             self::MonthlySales => __('Monthly Sales Report'),
             self::ProductWise => __('Product-wise Report'),
             self::WorkerAttendance => __('Worker Attendance Report'),
@@ -35,6 +37,7 @@ enum ReportType: string
             self::DailyShipments => __('Shipments, drivers, vehicles and received quantities by period.'),
             self::LocationInventory => __('Current available stock by location and product.'),
             self::DailySales => __('Completed sales and sold quantities for the selected days.'),
+            self::DailySalesAmount => __('How much was sold each day, using saved unit prices.'),
             self::MonthlySales => __('Month-grouped sold quantities and posts.'),
             self::ProductWise => __('Product movement across sales and distribution.'),
             self::WorkerAttendance => __('Attendance, hours and wages by worker and location.'),
@@ -49,7 +52,7 @@ enum ReportType: string
         return match ($this) {
             self::DailyShipments => 'truck',
             self::LocationInventory => 'warehouse',
-            self::DailySales, self::MonthlySales, self::ProductWise => 'shopping-cart',
+            self::DailySales, self::DailySalesAmount, self::MonthlySales, self::ProductWise => 'shopping-cart',
             self::WorkerAttendance => 'hard-hat',
             self::DriverVehicle => 'car',
             self::StockMovement => 'sliders-horizontal',

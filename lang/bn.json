@@ -1332,5 +1332,20 @@
     "After": "পরে",
     "wastage.recorded": "অপচয় রেকর্ড",
     "Deduct wasted stock from a location.": "লোকেশন থেকে অপচয় হওয়া স্টক কেটে নিন।",
-    "Record spoilage, expiry, or process loss and stock will be deducted automatically.": "নষ্ট, মেয়াদোত্তীর্ণ বা প্রক্রিয়াজনিত ক্ষতি রেকর্ড করুন — স্টক স্বয়ংক্রিয়ভাবে কেটে যাবে।"
+    "Record spoilage, expiry, or process loss and stock will be deducted automatically.": "নষ্ট, মেয়াদোত্তীর্ণ বা প্রক্রিয়াজনিত ক্ষতি রেকর্ড করুন — স্টক স্বয়ংক্রিয়ভাবে কেটে যাবে।",
+    "Price per base unit. Sales use this price to calculate the daily sold amount.": "মূল এককের দাম। এই দাম দিয়ে প্রতিদিন কত বিক্রি হয়েছে হিসাব হয়।",
+    "Add all products for this post together. Unit price fills from the product price and can be changed.": "এই পোস্টের সব পণ্য একসাথে যোগ করুন। একক মূল্য পণ্যের দাম থেকে আসে এবং বদলানো যায়।",
+    "Record unit prices so each day shows how much was sold.": "একক মূল্য দিন, যাতে প্রতিদিন কত টাকার বিক্রি হয়েছে দেখা যায়।",
+    "Daily sales amount": "দৈনিক বিক্রয়ের পরিমাণ",
+    "Sold amount": "বিক্রয়ের পরিমাণ",
+    "Sold amount by day": "দিন অনুযায়ী বিক্রয়ের পরিমাণ",
+    "Completed sales totals for each date.": "প্রতিটি তারিখের সম্পন্ন বিক্রয়ের মোট।",
+    "No completed sales amounts for this period.": "এই সময়ের জন্য কোনো সম্পন্ন বিক্রয়ের পরিমাণ নেই।",
+    "Sale amount uses the unit price saved on each line.": "বিক্রয়ের পরিমাণ প্রতিটি লাইনে সংরক্ষিত একক মূল্য ব্যবহার করে।",
+    "Totals use the unit price saved on each line.": "মোট হিসাব প্রতিটি লাইনে সংরক্ষিত একক মূল্য ব্যবহার করে।",
+    "Daily Sales Amount Report": "দৈনিক বিক্রয়ের পরিমাণ রিপোর্ট",
+    "How much was sold each day, using saved unit prices.": "সংরক্ষিত একক মূল্য দিয়ে প্রতিদিন কত বিক্রি হয়েছে।",
+    "Sales Amount": "বিক্রয়ের পরিমাণ",
+    "Days": "দিন",
+    "Sales amount": "বিক্রয়ের পরিমাণ"
 }

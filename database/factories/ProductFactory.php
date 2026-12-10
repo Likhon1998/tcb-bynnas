@@ -34,6 +34,7 @@ class ProductFactory extends Factory
             'description' => fake()->sentence(),
             'image_path' => null,
             'default_cost' => fake()->randomFloat(2, 10, 500),
+            'default_selling_price' => 0,
             'reorder_level' => 10,
             'is_active' => true,
         ];

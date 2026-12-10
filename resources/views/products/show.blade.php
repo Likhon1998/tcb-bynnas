@@ -52,8 +52,8 @@
                 <p class="mt-2 text-xl font-extrabold">{{ $product->unit?->name ?: '—' }} ({{ $product->unit?->abbreviation }})</p>
             </div>
             <div class="stat-card stat-card-coral">
-                <p class="text-sm font-bold opacity-80">{{ __('Reorder level') }}</p>
-                <p class="mt-2 text-xl font-extrabold">{{ number_format((float) $product->reorder_level, 3) }}</p>
+                <p class="text-sm font-bold opacity-80">{{ __('Selling price') }}</p>
+                <p class="mt-2 text-xl font-extrabold">{{ number_format((float) $product->default_selling_price, 2) }}</p>
             </div>
             <div class="stat-card stat-card-lavender">
                 <p class="text-sm font-bold opacity-80">{{ __('Total Stock') }}</p>

@@ -109,10 +109,14 @@
                                 <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Stock overview') }}</p>
                                 <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) ($product->total_stock ?? 0), 3) }}</p>
                             </div>
-                            <div class="col-span-2 rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
                                 <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Unit') }}</p>
                                 <p class="mt-0.5 text-[12px] font-bold text-ink">{{ $product->unit?->abbreviation ?: '—' }}</p>
                                 <p class="mt-0.5 text-[11px] text-ink-muted">{{ $product->packSummary() }}</p>
+                            </div>
+                            <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
+                                <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Selling price') }}</p>
+                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) $product->default_selling_price, 2) }}</p>
                             </div>
                         </div>
 
@@ -168,6 +172,7 @@
                             <x-table.th>{{ __('Product') }}</x-table.th>
                             <x-table.th>{{ __('Category') }}</x-table.th>
                             <x-table.th>{{ __('Unit') }}</x-table.th>
+                            <x-table.th>{{ __('Selling price') }}</x-table.th>
                             <x-table.th>{{ __('Stock overview') }}</x-table.th>
                             <x-table.th>{{ __('Status') }}</x-table.th>
                             <x-table.th class="text-right">{{ __('Actions') }}</x-table.th>
@@ -203,6 +208,7 @@
                                     <p>{{ $product->unit?->abbreviation ?: '—' }}</p>
                                     <p class="cell-meta">{{ $product->packSummary() }}</p>
                                 </x-table.td>
+                                <x-table.td class="font-extrabold">{{ number_format((float) $product->default_selling_price, 2) }}</x-table.td>
                                 <x-table.td>
                                     <div class="cell-stack">
                                         <span class="metric-chip">
@@ -249,7 +255,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-8 text-center">
+                                <td colspan="7" class="px-4 py-8 text-center">
                                     <x-icon name="package" :size="22" class="mx-auto text-ink-soft" />
                                     <p class="mt-2 text-[13px] font-bold text-ink">{{ __('No products found') }}</p>
                                     <p class="mt-0.5 text-[12px] text-ink-muted">{{ __('Add a centrally defined product to use across all locations.') }}</p>

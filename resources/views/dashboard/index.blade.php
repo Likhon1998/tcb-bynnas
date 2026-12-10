@@ -40,6 +40,7 @@
         [__('Shipments'), $cards['todays_shipments'], 'truck', 'green'],
         [__('Received'), number_format((float) $cards['todays_received_quantity'], 0), 'package', 'purple'],
         [__('Sold qty'), number_format((float) $cards['todays_sold_quantity'], 0), 'shopping-cart', 'teal'],
+        [__('Sold amount'), number_format((float) $cards['todays_sales'], 2), 'badge-dollar-sign', 'green'],
         [__('Workers'), $cards['todays_active_workers'], 'users', 'amber'],
         [__('Low stock'), $cards['low_stock_products'], 'triangle-alert', 'coral'],
     ];

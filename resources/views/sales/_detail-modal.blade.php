@@ -9,8 +9,8 @@
             <p>{{ number_format((float) $sale->items->sum('quantity'), 3) }}</p>
         </div>
         <div class="stat-card stat-card-lavender">
-            <p>{{ __('Inventory') }}</p>
-            <p>{{ $sale->inventoryHasBeenPosted() ? __('Posted') : __('Draft') }}</p>
+            <p>{{ __('Total') }}</p>
+            <p>{{ number_format((float) $sale->total_amount, 2) }}</p>
         </div>
     </div>
 

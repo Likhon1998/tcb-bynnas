@@ -201,18 +201,16 @@ class PricingController extends Controller
             'product_id' => ['required', 'exists:products,id'],
         ]);
 
-        $price = $this->pricingService->currentPrice(
-            (int) $request->input('location_id'),
-            (int) $request->input('product_id'),
-        );
+        $locationId = (int) $request->input('location_id');
+        $productId = (int) $request->input('product_id');
+        $price = $this->pricingService->currentPrice($locationId, $productId);
+        $resolved = $this->pricingService->resolvedSellingPrice($locationId, $productId);
 
         return response()->json([
-            'selling_price' => $price && $price->is_active
-                ? number_format((float) $price->selling_price, 2, '.', '')
-                : null,
+            'selling_price' => $resolved,
             'cost_price' => $price?->cost_price,
             'effective_from' => $price?->effective_from?->toDateString(),
-            'is_active' => (bool) ($price?->is_active),
+            'is_active' => $resolved !== null,
         ]);
     }
 }
