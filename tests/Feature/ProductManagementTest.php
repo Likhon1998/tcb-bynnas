@@ -195,6 +195,31 @@ class ProductManagementTest extends TestCase
             'abbreviation' => 'KG',
             'is_active' => '1',
         ])->assertSessionHasErrors('abbreviation');
+
+        $packet = ProductUnit::query()->where('abbreviation', 'pkt')->firstOrFail();
+        $this->actingAs($user)->delete(route('product-units.destroy', $packet))->assertRedirect();
+        $this->assertSoftDeleted('product_units', ['id' => $packet->id]);
+
+        $this->actingAs($user)->post(route('product-units.store'), [
+            'name' => 'Packet',
+            'abbreviation' => 'PKT',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('product_units', [
+            'id' => $packet->id,
+            'abbreviation' => 'pkt',
+            'deleted_at' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('product-units.store'), [
+                'name' => 'Carton',
+                'abbreviation' => 'ctn',
+                'is_active' => '1',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('unit.abbreviation', 'ctn');
     }
 
     public function test_product_image_can_be_uploaded(): void

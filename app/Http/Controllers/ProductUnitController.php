@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\ProductUnit;
 use App\Services\ActivityLogger;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProductUnitController extends Controller
@@ -40,7 +43,7 @@ class ProductUnitController extends Controller
                 'required',
                 'string',
                 'max:20',
-                Rule::unique('product_units', 'abbreviation'),
+                Rule::unique('product_units', 'abbreviation')->whereNull('deleted_at'),
             ],
             'is_active' => ['nullable', 'boolean'],
         ], [
@@ -49,7 +52,17 @@ class ProductUnitController extends Controller
 
         $data['is_active'] = $request->boolean('is_active', true);
 
-        $unit = ProductUnit::query()->create($data);
+        try {
+            $unit = $this->createOrRestoreUnit($data);
+        } catch (QueryException $exception) {
+            if ($this->isUniqueAbbreviationConflict($exception)) {
+                throw ValidationException::withMessages([
+                    'abbreviation' => __('This unit abbreviation is already in use.'),
+                ]);
+            }
+
+            throw $exception;
+        }
 
         $this->activityLogger->log(
             action: 'product_unit.created',
@@ -85,7 +98,9 @@ class ProductUnitController extends Controller
                 'required',
                 'string',
                 'max:20',
-                Rule::unique('product_units', 'abbreviation')->ignore($productUnit->id),
+                Rule::unique('product_units', 'abbreviation')
+                    ->ignore($productUnit->id)
+                    ->whereNull('deleted_at'),
             ],
             'is_active' => ['required', 'boolean'],
         ], [
@@ -94,7 +109,17 @@ class ProductUnitController extends Controller
 
         $data['is_active'] = $request->boolean('is_active');
 
-        $productUnit->update($data);
+        try {
+            $productUnit->update($data);
+        } catch (QueryException $exception) {
+            if ($this->isUniqueAbbreviationConflict($exception)) {
+                throw ValidationException::withMessages([
+                    'abbreviation' => __('This unit abbreviation is already in use.'),
+                ]);
+            }
+
+            throw $exception;
+        }
 
         $this->activityLogger->log(
             action: 'product_unit.updated',
@@ -126,5 +151,37 @@ class ProductUnitController extends Controller
         );
 
         return back()->with('status', __('Unit deleted successfully.'));
+    }
+
+    private function normalizeAbbreviation(mixed $value): string
+    {
+        return Str::lower(trim((string) $value));
+    }
+
+    /**
+     * @param  array{name:string, abbreviation:string, is_active:bool}  $data
+     */
+    private function createOrRestoreUnit(array $data): ProductUnit
+    {
+        $existing = ProductUnit::withTrashed()
+            ->where('abbreviation', $data['abbreviation'])
+            ->first();
+
+        if ($existing?->trashed()) {
+            $existing->restore();
+            $existing->update($data);
+
+            return $existing->fresh();
+        }
+
+        return ProductUnit::query()->create($data);
+    }
+
+    private function isUniqueAbbreviationConflict(QueryException $exception): bool
+    {
+        $sqlState = (string) ($exception->errorInfo[0] ?? '');
+        $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+
+        return $sqlState === '23000' || in_array($driverCode, [1062, 19], true);
     }
 }
