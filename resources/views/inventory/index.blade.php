@@ -79,10 +79,6 @@
             </form>
         </x-card>
 
-        <x-alert type="info">
-            {{ __('Combined = all locations together. Location-wise = one depot. Product-wise = one product across depots.') }}
-        </x-alert>
-
         <div class="view-segment">
             @foreach (['combined' => __('Combined'), 'location' => __('Location-wise'), 'product' => __('Product-wise')] as $key => $label)
                 <a

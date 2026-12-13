@@ -181,6 +181,7 @@ class ProductBrandPackTest extends TestCase
 
         $unit = $oil->unit?->abbreviation;
         $this->assertSame('2 Carton + 3 Bottle · 27.000 '.$unit, $oil->formatStockBreakdown(27));
+        $this->assertSame('0.000 '.$unit, $oil->formatStockBreakdown(0));
         $this->assertSame(2, $oil->stockBreakdown(27)['packs']);
         $this->assertSame(3, $oil->stockBreakdown(27)['pieces']);
 
@@ -202,5 +203,6 @@ class ProductBrandPackTest extends TestCase
         ])->load('unit');
 
         $this->assertSame('2 Bosta + 20.000 '.$bosta->unit?->abbreviation.' · 120.000 '.$bosta->unit?->abbreviation, $bosta->formatStockBreakdown(120));
+        $this->assertSame('0.000 '.$bosta->unit?->abbreviation, $bosta->formatStockBreakdown(0));
     }
 }

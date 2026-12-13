@@ -46,21 +46,27 @@
             @php
                 $alerts = $appAlerts ?? [];
                 $alertCount = collect($alerts)->sum('count');
+                $unreadAlertCount = \App\Support\AppAlerts::unreadCount($alerts);
             @endphp
 
-            <div class="relative">
+            <div class="relative" data-alerts-root data-alerts-read-url="{{ route('alerts.read') }}">
                 <button
                     type="button"
                     class="relative inline-flex rounded-2xl border border-slate-200 bg-white p-2.5 text-ink-muted shadow-sm transition hover:text-ink"
                     data-dropdown-toggle="notifications-menu"
+                    data-alerts-open
                     aria-label="{{ __('Notifications') }}"
                 >
                     <x-icon name="bell" :size="16" />
-                    @if ($alertCount > 0)
-                        <span class="absolute right-1.5 top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-[#e11d2e] px-1 text-[9px] font-extrabold leading-4 text-white ring-2 ring-white">
-                            {{ $alertCount > 9 ? '9+' : $alertCount }}
-                        </span>
-                    @endif
+                    <span
+                        data-alerts-badge
+                        @class([
+                            'absolute right-1.5 top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-[#e11d2e] px-1 text-[9px] font-extrabold leading-4 text-white ring-2 ring-white',
+                            'hidden' => $unreadAlertCount < 1,
+                        ])
+                    >
+                        {{ $unreadAlertCount > 9 ? '9+' : $unreadAlertCount }}
+                    </span>
                 </button>
 
                 <div
@@ -75,7 +81,7 @@
                         </p>
                     </div>
                     @forelse ($alerts as $alert)
-                        <a href="{{ $alert['url'] }}" class="flex items-start gap-2.5 border-b border-slate-100 px-3.5 py-3 transition hover:bg-slate-50 last:border-b-0">
+                        <a href="{{ $alert['url'] }}" class="flex items-start gap-2.5 border-b border-slate-100 px-3.5 py-3 transition hover:bg-slate-50 last:border-b-0" data-alerts-open>
                             <span class="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full {{ $alert['type'] === 'warning' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700' }}">
                                 <x-icon :name="$alert['type'] === 'warning' ? 'triangle-alert' : 'circle-alert'" :size="14" />
                             </span>

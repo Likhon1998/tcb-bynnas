@@ -226,6 +226,12 @@ class Product extends Model
     public function formatStockBreakdown(float|int|string $baseQuantity): string
     {
         $b = $this->stockBreakdown($baseQuantity);
+        $baseLabel = number_format((float) $b['base'], 3).' '.$b['unit'];
+
+        if (bccomp($b['base'], '0', 3) === 0) {
+            return $baseLabel;
+        }
+
         $parts = [];
 
         if ($b['has_pack'] && $b['packs'] > 0) {
@@ -241,11 +247,10 @@ class Product extends Model
         }
 
         if ($parts === []) {
-            $parts[] = '0 '.$b['unit'];
+            return $baseLabel;
         }
 
         $primary = implode(' + ', $parts);
-        $baseLabel = number_format((float) $b['base'], 3).' '.$b['unit'];
 
         if ($primary === $baseLabel) {
             return $primary;

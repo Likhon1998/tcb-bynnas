@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AppAlertController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\DailySummaryController;
 use App\Http\Controllers\DashboardController;
@@ -27,6 +28,9 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/login');
 
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::post('/alerts/read', [AppAlertController::class, 'markRead'])
+        ->name('alerts.read');
+
     Route::get('/dashboard', DashboardController::class)
         ->middleware('permission:dashboard.view')
         ->name('dashboard');

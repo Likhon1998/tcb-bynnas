@@ -143,10 +143,6 @@
         </ul>
     @endif
 
-    <div class="note">
-        {{ __('Every report reads live inventory and operations data. No profit or loss is calculated.') }}
-    </div>
-
     @include('pdf._signatures')
 </body>
 </html>

@@ -455,6 +455,44 @@ document.addEventListener('DOMContentLoaded', () => {
         window.setInterval(tick, 1000);
     });
 
+    const markAlertsRead = (root) => {
+        if (!root || root.dataset.alertsMarked === '1') {
+            return;
+        }
+
+        const url = root.getAttribute('data-alerts-read-url');
+        if (!url) {
+            return;
+        }
+
+        root.dataset.alertsMarked = '1';
+        const badge = root.querySelector('[data-alerts-badge]');
+        if (badge) {
+            badge.classList.add('hidden');
+            badge.textContent = '0';
+        }
+
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': token,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+        }).catch(() => {
+            root.dataset.alertsMarked = '0';
+        });
+    };
+
+    document.querySelectorAll('[data-alerts-root]').forEach((root) => {
+        root.querySelectorAll('[data-alerts-open]').forEach((el) => {
+            el.addEventListener('click', () => markAlertsRead(root));
+        });
+    });
+
     document.querySelectorAll('[data-dropdown-toggle]').forEach((toggle) => {
         const menuId = toggle.getAttribute('data-dropdown-toggle');
         const menu = document.getElementById(menuId);

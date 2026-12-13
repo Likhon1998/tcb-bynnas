@@ -9,10 +9,12 @@ use App\Services\InventoryLedgerService;
 
 class AppAlerts
 {
+    private const SESSION_KEY = 'app_alerts_seen';
+
     /**
      * Actionable alerts for the topbar and dashboard.
      *
-     * @return list<array{type: string, title: string, body: string, url: string, count: int}>
+     * @return list<array{key: string, type: string, title: string, body: string, url: string, count: int}>
      */
     public static function for(?User $user): array
     {
@@ -29,6 +31,7 @@ class AppAlerts
 
             if ($pending > 0) {
                 $alerts[] = [
+                    'key' => 'pending_chalans',
                     'type' => 'warning',
                     'title' => __('Waiting for approval'),
                     'body' => __(':count chalan(s) waiting. Review photo and live stock before approving.', ['count' => $pending]),
@@ -45,6 +48,7 @@ class AppAlerts
 
             if ($lowStock > 0) {
                 $alerts[] = [
+                    'key' => 'low_stock',
                     'type' => 'danger',
                     'title' => __('Low stock'),
                     'body' => __(':count product line(s) are at or below reorder level.', ['count' => $lowStock]),
@@ -55,5 +59,40 @@ class AppAlerts
         }
 
         return $alerts;
+    }
+
+    /**
+     * @param  list<array{key: string, count: int}>  $alerts
+     */
+    public static function unreadCount(array $alerts): int
+    {
+        return (int) collect($alerts)
+            ->filter(fn (array $alert) => self::isUnread($alert))
+            ->sum('count');
+    }
+
+    /**
+     * @param  array{key: string, count: int}  $alert
+     */
+    public static function isUnread(array $alert): bool
+    {
+        $seen = session(self::SESSION_KEY, []);
+        $acknowledged = (int) ($seen[$alert['key']] ?? 0);
+
+        return (int) $alert['count'] > $acknowledged;
+    }
+
+    /**
+     * Acknowledge the current alert counts so the badge clears until something new appears.
+     */
+    public static function markRead(?User $user): void
+    {
+        $seen = session(self::SESSION_KEY, []);
+
+        foreach (self::for($user) as $alert) {
+            $seen[$alert['key']] = (int) $alert['count'];
+        }
+
+        session([self::SESSION_KEY => $seen]);
     }
 }
