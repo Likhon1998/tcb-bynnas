@@ -1,9 +1,12 @@
 @php
     $generatedAt = now()->translatedFormat('d M Y, H:i');
-    $periodLabel = $report['type']->usesLiveStock()
+    $dateRangeLabel = $report['type']->usesLiveStock()
         ? __('Live on-hand balances')
-        : __($report['range']->label);
+        : $report['range']->displayRange();
     $filterBits = [];
+    if (! $report['type']->usesLiveStock()) {
+        $filterBits[] = __('Date range').': '.$dateRangeLabel;
+    }
     if (! empty($report['filters']['location_id'])) {
         $filterBits[] = __('Location').': '.($locationName ?? '#'.$report['filters']['location_id']);
     }
@@ -32,12 +35,14 @@
     <div class="title-block">
         <div class="eyebrow">{{ __('Reports') }}</div>
         <h1>{{ $report['title'] }}</h1>
-        <p class="subtitle">
-            {{ $report['description'] }}
-            · {{ $periodLabel }}
-        </p>
-        @if ($filterBits)
-            <div class="filters">{{ implode(' · ', $filterBits) }}</div>
+        <p class="subtitle">{{ $report['description'] }}</p>
+        @if ($report['type']->usesLiveStock())
+            <div class="date-range">{{ $dateRangeLabel }}</div>
+        @else
+            <div class="date-range">{{ __('Date range') }}: {{ $dateRangeLabel }}</div>
+        @endif
+        @if (count($filterBits) > 1)
+            <div class="filters">{{ implode(' · ', array_slice($filterBits, 1)) }}</div>
         @endif
     </div>
 

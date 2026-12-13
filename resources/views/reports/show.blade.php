@@ -18,7 +18,7 @@
                 <h1>{{ $report['title'] }}</h1>
                 <p>
                     @unless ($isInventory)
-                        {{ __($report['range']->label) }}
+                        {{ __('Date range') }}: {{ $report['range']->displayRange() }}
                     @else
                         {{ __('Live on-hand balances') }}
                     @endunless
@@ -33,15 +33,19 @@
 
         <form method="GET" action="{{ route('reports.show', $report['type']->value) }}" class="filter-bar filter-bar-dense report-filters" data-report-filters>
             @unless ($isInventory)
-                <x-form.select name="period" class="!min-h-8">
+                <x-form.select name="period" class="!min-h-8" title="{{ __('Period') }}">
                     @foreach ($periods as $period)
                         <option value="{{ $period['value'] }}" @selected($filters['period'] === $period['value'])>{{ __($period['label']) }}</option>
                     @endforeach
                 </x-form.select>
-                <div data-custom-dates @class(['contents', 'hidden' => $filters['period'] !== 'custom'])>
-                    <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="ui-input !min-h-8" title="{{ __('From') }}">
-                    <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input !min-h-8" title="{{ __('To') }}">
-                </div>
+                <label class="report-date-field">
+                    <span>{{ __('From') }}</span>
+                    <input type="date" name="date_from" value="{{ $filters['date_from'] ?: $report['range']->from }}" class="ui-input !min-h-8" title="{{ __('From') }}">
+                </label>
+                <label class="report-date-field">
+                    <span>{{ __('To') }}</span>
+                    <input type="date" name="date_to" value="{{ $filters['date_to'] ?: $report['range']->to }}" class="ui-input !min-h-8" title="{{ __('To') }}">
+                </label>
             @endunless
             @if ($report['type']->usesLocationFilter())
                 <x-form.select name="location_id" class="!min-h-8">

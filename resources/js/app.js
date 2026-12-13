@@ -1228,16 +1228,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('[data-report-filters]').forEach((form) => {
         const period = form.querySelector('[name="period"]');
-        const custom = form.querySelector('[data-custom-dates]');
-        const sync = () => {
-            if (!custom || !period) {
-                return;
+        const from = form.querySelector('[name="date_from"]');
+        const to = form.querySelector('[name="date_to"]');
+
+        const markCustom = () => {
+            if (period) {
+                period.value = 'custom';
             }
-            custom.classList.toggle('hidden', period.value !== 'custom');
-            custom.classList.toggle('contents', period.value === 'custom');
         };
-        period?.addEventListener('change', sync);
-        sync();
+
+        from?.addEventListener('change', markCustom);
+        to?.addEventListener('change', markCustom);
     });
 
     const liveFilterFocusKey = 'tcb-live-filter-focus';
@@ -1279,9 +1280,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const period = form.querySelector('[name="period"]');
             if (period?.value === 'custom') {
-                if (source?.name === 'period') {
-                    return;
-                }
                 const from = form.querySelector('[name="date_from"]');
                 const to = form.querySelector('[name="date_to"]');
                 if ((from && !from.value) || (to && !to.value)) {

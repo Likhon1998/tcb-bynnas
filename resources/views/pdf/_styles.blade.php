@@ -30,6 +30,12 @@
     .eyebrow { font-size: 7pt; font-weight: bold; color: #C40000; margin: 0 0 2px; }
     h1 { margin: 0; font-size: 13pt; color: #05361e; font-weight: bold; }
     .subtitle { margin: 2px 0 0; color: #4a5b6e; font-size: 8pt; }
+    .date-range {
+        margin: 3px 0 0;
+        font-size: 9pt;
+        font-weight: bold;
+        color: #05361e;
+    }
     .filters { margin-top: 2px; font-size: 7.5pt; color: #30415D; }
     .summary {
         width: 100%;

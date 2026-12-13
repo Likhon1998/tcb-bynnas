@@ -5035,6 +5035,26 @@
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
+.report-date-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.report-date-field > span {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6a7b8d;
+    white-space: nowrap;
+}
+
+.report-date-field > input {
+    min-width: 9.5rem;
+}
+
 .report-kpi-grid {
     display: grid;
     gap: 0.55rem;

@@ -38,27 +38,41 @@ final class DateRange
                 'yesterday',
                 'Yesterday ('.$today->copy()->subDay()->translatedFormat('d M Y').')',
             ),
-            'last_7_days' => new self(
+            'last_7_days' => self::make(
                 $today->copy()->subDays(6)->toDateString(),
                 $today->toDateString(),
                 'last_7_days',
                 'Last 7 days',
             ),
-            'this_month' => new self(
+            'this_month' => self::make(
                 $today->copy()->startOfMonth()->toDateString(),
                 $today->toDateString(),
                 'this_month',
-                'This month ('.$today->translatedFormat('F Y').')',
+                'This month',
             ),
-            'previous_month' => new self(
+            'previous_month' => self::make(
                 $today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(),
                 $today->copy()->subMonthNoOverflow()->endOfMonth()->toDateString(),
                 'previous_month',
-                'Previous month ('.$today->copy()->subMonthNoOverflow()->translatedFormat('F Y').')',
+                'Previous month',
             ),
             'custom' => self::custom($input['date_from'] ?? null, $input['date_to'] ?? null),
             default => throw new InvalidArgumentException('Unknown date period.'),
         };
+    }
+
+    /**
+     * Concrete from–to dates for display on screens and PDFs.
+     */
+    public function displayRange(): string
+    {
+        if ($this->from === $this->to) {
+            return Carbon::parse($this->from)->translatedFormat('d M Y');
+        }
+
+        return Carbon::parse($this->from)->translatedFormat('d M Y')
+            .' – '
+            .Carbon::parse($this->to)->translatedFormat('d M Y');
     }
 
     public static function forDate(string $date): self
@@ -106,10 +120,19 @@ final class DateRange
             [$resolvedFrom, $resolvedTo] = [$resolvedTo, $resolvedFrom];
         }
 
-        $label = $resolvedFrom === $resolvedTo
-            ? Carbon::parse($resolvedFrom)->translatedFormat('d M Y')
-            : Carbon::parse($resolvedFrom)->translatedFormat('d M Y').' – '.Carbon::parse($resolvedTo)->translatedFormat('d M Y');
+        return self::make($resolvedFrom, $resolvedTo, 'custom', 'Custom');
+    }
 
-        return new self($resolvedFrom, $resolvedTo, 'custom', $label);
+    private static function make(string $from, string $to, string $preset, string $presetLabel): self
+    {
+        $range = $from === $to
+            ? Carbon::parse($from)->translatedFormat('d M Y')
+            : Carbon::parse($from)->translatedFormat('d M Y').' – '.Carbon::parse($to)->translatedFormat('d M Y');
+
+        $label = $preset === 'custom'
+            ? $range
+            : $presetLabel.' ('.$range.')';
+
+        return new self($from, $to, $preset, $label);
     }
 }

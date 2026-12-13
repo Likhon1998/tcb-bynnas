@@ -1,9 +1,9 @@
 @php
     $appName = config('app.name', 'TCB Inventory');
     $generatedAt = now()->translatedFormat('d M Y, H:i');
-    $periodLabel = $report['type']->usesLiveStock()
+    $dateRangeLabel = $report['type']->usesLiveStock()
         ? __('Live on-hand balances')
-        : __($report['range']->label);
+        : $report['range']->displayRange();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -75,6 +75,12 @@
         }
         h1 { margin: 0; font-size: 24px; color: var(--brand); letter-spacing: -0.02em; }
         .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+        .date-range {
+            margin: 8px 0 0;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--brand);
+        }
         .summary {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -171,7 +177,14 @@
             <div class="title-block">
                 <p class="eyebrow">{{ __('Reports') }}</p>
                 <h1>{{ $report['title'] }}</h1>
-                <p class="subtitle">{{ $report['description'] }} · {{ $periodLabel }}</p>
+                <p class="subtitle">{{ $report['description'] }}</p>
+                <p class="date-range">
+                    @if ($report['type']->usesLiveStock())
+                        {{ $dateRangeLabel }}
+                    @else
+                        {{ __('Date range') }}: {{ $dateRangeLabel }}
+                    @endif
+                </p>
             </div>
 
             <div class="summary">
