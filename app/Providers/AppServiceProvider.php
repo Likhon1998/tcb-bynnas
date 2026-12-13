@@ -9,10 +9,13 @@ use App\Models\User;
 use App\Policies\SalePolicy;
 use App\Policies\ShipmentPolicy;
 use App\Policies\StockTransferPolicy;
+use App\Support\AppAlerts;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Carbon;
 
@@ -52,6 +55,10 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('permission', function (User $user, string $permission) {
             return $user->hasPermission($permission);
+        });
+
+        View::composer(['layouts.partials.topbar', 'layouts.partials.mobile-nav'], function ($view) {
+            $view->with('appAlerts', AppAlerts::for(Auth::user()));
         });
     }
 

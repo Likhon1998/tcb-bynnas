@@ -1,7 +1,7 @@
 <x-layouts.app :title="__('Settings')" :subtitle="__('Company defaults and configurable role permissions')">
     <div class="space-y-6">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Config') }}</p>
+            <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('System') }}</p>
             <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Settings') }}</h1>
             <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Owner-managed preferences and permission matrix. Super Admin rights stay locked.') }}</p>
         </div>

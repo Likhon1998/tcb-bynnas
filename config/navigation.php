@@ -67,6 +67,13 @@ return [
         'icon' => 'warehouse',
         'items' => [
             [
+                'label' => 'Shipments',
+                'route' => 'shipments.index',
+                'icon' => 'truck',
+                'ready' => true,
+                'permission' => 'shipments.manage',
+            ],
+            [
                 'label' => 'Inventory',
                 'route' => 'inventory.index',
                 'icon' => 'boxes',
@@ -79,24 +86,6 @@ return [
                     'inventory.ledger',
                     'inventory.low-stock',
                     'inventory.opening.*',
-                ],
-            ],
-            [
-                'label' => 'Shipments',
-                'route' => 'shipments.index',
-                'icon' => 'truck',
-                'ready' => true,
-                'permission' => 'shipments.manage',
-            ],
-            [
-                'label' => 'Stock Adjustments',
-                'route' => 'stock-adjustments.index',
-                'icon' => 'sliders-horizontal',
-                'ready' => true,
-                'permission' => 'stock-adjustments.manage',
-                'match' => [
-                    'stock-adjustments.*',
-                    'inventory.adjustments.*',
                 ],
             ],
             [
@@ -116,6 +105,17 @@ return [
                 'ready' => true,
                 'permission' => 'stock-transfers.manage',
             ],
+            [
+                'label' => 'Adjust stock',
+                'route' => 'stock-adjustments.index',
+                'icon' => 'sliders-horizontal',
+                'ready' => true,
+                'permission' => 'stock-adjustments.manage',
+                'match' => [
+                    'stock-adjustments.*',
+                    'inventory.adjustments.*',
+                ],
+            ],
         ],
     ],
     [
@@ -128,26 +128,6 @@ return [
                 'icon' => 'shopping-cart',
                 'ready' => true,
                 'permission' => 'sales.manage',
-            ],
-        ],
-    ],
-    [
-        'group' => 'Workforce',
-        'icon' => 'users',
-        'items' => [
-            [
-                'label' => 'Workers',
-                'route' => 'workers.index',
-                'icon' => 'hard-hat',
-                'ready' => true,
-                'permission' => 'workers.manage',
-            ],
-            [
-                'label' => 'Attendance',
-                'route' => 'attendance.index',
-                'icon' => 'clipboard-check',
-                'ready' => true,
-                'permission' => 'workers.manage',
             ],
         ],
     ],

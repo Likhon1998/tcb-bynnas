@@ -22,7 +22,7 @@
                     <span class="text-white">BYNNAS</span>
                     <span class="text-[#e11d2e]"> TCB</span>
                 </span>
-                <span class="sidebar-brand-tag">Business Manager</span>
+                <span class="sidebar-brand-tag">{{ __('Business Manager') }}</span>
             </span>
         </a>
 

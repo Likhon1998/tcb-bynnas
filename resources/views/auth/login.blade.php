@@ -18,7 +18,7 @@
                                     <span class="text-[#00471b]">BYNNAS</span>
                                     <span class="text-[#e11d2e]"> TCB</span>
                                 </span>
-                                <span class="login-brand-lockup-tag">Business Manager</span>
+                                <span class="login-brand-lockup-tag">{{ __('Business Manager') }}</span>
                             </span>
                         </div>
                     </div>
@@ -84,7 +84,7 @@
                                     <span class="brand-wordmark-green">BYNNAS</span>
                                     <span class="brand-wordmark-red"> TCB</span>
                                 </span>
-                                <span class="login-mobile-brand-tag">Business Manager</span>
+                                <span class="login-mobile-brand-tag">{{ __('Business Manager') }}</span>
                             </span>
                         </header>
 

@@ -16,6 +16,7 @@ use App\Models\SaleItem;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Models\WorkerAttendance;
+use App\Support\AppAlerts;
 use App\Support\DateRange;
 use App\Support\LocationAccess;
 use Carbon\Carbon;
@@ -44,12 +45,18 @@ class DashboardService
         $day = $date ? Carbon::parse($date)->toDateString() : Carbon::today()->toDateString();
         $locations = LocationAccess::accessibleLocations($user)->filter(fn (Location $l) => $l->is_active)->values();
 
+        $pendingShipments = (int) LocationAccess::constrain(Shipment::query(), $user)
+            ->where('status', ShipmentStatus::Pending)
+            ->count();
+
         return [
             'date' => $day,
             'cards' => $this->centralCards($day, $user),
             'locations' => $locations->map(fn (Location $location) => $this->locationCard($location, $day))->all(),
             'low_stock' => $this->ledgerService->lowStockRows(LocationAccess::forceLocationId($user, null))->take(12),
             'charts' => $this->charts($locations, $user),
+            'pending_shipments' => $pendingShipments,
+            'alerts' => AppAlerts::for($user),
             'recent_shipments' => LocationAccess::constrain(
                 Shipment::query()->with(['location', 'driver', 'vehicle']), $user
             )
@@ -81,11 +88,13 @@ class DashboardService
 
         $receivedToday = $this->movementQty($day, $day, [InventoryTransactionType::ShipmentIn], null, $user);
 
-        $salesToday = LocationAccess::constrain(Sale::query(), $user)
+        $salesTodayQuery = LocationAccess::constrain(Sale::query(), $user)
             ->whereDate('sale_date', $day)
             ->where('status', SaleStatus::Completed)
-            ->where('transaction_type', SaleTransactionType::Sale)
-            ->sum('total_amount');
+            ->where('transaction_type', SaleTransactionType::Sale);
+
+        $salesToday = (clone $salesTodayQuery)->sum('total_amount');
+        $salesCountToday = (int) (clone $salesTodayQuery)->count();
 
         $soldQtyToday = $this->soldQtyFromSales($day, $day, null, $user);
 
@@ -137,6 +146,7 @@ class DashboardService
             'todays_shipments' => $shipmentsToday,
             'todays_received_quantity' => $receivedToday,
             'todays_sales' => number_format((float) $salesToday, 2, '.', ''),
+            'todays_sales_count' => $salesCountToday,
             'todays_sold_quantity' => $soldQtyToday,
             'todays_active_workers' => $activeWorkers,
             'todays_vehicle_arrivals' => $vehicleArrivals,

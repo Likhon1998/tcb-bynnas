@@ -2,7 +2,7 @@
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
-                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Fleet') }}</p>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Stock & Logistics') }}</p>
                 <h1>{{ __('Vehicles') }}</h1>
                 <p>{{ __('One vehicle may be driven by different drivers across shipments.') }}</p>
             </div>

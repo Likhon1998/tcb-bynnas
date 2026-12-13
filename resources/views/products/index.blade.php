@@ -2,7 +2,7 @@
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
-                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Catalog') }}</p>
                 <h1>{{ __('Products') }}</h1>
                 <p>{{ __('Shared catalog. Inventory remains separate for each independent location.') }}</p>
             </div>

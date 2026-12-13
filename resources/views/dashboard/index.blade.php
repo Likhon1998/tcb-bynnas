@@ -1,22 +1,38 @@
 @php
+    $todaysSalesAmount = (float) $cards['todays_sales'];
+    $todaysSalesCount = (int) ($cards['todays_sales_count'] ?? 0);
+    $todaysSoldQty = (float) $cards['todays_sold_quantity'];
+    $salesTodayUrl = route('sales.index', [
+        'date_from' => $dashboard['date'],
+        'date_to' => $dashboard['date'],
+        'transaction_type' => 'sale',
+    ]);
+
     $heroCards = [
         [
-            'label' => __("Today's sales"),
-            'value' => number_format((float) $cards['todays_sales'], 0),
-            'icon' => 'shopping-cart',
-            'tone' => 'blue',
+            'label' => __("Today's sold amount"),
+            'value' => '৳ '.number_format($todaysSalesAmount, 2),
+            'icon' => 'badge-dollar-sign',
+            'tone' => 'green',
             'delta' => $cards['sales_delta']['label'] ?? '0',
             'up' => $cards['sales_delta']['up'] ?? true,
-            'wave' => '#9ed1af',
+            'wave' => '#63b483',
+            'href' => $salesTodayUrl,
+            'meta' => __(':count sales · qty :qty', [
+                'count' => number_format($todaysSalesCount),
+                'qty' => number_format($todaysSoldQty, 3),
+            ]),
+            'featured' => true,
         ],
         [
             'label' => __("Today's shipments"),
             'value' => $cards['todays_shipments'],
             'icon' => 'truck',
-            'tone' => 'green',
+            'tone' => 'blue',
             'delta' => $cards['shipments_delta']['label'] ?? '0',
             'up' => $cards['shipments_delta']['up'] ?? true,
-            'wave' => '#63b483',
+            'wave' => '#9ed1af',
+            'href' => route('shipments.index', ['date_from' => $dashboard['date'], 'date_to' => $dashboard['date']]),
         ],
         [
             'label' => __('Stock'),
@@ -26,15 +42,17 @@
             'delta' => $cards['stock_delta']['label'] ?? '0',
             'up' => $cards['stock_delta']['up'] ?? true,
             'wave' => '#f5b5b5',
+            'href' => route('inventory.index'),
         ],
         [
-            'label' => __('Workers'),
-            'value' => $cards['todays_active_workers'],
-            'icon' => 'users',
+            'label' => __('Low stock'),
+            'value' => $cards['low_stock_products'],
+            'icon' => 'triangle-alert',
             'tone' => 'teal',
-            'delta' => $cards['workers_delta']['label'] ?? '0',
-            'up' => $cards['workers_delta']['up'] ?? true,
+            'delta' => (string) $cards['low_stock_products'],
+            'up' => ((int) $cards['low_stock_products']) === 0,
             'wave' => '#c5ced9',
+            'href' => route('inventory.low-stock'),
         ],
     ];
 
@@ -43,9 +61,8 @@
         [__('Date'), \Carbon\Carbon::parse($dashboard['date'])->translatedFormat('d M Y'), 'calendar-check', 'blue'],
         [__('Shipments'), $cards['todays_shipments'], 'truck', 'green'],
         [__('Received'), number_format((float) $cards['todays_received_quantity'], 0), 'package', 'purple'],
-        [__('Sold qty'), number_format((float) $cards['todays_sold_quantity'], 0), 'shopping-cart', 'teal'],
-        [__('Sold amount'), number_format((float) $cards['todays_sales'], 2), 'badge-dollar-sign', 'green'],
-        [__('Workers'), $cards['todays_active_workers'], 'users', 'amber'],
+        [__('Sold qty'), number_format($todaysSoldQty, 3), 'shopping-cart', 'teal'],
+        [__('Sold amount'), '৳ '.number_format($todaysSalesAmount, 2), 'badge-dollar-sign', 'green'],
         [__('Low stock'), $cards['low_stock_products'], 'triangle-alert', 'coral'],
     ];
 @endphp
@@ -56,20 +73,58 @@
             <p class="brand-wordmark text-[10px] font-bold uppercase tracking-[0.08em]">
                 <span class="brand-wordmark-green">BYNNAS</span>
                 <span class="brand-wordmark-red"> TCB</span>
-                <span class="brand-wordmark-steel"> Business Manager</span>
+                <span class="brand-wordmark-steel"> {{ __('Business Manager') }}</span>
             </p>
             <h1 class="text-[16px] font-bold tracking-tight text-ink">{{ __('Dashboard') }}</h1>
             <p class="text-[11px] font-medium text-ink-muted">{{ __('Live operations across all locations') }}</p>
         </div>
 
+        @foreach (($dashboard['alerts'] ?? []) as $alert)
+            <x-alert :type="$alert['type']">
+                <strong class="font-extrabold">{{ $alert['title'] }}</strong>
+                <span class="mx-1">·</span>
+                {{ $alert['body'] }}
+                <a href="{{ $alert['url'] }}" class="ml-1 font-extrabold underline">{{ __('Open') }}</a>
+            </x-alert>
+        @endforeach
+
+        <section class="dash-sales-today" aria-label="{{ __("Today's sold amount") }}">
+            <div class="dash-sales-today-main">
+                <p class="dash-sales-today-kicker">{{ __('Today') }} · {{ \Carbon\Carbon::parse($dashboard['date'])->translatedFormat('d M Y') }}</p>
+                <p class="dash-sales-today-label">{{ __("Today's sold amount") }}</p>
+                <p class="dash-sales-today-value">৳ {{ number_format($todaysSalesAmount, 2) }}</p>
+                <p class="dash-sales-today-meta">
+                    {{ __(':count sales · qty :qty', [
+                        'count' => number_format($todaysSalesCount),
+                        'qty' => number_format($todaysSoldQty, 3),
+                    ]) }}
+                    <span aria-hidden="true">·</span>
+                    {{ ($cards['sales_delta']['up'] ?? true) ? '▲' : '▼' }}
+                    {{ $cards['sales_delta']['label'] ?? '0' }} {{ __('vs yesterday') }}
+                </p>
+            </div>
+            <div class="dash-sales-today-actions">
+                @if (auth()->user()?->hasPermission('sales.manage'))
+                    <a href="{{ $salesTodayUrl }}" class="dash-sales-today-chip">{{ __("View today's sales") }}</a>
+                    <a href="{{ route('sales.create') }}" class="dash-sales-today-chip is-solid">
+                        <x-icon name="plus" :size="13" />
+                        {{ __('New sale') }}
+                    </a>
+                @endif
+            </div>
+        </section>
+
         {{-- Hero metrics --}}
         <div class="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
             @foreach ($heroCards as $card)
-                <div class="hero-metric">
+                <a href="{{ $card['href'] ?? '#' }}" @class(['hero-metric', 'is-featured' => $card['featured'] ?? false])>
                     <div class="relative z-10 flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="text-[11px] font-semibold text-ink-muted">{{ $card['label'] }}</p>
                             <p class="mt-0.5 text-[20px] font-extrabold tracking-tight text-ink">{{ $card['value'] }}</p>
+                            @if (! empty($card['meta']))
+                                <p class="mt-1 text-[10px] font-semibold text-ink-soft">{{ $card['meta'] }}</p>
+                            @endif
                             <span class="{{ ($card['up'] ?? true) ? 'delta-up' : 'delta-down' }} mt-1.5">
                                 <x-icon :name="($card['up'] ?? true) ? 'trending-up' : 'trending-down'" :size="11" />
                                 {{ $card['delta'] }}
@@ -83,7 +138,7 @@
                         <path d="M0 30 C40 10, 70 42, 110 24 C145 8, 170 28, 200 16 L200 48 L0 48 Z" fill="{{ $card['wave'] }}" opacity="0.35" />
                         <path d="M0 34 C45 18, 75 44, 115 28 C150 14, 175 32, 200 22 L200 48 L0 48 Z" fill="{{ $card['wave'] }}" opacity="0.55" />
                     </svg>
-                </div>
+                </a>
             @endforeach
         </div>
 
@@ -102,8 +157,8 @@
                             <h2 class="text-[13px] font-bold text-ink">{{ __('Sales overview') }}</h2>
                             <p class="text-[11px] font-medium text-ink-muted">{{ __('Last 14 days') }}</p>
                         </div>
-                        <span class="glass-chip glass-chip-blue">
-                            {{ __('Today') }} {{ number_format((float) $cards['todays_sales'], 2) }}
+                        <span class="glass-chip glass-chip-green">
+                            {{ __('Today') }} ৳ {{ number_format($todaysSalesAmount, 2) }}
                         </span>
                     </div>
                 </x-slot:header>
@@ -202,7 +257,13 @@
                             </div>
                         </a>
                     @empty
-                        <p class="px-3 py-6 text-center text-[12px] text-ink-muted">{{ __('No records found.') }}</p>
+                        <x-empty-state
+                            icon="truck"
+                            :title="__('No shipments yet')"
+                            :copy="__('Record a chalan to start receiving stock.')"
+                            :href="route('shipments.create')"
+                            :action="__('New Shipment')"
+                        />
                     @endforelse
                 </div>
 
@@ -236,7 +297,15 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="text-ink-muted">{{ __('No records found.') }}</td>
+                                    <td colspan="3">
+                                        <x-empty-state
+                                            icon="truck"
+                                            :title="__('No shipments yet')"
+                                            :copy="__('Record a chalan to start receiving stock.')"
+                                            :href="route('shipments.create')"
+                                            :action="__('New Shipment')"
+                                        />
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -270,7 +339,13 @@
                             </div>
                         </a>
                     @empty
-                        <p class="px-3 py-6 text-center text-[12px] text-ink-muted">{{ __('No records found.') }}</p>
+                        <x-empty-state
+                            icon="shopping-cart"
+                            :title="__('No sales yet')"
+                            :copy="__('Post a sale after stock is available.')"
+                            :href="route('sales.create')"
+                            :action="__('New')"
+                        />
                     @endforelse
                 </div>
 
@@ -305,7 +380,15 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-ink-muted">{{ __('No records found.') }}</td>
+                                    <td colspan="4">
+                                        <x-empty-state
+                                            icon="shopping-cart"
+                                            :title="__('No sales yet')"
+                                            :copy="__('Post a sale after stock is available.')"
+                                            :href="route('sales.create')"
+                                            :action="__('New')"
+                                        />
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>

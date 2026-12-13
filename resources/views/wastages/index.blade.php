@@ -70,16 +70,13 @@
                         </div>
                     </article>
                 @empty
-                    <div class="wastage-empty">
-                        <div class="wastage-empty-icon" aria-hidden="true">
-                            <x-icon name="trash-2" :size="28" />
-                        </div>
-                        <p class="wastage-empty-title">{{ __('No wastage records yet.') }}</p>
-                        <p class="wastage-empty-copy">{{ __('Record spoilage, expiry, or process loss and stock will be deducted automatically.') }}</p>
-                        <x-button href="{{ route('wastages.create') }}" class="wastage-empty-cta">
-                            <x-icon name="plus" :size="14" /> {{ __('Record wastage') }}
-                        </x-button>
-                    </div>
+                    <x-empty-state
+                        icon="trash-2"
+                        :title="__('No wastage records yet.')"
+                        :copy="__('Record spoilage, expiry, or process loss and stock will be deducted automatically.')"
+                        :href="route('wastages.create')"
+                        :action="__('Record wastage')"
+                    />
                 @endforelse
             </div>
 
@@ -130,14 +127,14 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-10">
-                                <div class="wastage-empty">
-                                    <p class="wastage-empty-title">{{ __('No wastage records yet.') }}</p>
-                                    <p class="wastage-empty-copy">{{ __('Record spoilage, expiry, or process loss and stock will be deducted automatically.') }}</p>
-                                    <x-button href="{{ route('wastages.create') }}" class="wastage-empty-cta">
-                                        <x-icon name="plus" :size="14" /> {{ __('Record wastage') }}
-                                    </x-button>
-                                </div>
+                            <td colspan="7">
+                                <x-empty-state
+                                    icon="trash-2"
+                                    :title="__('No wastage records yet.')"
+                                    :copy="__('Record spoilage, expiry, or process loss and stock will be deducted automatically.')"
+                                    :href="route('wastages.create')"
+                                    :action="__('Record wastage')"
+                                />
                             </td>
                         </tr>
                     @endforelse

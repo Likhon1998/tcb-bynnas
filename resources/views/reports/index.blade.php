@@ -2,8 +2,9 @@
     <div class="page-stack report-suite">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Insights') }}</p>
                 <h1>{{ __('Reports') }}</h1>
-                <p>{{ __('Operational reporting across all locations') }}</p>
+                <p>{{ __('Pick a report to see sales, stock, workers or shipments for any period.') }}</p>
             </div>
         </div>
 

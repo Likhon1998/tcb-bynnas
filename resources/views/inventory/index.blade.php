@@ -2,9 +2,9 @@
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
-                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Stock & Logistics') }}</p>
                 <h1>{{ __('Inventory') }}</h1>
-                <p>{{ __('Each location keeps independent stock. Closing stock is calculated from the ledger, never overwritten silently.') }}</p>
+                <p>{{ __('See current stock by location. Opening stock, sales, wastage and adjustments all update this list.') }}</p>
             </div>
             <div class="page-toolbar-actions">
                 <x-button href="{{ route('inventory.ledger') }}" variant="secondary" size="sm">{{ __('Ledger') }}</x-button>
@@ -29,7 +29,7 @@
                 <p>{{ number_format($summary['skus']) }}</p>
             </div>
             <div class="stat-card stat-card-lavender">
-                <p>{{ __('Rows') }}</p>
+                <p>{{ __('Stock lines') }}</p>
                 <p>{{ number_format($summary['rows']) }}</p>
             </div>
             <div class="stat-card stat-card-coral">
@@ -78,6 +78,10 @@
                 @endif
             </form>
         </x-card>
+
+        <x-alert type="info">
+            {{ __('Combined = all locations together. Location-wise = one depot. Product-wise = one product across depots.') }}
+        </x-alert>
 
         <div class="view-segment">
             @foreach (['combined' => __('Combined'), 'location' => __('Location-wise'), 'product' => __('Product-wise')] as $key => $label)

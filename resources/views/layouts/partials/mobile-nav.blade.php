@@ -8,18 +8,11 @@
             'match' => ['dashboard'],
         ],
         [
-            'label' => __('Products'),
-            'route' => 'products.index',
-            'icon' => 'package',
-            'permission' => 'products.view',
-            'match' => ['products.*', 'product-units.*', 'product-brands.*', 'product-categories.*', 'pricing.*'],
-        ],
-        [
-            'label' => __('Stock'),
-            'route' => 'inventory.index',
-            'icon' => 'boxes',
-            'permission' => 'inventory.manage',
-            'match' => ['inventory.*', 'shipments.*', 'stock-adjustments.*', 'stock-transfers.*', 'wastages.*'],
+            'label' => __('Shipments'),
+            'route' => 'shipments.index',
+            'icon' => 'truck',
+            'permission' => 'shipments.manage',
+            'match' => ['shipments.*'],
         ],
         [
             'label' => __('Sales'),
@@ -28,6 +21,13 @@
             'permission' => 'sales.manage',
             'match' => ['sales.*'],
         ],
+        [
+            'label' => __('Stock'),
+            'route' => 'inventory.index',
+            'icon' => 'boxes',
+            'permission' => 'inventory.manage',
+            'match' => ['inventory.*', 'stock-adjustments.*', 'stock-transfers.*', 'wastages.*'],
+        ],
     ];
 
     $visibleTabs = collect($tabs)->filter(function (array $tab) {
@@ -35,12 +35,16 @@
 
         return ! $permission || auth()->user()?->hasPermission($permission);
     })->values();
+
+    $pendingCount = (int) (collect($appAlerts ?? [])
+        ->first(fn ($alert) => str_contains((string) ($alert['url'] ?? ''), 'status=pending'))['count'] ?? 0);
 @endphp
 
 <nav class="mobile-bottom-nav" aria-label="{{ __('Main Menu') }}">
     @foreach ($visibleTabs as $tab)
         @php
             $active = collect($tab['match'])->contains(fn ($pattern) => request()->routeIs($pattern));
+            $showBadge = $tab['route'] === 'shipments.index' && $pendingCount > 0;
         @endphp
         <a
             href="{{ route($tab['route']) }}"
@@ -48,6 +52,9 @@
         >
             <span class="mobile-bottom-nav-icon" aria-hidden="true">
                 <x-icon :name="$tab['icon']" :size="20" />
+                @if ($showBadge)
+                    <span class="mobile-bottom-nav-badge">{{ $pendingCount > 9 ? '9+' : $pendingCount }}</span>
+                @endif
             </span>
             <span class="mobile-bottom-nav-label">{{ $tab['label'] }}</span>
         </a>

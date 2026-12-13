@@ -2,7 +2,7 @@
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
-                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Stock & Logistics') }}</p>
                 <h1>{{ __('Shipments') }}</h1>
                 <p>{{ __('Save a chalan here. Stock is added only after admin checks the chalan and live product.') }}</p>
             </div>
@@ -145,7 +145,13 @@
                         </div>
                     </article>
                 @empty
-                    <div class="px-4 py-8 text-center text-[13px] text-ink-muted">{{ __('No shipments found for the selected filters.') }}</div>
+                    <x-empty-state
+                        icon="truck"
+                        :title="__('No shipments yet')"
+                        :copy="__('Create a chalan with photo. Admin approval adds stock to inventory.')"
+                        :href="route('shipments.create')"
+                        :action="__('New Shipment')"
+                    />
                 @endforelse
             </div>
 
@@ -209,7 +215,15 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-10 text-center text-sm text-ink-muted">{{ __('No shipments found for the selected filters.') }}</td>
+                                <td colspan="7">
+                                    <x-empty-state
+                                        icon="truck"
+                                        :title="__('No shipments yet')"
+                                        :copy="__('Create a chalan with photo. Admin approval adds stock to inventory.')"
+                                        :href="route('shipments.create')"
+                                        :action="__('New Shipment')"
+                                    />
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>

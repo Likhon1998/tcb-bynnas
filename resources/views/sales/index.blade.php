@@ -2,9 +2,9 @@
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
-                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Operations') }}</p>
-                <h1>{{ __('Sales') }}</h1>
-                <p>{{ __('Record unit prices so each day shows how much was sold.') }}</p>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Sales') }}</p>
+                <h1>{{ __('Sales & Distribution') }}</h1>
+                <p>{{ __('Sale reduces stock and records money. Distribution reduces stock only — not revenue.') }}</p>
             </div>
             <div class="page-toolbar-actions">
                 @if (auth()->user()?->hasPermission('reports.view'))
@@ -122,7 +122,13 @@
                         </div>
                     </article>
                 @empty
-                    <div class="px-4 py-8 text-center text-[13px] text-ink-muted">{{ __('No sales or distributions found.') }}</div>
+                    <x-empty-state
+                        icon="shopping-cart"
+                        :title="__('No sales or distributions yet')"
+                        :copy="__('Record a sale to track money, or a distribution to move stock out without revenue.')"
+                        :href="route('sales.create')"
+                        :action="__('New')"
+                    />
                 @endforelse
             </div>
 
@@ -165,7 +171,17 @@
                                 </x-table.td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="px-4 py-10 text-center text-sm text-ink-muted">{{ __('No sales or distributions found.') }}</td></tr>
+                            <tr>
+                                <td colspan="8">
+                                    <x-empty-state
+                                        icon="shopping-cart"
+                                        :title="__('No sales or distributions yet')"
+                                        :copy="__('Record a sale to track money, or a distribution to move stock out without revenue.')"
+                                        :href="route('sales.create')"
+                                        :action="__('New')"
+                                    />
+                                </td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
