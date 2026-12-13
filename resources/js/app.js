@@ -961,6 +961,47 @@ document.addEventListener('DOMContentLoaded', () => {
             return listed;
         };
 
+        const stockError = (row, message = '') => {
+            const el = row.querySelector('[data-sale-stock-error]');
+            if (!el) {
+                return;
+            }
+            if (message) {
+                el.hidden = false;
+                el.textContent = message;
+            } else {
+                el.hidden = true;
+                el.textContent = '';
+            }
+        };
+
+        const availableStock = (row) => {
+            const selected = row.querySelector('[data-sale-product]')?.selectedOptions?.[0];
+            const qty = parseFloat(selected?.getAttribute('data-stock') || '0');
+            return Number.isFinite(qty) ? qty : 0;
+        };
+
+        const validateRowStock = (row) => {
+            const stock = availableStock(row);
+            const productId = row.querySelector('[data-sale-product]')?.value;
+            if (!productId) {
+                stockError(row);
+                return true;
+            }
+            if (stock <= 0) {
+                stockError(row, window.tcbLabels?.outOfStock || 'Out of stock');
+                return false;
+            }
+            syncBaseQty(row);
+            const needed = parseFloat(row.querySelector('[data-sale-qty]')?.value || '0');
+            if (Number.isFinite(needed) && needed > stock) {
+                stockError(row, window.tcbLabels?.insufficientStock || 'Insufficient stock');
+                return false;
+            }
+            stockError(row);
+            return true;
+        };
+
         const bindRow = (row) => {
             const onProductChange = async () => {
                 const select = row.querySelector('[data-sale-product]');
@@ -969,16 +1010,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 const baseHint = row.querySelector('[data-sale-base-hint]');
                 const baseInput = row.querySelector('[data-sale-qty]');
                 const selected = select?.selectedOptions[0];
+                const stock = parseFloat(selected?.getAttribute('data-stock') || '0');
+
+                if (selected?.value && (!Number.isFinite(stock) || stock <= 0)) {
+                    select.value = '';
+                    if (stockInput) stockInput.value = '';
+                    stockError(row, window.tcbLabels?.outOfStock || 'Out of stock');
+                    fillMeasures(row, null);
+                    recalc();
+                    return;
+                }
+
                 const listed = await resolveListedPrice(selected);
                 const unit = selected?.getAttribute('data-unit') || '';
-                const stock = selected?.getAttribute('data-stock');
 
                 if (priceInput && listed) {
                     priceInput.value = listed;
                 }
                 if (stockInput) {
-                    const qty = parseFloat(stock || '0');
-                    stockInput.value = Number.isFinite(qty) ? qty.toFixed(3) : '';
+                    stockInput.value = Number.isFinite(stock) ? stock.toFixed(3) : '';
                 }
                 if (baseHint) {
                     baseHint.textContent = unit || '\u00A0';
@@ -987,14 +1037,44 @@ document.addEventListener('DOMContentLoaded', () => {
                     baseInput.setAttribute('data-sale-base-unit', unit);
                 }
                 fillMeasures(row, selected);
+                validateRowStock(row);
                 recalc();
             };
 
             row.querySelector('[data-sale-product]')?.addEventListener('change', onProductChange);
-            row.querySelector('[data-sale-measure]')?.addEventListener('change', recalc);
-            row.querySelector('[data-sale-entry-qty]')?.addEventListener('input', recalc);
+            row.querySelector('[data-sale-measure]')?.addEventListener('change', () => {
+                recalc();
+                validateRowStock(row);
+            });
+            row.querySelector('[data-sale-entry-qty]')?.addEventListener('input', () => {
+                recalc();
+                validateRowStock(row);
+            });
             row.querySelector('[data-sale-price]')?.addEventListener('input', recalc);
         };
+
+        const locationSelect = form.querySelector('select[name="location_id"]');
+        locationSelect?.addEventListener('change', () => {
+            const url = new URL(window.location.href);
+            if (locationSelect.value) {
+                url.searchParams.set('location_id', locationSelect.value);
+            } else {
+                url.searchParams.delete('location_id');
+            }
+            window.location.assign(url.toString());
+        });
+
+        form.addEventListener('submit', (event) => {
+            let ok = true;
+            lines?.querySelectorAll('[data-sale-line]').forEach((row) => {
+                if (!validateRowStock(row)) {
+                    ok = false;
+                }
+            });
+            if (!ok) {
+                event.preventDefault();
+            }
+        });
 
         lines?.querySelectorAll('[data-sale-line]').forEach((row) => {
             bindRow(row);

@@ -1678,5 +1678,11 @@
     "Today's sold amount": "আজকের বিক্রয়ের টাকা",
     ":count sales · qty :qty": ":countটি বিক্রয় · পরিমাণ :qty",
     "vs yesterday": "গতকালের তুলনায়",
-    "View today's sales": "আজকের বিক্রয় দেখুন"
+    "View today's sales": "আজকের বিক্রয় দেখুন",
+    "Insufficient stock for this operation.": "এই অপারেশনের জন্য পর্যাপ্ত স্টক নেই।",
+    "Out of stock": "স্টক নেই",
+    "Only products with available stock can be selected. Unit price fills from the product price and can be changed.": "শুধু যেসব পণ্যে স্টক আছে সেগুলোই বেছে নেওয়া যাবে। একক মূল্য পণ্যের দাম থেকে আসে এবং বদলানো যায়।",
+    "Select a location first. Products without stock at that location cannot be sold.": "আগে লোকেশন বেছে নিন। যে লোকেশনে স্টক নেই, সেখান থেকে বিক্রয় করা যাবে না।",
+    "This product has no stock. Choose another product.": "এই পণ্যে স্টক নেই। অন্য পণ্য বেছে নিন।",
+    "Must be greater than 0 to sell": "বিক্রয় করতে স্টক ০-এর বেশি হতে হবে"
 }

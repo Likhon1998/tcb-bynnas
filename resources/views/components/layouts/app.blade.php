@@ -44,6 +44,9 @@
             bosta: @json(__('Bosta')),
             loading: @json(__('Loading…')),
             loadDetailsFailed: @json(__('Unable to load details.')),
+            outOfStock: @json(__('This product has no stock. Choose another product.')),
+            insufficientStock: @json(__('Insufficient stock for this operation.')),
+            selectLocationFirst: @json(__('Select a location first. Products without stock at that location cannot be sold.')),
         };
     </script>
     <script>

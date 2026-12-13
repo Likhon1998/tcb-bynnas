@@ -64,10 +64,16 @@
         <div class="mb-4 flex items-center justify-between gap-3">
             <div>
                 <h3 class="text-sm font-extrabold text-ink">{{ __('Products sold') }}</h3>
-                <p class="text-xs font-medium text-ink-muted">{{ __('Add all products for this post together. Unit price fills from the product price and can be changed.') }}</p>
+                <p class="text-xs font-medium text-ink-muted">{{ __('Only products with available stock can be selected. Unit price fills from the product price and can be changed.') }}</p>
             </div>
             <x-button type="button" variant="secondary" size="sm" data-add-sale-line><x-icon name="plus" :size="14" /> {{ __('Add product') }}</x-button>
         </div>
+
+        @if (! $selectedLocationId && $locations->count() > 1)
+            <x-alert type="warning" class="mb-3">
+                {{ __('Select a location first. Products without stock at that location cannot be sold.') }}
+            </x-alert>
+        @endif
 
         <div class="space-y-3" data-sale-lines>
             @foreach ($oldItems as $index => $item)
@@ -81,6 +87,12 @@
                         <select name="items[{{ $index }}][product_id]" class="ui-input" data-sale-product required>
                             <option value="">{{ __('Select product') }}</option>
                             @foreach ($products as $product)
+                                @php
+                                    $optionStock = (float) ($stockMap[$product->id] ?? 0);
+                                    $isSelected = (string) ($item['product_id'] ?? '') === (string) $product->id;
+                                    $outOfStock = $optionStock <= 0;
+                                    $optionPrice = $priceMap[$product->id] ?? ((float) $product->default_selling_price > 0 ? $product->default_selling_price : null);
+                                @endphp
                                 <option
                                     value="{{ $product->id }}"
                                     data-price="{{ $priceMap[$product->id] ?? ((float) $product->default_selling_price > 0 ? number_format((float) $product->default_selling_price, 2, '.', '') : '') }}"
@@ -90,23 +102,25 @@
                                     data-base-qty-per-piece="{{ $product->base_qty_per_piece ?: 1 }}"
                                     data-pack-name="{{ $product->packName() }}"
                                     data-piece-name="{{ $product->pieceName() }}"
-                                    @selected((string) ($item['product_id'] ?? '') === (string) $product->id)
+                                    @selected($isSelected)
+                                    @disabled($outOfStock && ! $isSelected)
                                 >
                                     {{ $product->name }}
                                     @if ($product->brand)
                                         ({{ $product->brand->name }})
                                     @endif
-                                    — {{ __('Stock') }}: {{ number_format((float) ($stockMap[$product->id] ?? 0), 3) }} {{ $product->unit?->abbreviation }}
-                                    @php
-                                        $optionPrice = $priceMap[$product->id] ?? ((float) $product->default_selling_price > 0 ? $product->default_selling_price : null);
-                                    @endphp
-                                    @if (! empty($optionPrice))
-                                        — {{ number_format((float) $optionPrice, 2) }}/{{ $product->unit?->abbreviation }}
+                                    @if ($outOfStock)
+                                        — {{ __('Out of stock') }}
+                                    @else
+                                        — {{ __('Available stock') }}: {{ number_format($optionStock, 3) }} {{ $product->unit?->abbreviation }}
+                                        @if (! empty($optionPrice))
+                                            — {{ number_format((float) $optionPrice, 2) }}/{{ $product->unit?->abbreviation }}
+                                        @endif
                                     @endif
                                 </option>
                             @endforeach
                         </select>
-                        <p class="sale-line-meta">&nbsp;</p>
+                        <p class="sale-line-meta text-rose-600" data-sale-stock-error hidden></p>
                     </div>
                     <div class="sale-line-field">
                         <label class="sale-line-label">{{ __('Sell as') }}</label>
@@ -154,9 +168,9 @@
                         <p class="sale-line-meta" data-sale-base-hint>{{ $selectedProduct?->unit?->abbreviation ?: ' ' }}</p>
                     </div>
                     <div class="sale-line-field">
-                        <label class="sale-line-label">{{ __('Stock') }}</label>
+                        <label class="sale-line-label">{{ __('Available stock') }}</label>
                         <input type="text" class="ui-input bg-white font-bold text-brand-700" data-sale-stock readonly value="{{ $selectedStock !== '' ? number_format((float) $selectedStock, 3) : '' }}">
-                        <p class="sale-line-meta">&nbsp;</p>
+                        <p class="sale-line-meta">{{ __('Must be greater than 0 to sell') }}</p>
                     </div>
                     <div class="sale-line-field">
                         <label class="sale-line-label">{{ __('Unit price') }}</label>

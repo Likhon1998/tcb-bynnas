@@ -72,7 +72,7 @@ class InventoryService
             $after = bcadd($before, $change, 3);
 
             if (! $allowNegative && bccomp($after, '0', 3) < 0) {
-                throw new RuntimeException('Insufficient stock for this operation.');
+                throw new RuntimeException(__('Insufficient stock for this operation.'));
             }
 
             $inventory->update([
