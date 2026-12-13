@@ -38,15 +38,24 @@
                         <option value="{{ $period['value'] }}" @selected($filters['period'] === $period['value'])>{{ __($period['label']) }}</option>
                     @endforeach
                 </x-form.select>
-                <div class="report-date-range">
-                    <label class="report-date-field">
-                        <span>{{ __('From') }}</span>
-                        <input type="date" name="date_from" value="{{ $filters['date_from'] ?: $report['range']->from }}" class="ui-input !min-h-8" title="{{ __('From') }}">
-                    </label>
-                    <label class="report-date-field">
-                        <span>{{ __('To') }}</span>
-                        <input type="date" name="date_to" value="{{ $filters['date_to'] ?: $report['range']->to }}" class="ui-input !min-h-8" title="{{ __('To') }}">
-                    </label>
+                <div class="report-date-range" title="{{ __('Date range') }}">
+                    <input
+                        type="date"
+                        name="date_from"
+                        value="{{ $filters['date_from'] ?: $report['range']->from }}"
+                        class="ui-input report-date-input"
+                        aria-label="{{ __('From') }}"
+                        title="{{ __('From') }}"
+                    >
+                    <span class="report-date-sep" aria-hidden="true">–</span>
+                    <input
+                        type="date"
+                        name="date_to"
+                        value="{{ $filters['date_to'] ?: $report['range']->to }}"
+                        class="ui-input report-date-input"
+                        aria-label="{{ __('To') }}"
+                        title="{{ __('To') }}"
+                    >
                 </div>
             @endunless
             @if ($report['type']->usesLocationFilter())
