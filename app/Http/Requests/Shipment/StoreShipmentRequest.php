@@ -64,6 +64,26 @@ class StoreShipmentRequest extends FormRequest
             if ($this->filled('location_id') && ! LocationAccess::canAccess($this->user(), (int) $this->input('location_id'))) {
                 $validator->errors()->add('location_id', 'You cannot use a location you are not assigned to.');
             }
+
+            $items = collect($this->input('items', []));
+            $productIds = $items->pluck('product_id')->filter()->map(fn ($id) => (int) $id)->unique()->values();
+            $tracking = Product::query()
+                ->whereIn('id', $productIds)
+                ->pluck('tracks_expiry', 'id');
+
+            foreach ($items as $index => $item) {
+                $productId = (int) ($item['product_id'] ?? 0);
+                if (! $productId || ! ($tracking[$productId] ?? false)) {
+                    continue;
+                }
+
+                if (! filled($item['expires_on'] ?? null)) {
+                    $validator->errors()->add(
+                        "items.$index.expires_on",
+                        __('Expiry date is required for products that track expiry.')
+                    );
+                }
+            }
         });
     }
 
@@ -92,6 +112,7 @@ class StoreShipmentRequest extends FormRequest
             'items.*.received_quantity' => ['required', 'numeric', 'min:0'],
             'items.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string', 'max:1000'],
+            'items.*.expires_on' => ['nullable', 'date'],
 
             'workers' => ['nullable', 'array'],
             'workers.*.worker_name' => ['nullable', 'string', 'max:255'],

@@ -9,6 +9,7 @@
             <div class="page-toolbar-actions">
                 <x-button href="{{ route('inventory.ledger') }}" variant="secondary" size="sm">{{ __('Ledger') }}</x-button>
                 <x-button href="{{ route('inventory.low-stock') }}" variant="secondary" size="sm">{{ __('Low stock') }}</x-button>
+                <x-button href="{{ route('inventory.expiry') }}" variant="secondary" size="sm">{{ __('Expiry') }}</x-button>
                 <x-button href="{{ route('inventory.opening.create') }}" variant="secondary" size="sm">{{ __('Opening stock') }}</x-button>
                 <x-button href="{{ route('wastages.create') }}" variant="secondary" size="sm">
                     <x-icon name="trash-2" :size="14" /> {{ __('Wastage') }}

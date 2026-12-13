@@ -350,7 +350,12 @@
                 placeholder="0"
                 inputmode="decimal"
             />
+            <x-form.select name="tracks_expiry" :label="__('Tracks expiry date')" required>
+                <option value="0" @selected(! old('tracks_expiry', $product->tracks_expiry))>{{ __('No') }}</option>
+                <option value="1" @selected((bool) old('tracks_expiry', $product->tracks_expiry))>{{ __('Yes — require expiry on receive') }}</option>
+            </x-form.select>
         </div>
+        <p class="form-section-hint mt-2">{{ __('When enabled, chalan and opening stock must include an expiry date. Managers only see lots for their own location.') }}</p>
     </section>
 
     <section class="form-section">

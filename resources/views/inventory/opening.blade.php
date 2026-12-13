@@ -28,15 +28,20 @@
                 @enderror
 
                 <div class="space-y-3" data-lines>
-                    @php $oldItems = old('items', [['product_id' => '', 'quantity' => '', 'notes' => '']]); @endphp
+                    @php $oldItems = old('items', [['product_id' => '', 'quantity' => '', 'notes' => '', 'expires_on' => '']]); @endphp
                     @foreach ($oldItems as $index => $item)
-                        <div class="grid gap-3 rounded-2xl bg-surface p-3 md:grid-cols-[1.4fr_0.7fr_1fr_auto]" data-line>
+                        @php $selectedProduct = $products->firstWhere('id', $item['product_id'] ?? null); @endphp
+                        <div class="grid gap-3 rounded-2xl bg-surface p-3 md:grid-cols-[1.3fr_0.7fr_0.9fr_1fr_auto]" data-line>
                             <div>
                                 <label class="ui-label">{{ __('Product') }}</label>
-                                <select name="items[{{ $index }}][product_id]" class="ui-input" required>
+                                <select name="items[{{ $index }}][product_id]" class="ui-input" data-opening-product required>
                                     <option value="">{{ __('Select product') }}</option>
                                     @foreach ($products as $product)
-                                        <option value="{{ $product->id }}" @selected((string) ($item['product_id'] ?? '') === (string) $product->id)>
+                                        <option
+                                            value="{{ $product->id }}"
+                                            data-tracks-expiry="{{ $product->tracks_expiry ? '1' : '0' }}"
+                                            @selected((string) ($item['product_id'] ?? '') === (string) $product->id)
+                                        >
                                             {{ $product->name }} ({{ $product->unit?->abbreviation }})
                                         </option>
                                     @endforeach
@@ -45,6 +50,10 @@
                             <div>
                                 <label class="ui-label">{{ __('Quantity') }}</label>
                                 <input type="number" step="0.001" min="0.001" name="items[{{ $index }}][quantity]" value="{{ $item['quantity'] ?? '' }}" class="ui-input" required>
+                            </div>
+                            <div data-opening-expiry @style(['display: none' => ! ($selectedProduct?->tracks_expiry || filled($item['expires_on'] ?? null))])>
+                                <label class="ui-label">{{ __('Expiry date') }}</label>
+                                <input type="date" name="items[{{ $index }}][expires_on]" value="{{ $item['expires_on'] ?? '' }}" class="ui-input" data-opening-expiry-input @if ($selectedProduct?->tracks_expiry) required @endif>
                             </div>
                             <div>
                                 <label class="ui-label">{{ __('Notes') }}</label>
@@ -70,19 +79,23 @@
     </div>
 
     <template id="inventory-line-template">
-        <div class="grid gap-3 rounded-2xl bg-surface p-3 md:grid-cols-[1.4fr_0.7fr_1fr_auto]" data-line>
+        <div class="grid gap-3 rounded-2xl bg-surface p-3 md:grid-cols-[1.3fr_0.7fr_0.9fr_1fr_auto]" data-line>
             <div>
                 <label class="ui-label">{{ __('Product') }}</label>
-                <select name="items[__INDEX__][product_id]" class="ui-input" required>
+                <select name="items[__INDEX__][product_id]" class="ui-input" data-opening-product required>
                     <option value="">{{ __('Select product') }}</option>
                     @foreach ($products as $product)
-                        <option value="{{ $product->id }}">{{ $product->name }} ({{ $product->unit?->abbreviation }})</option>
+                        <option value="{{ $product->id }}" data-tracks-expiry="{{ $product->tracks_expiry ? '1' : '0' }}">{{ $product->name }} ({{ $product->unit?->abbreviation }})</option>
                     @endforeach
                 </select>
             </div>
             <div>
                 <label class="ui-label">{{ __('Quantity') }}</label>
                 <input type="number" step="0.001" min="0.001" name="items[__INDEX__][quantity]" class="ui-input" required>
+            </div>
+            <div data-opening-expiry style="display:none">
+                <label class="ui-label">{{ __('Expiry date') }}</label>
+                <input type="date" name="items[__INDEX__][expires_on]" class="ui-input" data-opening-expiry-input>
             </div>
             <div>
                 <label class="ui-label">{{ __('Notes') }}</label>

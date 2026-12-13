@@ -36,8 +36,14 @@ class ProductFactory extends Factory
             'default_cost' => fake()->randomFloat(2, 10, 500),
             'default_selling_price' => 0,
             'reorder_level' => 10,
+            'tracks_expiry' => false,
             'is_active' => true,
         ];
+    }
+
+    public function withExpiry(): static
+    {
+        return $this->state(fn () => ['tracks_expiry' => true]);
     }
 
     public function inactive(): static

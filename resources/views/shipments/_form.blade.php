@@ -8,9 +8,10 @@
             'received_quantity' => $item->received_quantity,
             'unit_cost' => $item->unit_cost,
             'notes' => $item->notes,
+            'expires_on' => $item->expires_on?->format('Y-m-d'),
         ])->values()->all();
     }
-    $oldItems = $oldItems ?: [['product_id' => '', 'expected_quantity' => '', 'received_quantity' => '', 'unit_cost' => '', 'notes' => '']];
+    $oldItems = $oldItems ?: [['product_id' => '', 'expected_quantity' => '', 'received_quantity' => '', 'unit_cost' => '', 'notes' => '', 'expires_on' => '']];
 
     $oldWorkers = old('workers');
     if ($oldWorkers === null && $isEdit) {
@@ -197,6 +198,7 @@
                                             data-pieces-per-carton="{{ $product->pieces_per_carton ?: 1 }}"
                                             data-base-qty-per-piece="{{ $product->base_qty_per_piece ?: 1 }}"
                                             data-pack-summary="{{ $product->packSummary() }}"
+                                            data-tracks-expiry="{{ $product->tracks_expiry ? '1' : '0' }}"
                                             @selected((string) ($item['product_id'] ?? '') === (string) $product->id)
                                         >
                                             {{ $product->name }} ({{ $product->sku }})
@@ -204,6 +206,25 @@
                                     @endforeach
                                 </select>
                                 @error("items.$index.product_id")
+                                    <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div
+                                class="receive-field receive-field-expiry"
+                                data-expiry-field
+                                @style(['display: none' => ! ($selectedProduct?->tracks_expiry || filled($item['expires_on'] ?? null))])
+                            >
+                                <label class="ui-label">{{ __('Expiry date') }} <span class="text-red-500">*</span></label>
+                                <input
+                                    type="date"
+                                    name="items[{{ $index }}][expires_on]"
+                                    value="{{ $item['expires_on'] ?? '' }}"
+                                    class="ui-input receive-control"
+                                    data-expiry-input
+                                    @if ($selectedProduct?->tracks_expiry) required @endif
+                                >
+                                @error("items.$index.expires_on")
                                     <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                 @enderror
                             </div>
@@ -336,11 +357,16 @@
                                 data-pieces-per-carton="{{ $product->pieces_per_carton ?: 1 }}"
                                 data-base-qty-per-piece="{{ $product->base_qty_per_piece ?: 1 }}"
                                 data-pack-summary="{{ $product->packSummary() }}"
+                                data-tracks-expiry="{{ $product->tracks_expiry ? '1' : '0' }}"
                             >
                                 {{ $product->name }} ({{ $product->sku }})
                             </option>
                         @endforeach
                     </select>
+                </div>
+                <div class="receive-field receive-field-expiry" data-expiry-field style="display:none">
+                    <label class="ui-label">{{ __('Expiry date') }} <span class="text-red-500">*</span></label>
+                    <input type="date" name="items[__INDEX__][expires_on]" class="ui-input receive-control" data-expiry-input>
                 </div>
                 <div class="receive-field receive-field-qty">
                     <label class="ui-label" data-pack-qty-label>

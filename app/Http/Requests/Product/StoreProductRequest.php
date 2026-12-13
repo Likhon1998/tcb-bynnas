@@ -32,6 +32,7 @@ class StoreProductRequest extends FormRequest
             'default_cost' => ['nullable', 'numeric', 'min:0'],
             'default_selling_price' => ['nullable', 'numeric', 'min:0'],
             'reorder_level' => ['nullable', 'numeric', 'min:0'],
+            'tracks_expiry' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],
         ];
     }
@@ -41,6 +42,7 @@ class StoreProductRequest extends FormRequest
         $this->merge([
             'sku' => strtoupper(trim((string) $this->input('sku'))),
             'is_active' => $this->boolean('is_active'),
+            'tracks_expiry' => $this->boolean('tracks_expiry'),
             'default_cost' => 0,
             'default_selling_price' => $this->filled('default_selling_price') ? $this->input('default_selling_price') : 0,
             'reorder_level' => $this->input('reorder_level', 0) ?: 0,

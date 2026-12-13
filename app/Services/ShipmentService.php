@@ -19,6 +19,7 @@ class ShipmentService
 {
     public function __construct(
         private readonly InventoryService $inventoryService,
+        private readonly InventoryLotService $inventoryLotService,
         private readonly ActivityLogger $activityLogger,
     ) {
     }
@@ -198,6 +199,21 @@ class ShipmentService
                     'quantity' => $received,
                     'unit_price' => $item->unit_cost,
                 ];
+
+                if ($item->expires_on) {
+                    $this->inventoryLotService->recordInbound(
+                        locationId: (int) $shipment->location_id,
+                        productId: (int) $item->product_id,
+                        quantity: $received,
+                        expiresOn: $item->expires_on->toDateString(),
+                        actor: $actor,
+                        source: $shipment,
+                    );
+                } elseif ($item->product?->tracks_expiry) {
+                    throw new InvalidArgumentException(
+                        __('Expiry date is required for products that track expiry.')
+                    );
+                }
             }
 
             if ($lines !== []) {
@@ -439,6 +455,7 @@ class ShipmentService
                 'unit_cost' => $unitCost,
                 'line_total' => $received * $unitCost,
                 'notes' => $item['notes'] ?? null,
+                'expires_on' => filled($item['expires_on'] ?? null) ? $item['expires_on'] : null,
             ]);
         }
     }

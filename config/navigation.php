@@ -85,6 +85,7 @@ return [
                     'inventory.show',
                     'inventory.ledger',
                     'inventory.low-stock',
+                    'inventory.expiry',
                     'inventory.opening.*',
                 ],
             ],

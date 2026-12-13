@@ -667,6 +667,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const refresh = () => {
                 const selected = select?.selectedOptions?.[0];
                 const packName = selected?.getAttribute('data-pack-name') || window.tcbLabels?.pack || 'Pack';
+                const tracksExpiry = selected?.getAttribute('data-tracks-expiry') === '1';
+                const expiryField = row.querySelector('[data-expiry-field]');
+                const expiryInput = row.querySelector('[data-expiry-input]');
 
                 if (unitCost) {
                     unitCost.value = selected?.getAttribute('data-cost') || '';
@@ -677,6 +680,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (packQtyLabel) {
                     packQtyLabel.innerHTML = `${packQtyLabelTemplate.replaceAll(':pack', packName)} <span class="text-red-500">*</span>`;
+                }
+                if (expiryField) {
+                    expiryField.style.display = tracksExpiry ? '' : 'none';
+                }
+                if (expiryInput) {
+                    expiryInput.required = tracksExpiry;
+                    if (! tracksExpiry) {
+                        expiryInput.value = '';
+                    }
                 }
                 syncReceiveQty(row);
             };
@@ -1191,6 +1203,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const template = document.getElementById('inventory-line-template')
             || document.getElementById('inventory-adjust-line-template');
 
+        const syncOpeningExpiry = (row) => {
+            const select = row.querySelector('[data-opening-product]');
+            if (!select) {
+                return;
+            }
+            const tracksExpiry = select.selectedOptions?.[0]?.getAttribute('data-tracks-expiry') === '1';
+            const expiryWrap = row.querySelector('[data-opening-expiry]');
+            const expiryInput = row.querySelector('[data-opening-expiry-input]');
+            if (expiryWrap) {
+                expiryWrap.style.display = tracksExpiry ? '' : 'none';
+            }
+            if (expiryInput) {
+                expiryInput.required = tracksExpiry;
+                if (! tracksExpiry) {
+                    expiryInput.value = '';
+                }
+            }
+        };
+
         form.querySelector('[data-add-line]')?.addEventListener('click', () => {
             if (!lines || !template) {
                 return;
@@ -1198,8 +1229,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const index = lines.querySelectorAll('[data-line]').length;
             lines.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', String(index)));
+            const row = lines.lastElementChild;
+            if (row) {
+                syncOpeningExpiry(row);
+            }
             window.refreshLucideIcons?.();
         });
+
+        lines?.addEventListener('change', (event) => {
+            const select = event.target.closest('[data-opening-product]');
+            if (!select) {
+                return;
+            }
+            const row = select.closest('[data-line]');
+            if (row) {
+                syncOpeningExpiry(row);
+            }
+        });
+
+        lines?.querySelectorAll('[data-line]').forEach((row) => syncOpeningExpiry(row));
 
         lines?.addEventListener('click', (event) => {
             const button = event.target.closest('[data-remove-line]');

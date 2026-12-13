@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\ShipmentStatus;
+use App\Models\InventoryLot;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Services\InventoryLedgerService;
@@ -54,6 +55,35 @@ class AppAlerts
                     'body' => __(':count product line(s) are at or below reorder level.', ['count' => $lowStock]),
                     'url' => route('inventory.low-stock'),
                     'count' => $lowStock,
+                ];
+            }
+
+            $expiryBase = LocationAccess::constrain(InventoryLot::query()->activeQty(), $user);
+            $expired = (clone $expiryBase)->expired()->count();
+            $expiringSoon = (clone $expiryBase)->expiringSoon()->count();
+
+            if ($expired > 0) {
+                $alerts[] = [
+                    'key' => 'expired_lots',
+                    'type' => 'danger',
+                    'title' => __('Expired stock'),
+                    'body' => __(':count lot(s) are past expiry at your locations.', ['count' => $expired]),
+                    'url' => route('inventory.expiry', ['status' => 'expired']),
+                    'count' => $expired,
+                ];
+            }
+
+            if ($expiringSoon > 0) {
+                $alerts[] = [
+                    'key' => 'expiring_lots',
+                    'type' => 'warning',
+                    'title' => __('Expiring soon'),
+                    'body' => __(':count lot(s) expire within :days days.', [
+                        'count' => $expiringSoon,
+                        'days' => InventoryLot::NEAR_DAYS,
+                    ]),
+                    'url' => route('inventory.expiry', ['status' => 'soon']),
+                    'count' => $expiringSoon,
                 ];
             }
         }

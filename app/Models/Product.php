@@ -31,6 +31,7 @@ class Product extends Model
         'default_cost',
         'default_selling_price',
         'reorder_level',
+        'tracks_expiry',
         'is_active',
     ];
 
@@ -42,8 +43,14 @@ class Product extends Model
             'reorder_level' => 'decimal:3',
             'pieces_per_carton' => 'integer',
             'base_qty_per_piece' => 'decimal:3',
+            'tracks_expiry' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function inventoryLots(): HasMany
+    {
+        return $this->hasMany(InventoryLot::class);
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder

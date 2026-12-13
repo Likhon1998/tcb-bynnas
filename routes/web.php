@@ -114,6 +114,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('inventory', [InventoryController::class, 'index'])->name('inventory.index');
         Route::get('inventory/ledger', [InventoryController::class, 'ledger'])->name('inventory.ledger');
         Route::get('inventory/low-stock', [InventoryController::class, 'lowStock'])->name('inventory.low-stock');
+        Route::get('inventory/expiry', [InventoryController::class, 'expiry'])->name('inventory.expiry');
         Route::get('inventory/opening', [InventoryController::class, 'createOpening'])->name('inventory.opening.create');
         Route::post('inventory/opening', [InventoryController::class, 'storeOpening'])->name('inventory.opening.store');
         Route::get('inventory/adjustments/create', [InventoryController::class, 'createAdjustment'])->name('inventory.adjustments.create');

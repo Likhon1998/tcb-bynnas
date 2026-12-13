@@ -17,6 +17,7 @@ class ShipmentItem extends Model
         'unit_cost',
         'line_total',
         'notes',
+        'expires_on',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class ShipmentItem extends Model
             'quantity' => 'decimal:3',
             'unit_cost' => 'decimal:2',
             'line_total' => 'decimal:2',
+            'expires_on' => 'date',
         ];
     }
 

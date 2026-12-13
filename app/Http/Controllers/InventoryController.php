@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\InventoryTransactionType;
 use App\Http\Requests\Inventory\StoreOpeningStockRequest;
 use App\Http\Requests\Inventory\StoreStockAdjustmentRequest;
+use App\Models\InventoryLot;
 use App\Models\InventoryTransaction;
 use App\Models\Location;
 use App\Models\LocationInventory;
@@ -226,6 +227,37 @@ class InventoryController extends Controller
             'locations' => LocationAccess::accessibleLocations($request->user()),
             'filters' => [
                 'location_id' => $forcedLocationId ? (string) $forcedLocationId : $request->string('location_id')->toString(),
+            ],
+        ]);
+    }
+
+    public function expiry(Request $request): View
+    {
+        $forcedLocationId = LocationAccess::forceLocationId($request->user(), $request->integer('location_id') ?: null);
+        $status = $request->string('status')->toString() ?: 'all';
+
+        $query = LocationAccess::constrain(
+            InventoryLot::query()->with(['product.unit', 'location'])->activeQty(),
+            $request->user()
+        )->orderBy('expires_on');
+
+        if ($forcedLocationId) {
+            $query->where('location_id', $forcedLocationId);
+        }
+
+        $query = match ($status) {
+            'expired' => $query->expired(),
+            'soon' => $query->expiringSoon(),
+            'ok' => $query->whereDate('expires_on', '>', now()->addDays(InventoryLot::NEAR_DAYS)->toDateString()),
+            default => $query,
+        };
+
+        return view('inventory.expiry', [
+            'lots' => $query->paginate(40)->withQueryString(),
+            'locations' => LocationAccess::accessibleLocations($request->user()),
+            'filters' => [
+                'location_id' => $forcedLocationId ? (string) $forcedLocationId : $request->string('location_id')->toString(),
+                'status' => $status,
             ],
         ]);
     }

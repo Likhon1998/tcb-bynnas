@@ -13,12 +13,13 @@ class StockAdjustmentService
 {
     public function __construct(
         private readonly InventoryService $inventoryService,
+        private readonly InventoryLotService $inventoryLotService,
         private readonly ActivityLogger $activityLogger,
     ) {
     }
 
     /**
-     * @param  array<int, array{product_id:int, quantity:string|float|int, notes?:string|null}>  $lines
+     * @param  array<int, array{product_id:int, quantity:string|float|int, notes?:string|null, expires_on?:string|null}>  $lines
      */
     public function recordOpeningStock(
         int $locationId,
@@ -32,6 +33,7 @@ class StockAdjustmentService
             'product_id' => (int) $line['product_id'],
             'signed' => abs((float) $line['quantity']),
             'notes' => $line['notes'] ?? null,
+            'expires_on' => filled($line['expires_on'] ?? null) ? $line['expires_on'] : null,
             'type' => InventoryTransactionType::OpeningBalance,
         ])->all();
 
@@ -115,7 +117,7 @@ class StockAdjustmentService
     }
 
     /**
-     * @param  array<int, array{product_id:int, signed:float, notes?:string|null, type:InventoryTransactionType}>  $lines
+     * @param  array<int, array{product_id:int, signed:float, notes?:string|null, type:InventoryTransactionType, expires_on?:string|null}>  $lines
      */
     private function post(
         int $locationId,
@@ -180,6 +182,17 @@ class StockAdjustmentService
                     'quantity_after' => $transaction->quantity_after,
                     'reason' => $line['notes'] ?? $reason,
                 ]);
+
+                if ($mode === 'opening' && $line['signed'] > 0 && filled($line['expires_on'] ?? null)) {
+                    $this->inventoryLotService->recordInbound(
+                        locationId: $locationId,
+                        productId: (int) $line['product_id'],
+                        quantity: $line['signed'],
+                        expiresOn: (string) $line['expires_on'],
+                        actor: $actor,
+                        source: $adjustment,
+                    );
+                }
             }
 
             $this->activityLogger->log(

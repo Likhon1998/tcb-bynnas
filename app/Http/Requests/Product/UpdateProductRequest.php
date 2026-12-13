@@ -38,6 +38,7 @@ class UpdateProductRequest extends FormRequest
             'remove_image' => ['sometimes', 'boolean'],
             'default_selling_price' => ['nullable', 'numeric', 'min:0'],
             'reorder_level' => ['nullable', 'numeric', 'min:0'],
+            'tracks_expiry' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],
         ];
     }
@@ -50,6 +51,7 @@ class UpdateProductRequest extends FormRequest
                 ? ($this->filled('default_selling_price') ? $this->input('default_selling_price') : 0)
                 : $this->route('product')?->default_selling_price,
             'is_active' => $this->boolean('is_active'),
+            'tracks_expiry' => $this->boolean('tracks_expiry'),
             'remove_image' => $this->boolean('remove_image'),
             'reorder_level' => $this->input('reorder_level', 0) ?: 0,
             'product_brand_id' => $this->filled('product_brand_id') ? $this->input('product_brand_id') : null,
