@@ -1407,7 +1407,7 @@
     "This chalan is waiting for admin approval. Stock will be added after admin checks the chalan and live product.": "এই চালান অ্যাডমিন অনুমোদনের অপেক্ষায় আছে। অ্যাডমিন চালান ও লাইভ পণ্য মিলিয়ে দেখার পর স্টক যোগ হবে।",
     "This chalan was sent back.": "এই চালান ফেরত পাঠানো হয়েছে।",
     "Correct it and save to send it for admin approval again.": "সংশোধন করে সেভ করলে আবার অ্যাডমিন অনুমোদনের জন্য যাবে।",
-    "Approved by": "অনুমোদন করেছেন",
+    "Approved by": "অনুমোদনকারী",
     "Not approved yet": "এখনো অনুমোদিত হয়নি",
     "Sent back by": "ফেরত পাঠিয়েছেন",
     "Record the chalan for admin approval": "অ্যাডমিন অনুমোদনের জন্য চালান লিখুন",
@@ -1684,5 +1684,8 @@
     "Only products with available stock can be selected. Unit price fills from the product price and can be changed.": "শুধু যেসব পণ্যে স্টক আছে সেগুলোই বেছে নেওয়া যাবে। একক মূল্য পণ্যের দাম থেকে আসে এবং বদলানো যায়।",
     "Select a location first. Products without stock at that location cannot be sold.": "আগে লোকেশন বেছে নিন। যে লোকেশনে স্টক নেই, সেখান থেকে বিক্রয় করা যাবে না।",
     "This product has no stock. Choose another product.": "এই পণ্যে স্টক নেই। অন্য পণ্য বেছে নিন।",
-    "Must be greater than 0 to sell": "বিক্রয় করতে স্টক ০-এর বেশি হতে হবে"
+    "Must be greater than 0 to sell": "বিক্রয় করতে স্টক ০-এর বেশি হতে হবে",
+    "Checked by": "যাচাইকারী",
+    "Name & signature": "নাম ও স্বাক্ষর",
+    "Showing first :shown of :total rows for one-page print.": "এক পৃষ্ঠার জন্য প্রথম :shownটি দেখানো হচ্ছে (মোট :total)।"
 }

@@ -125,10 +125,25 @@
             letter-spacing: 0.05em;
         }
         tbody tr:nth-child(even) td { background: #f8faf9; }
+        .sign-block {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-top: 48px;
+            page-break-inside: avoid;
+        }
+        .sign-item { text-align: center; }
+        .sign-line {
+            border-top: 1px solid #30415D;
+            margin: 36px 12px 6px;
+        }
+        .sign-role { font-size: 13px; font-weight: 800; color: var(--brand); }
+        .sign-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
         @media print {
             .actions { display: none; }
             body { padding: 0; }
             .sheet { border: 0; border-radius: 0; }
+            @page { size: A4; margin: 12mm; }
         }
         @media (max-width: 900px) {
             .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -190,6 +205,24 @@
                     @endforelse
                 </tbody>
             </table>
+
+            <div class="sign-block">
+                <div class="sign-item">
+                    <div class="sign-line"></div>
+                    <div class="sign-role">{{ __('Prepared by') }}</div>
+                    <div class="sign-hint">{{ __('Name & signature') }}</div>
+                </div>
+                <div class="sign-item">
+                    <div class="sign-line"></div>
+                    <div class="sign-role">{{ __('Checked by') }}</div>
+                    <div class="sign-hint">{{ __('Name & signature') }}</div>
+                </div>
+                <div class="sign-item">
+                    <div class="sign-line"></div>
+                    <div class="sign-role">{{ __('Approved by') }}</div>
+                    <div class="sign-hint">{{ __('Name & signature') }}</div>
+                </div>
+            </div>
         </div>
     </div>
 </body>

@@ -159,7 +159,11 @@ class FinalSystemWorkflowTest extends TestCase
             app(SaleService::class)->confirm($oversell, $owner);
             $this->fail('Oversell should fail.');
         } catch (\Throwable $e) {
-            $this->assertStringContainsString('Insufficient', $e->getMessage());
+            $this->assertTrue(
+                str_contains($e->getMessage(), 'Insufficient')
+                || str_contains($e->getMessage(), 'পর্যাপ্ত স্টক'),
+                $e->getMessage()
+            );
         }
         $this->assertSame('90.000', $this->onHand($locationOne->id, $product->id));
 

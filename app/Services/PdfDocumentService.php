@@ -35,38 +35,56 @@ class PdfDocumentService
         $defaultFontConfig = (new FontVariables)->getDefaults();
         $fontData = $defaultFontConfig['fontdata'];
 
-        $customFontDir = resource_path('fonts');
-        $hasBangla = is_file($customFontDir.DIRECTORY_SEPARATOR.'NotoSansBengali-Regular.ttf');
+        // FreeSerif ships with mPDF and shapes Bangla correctly.
+        // FreeSerifBold / Noto Sans Bengali Bold often lack Bangla glyphs → □□□ boxes.
+        $fontData['freeserif'] = [
+            'R' => 'FreeSerif.ttf',
+            'B' => 'FreeSerif.ttf',
+            'I' => 'FreeSerif.ttf',
+            'BI' => 'FreeSerif.ttf',
+            'useOTL' => 0xFF,
+            'useKashida' => 75,
+        ];
 
-        if ($hasBangla) {
+        $customFontDir = resource_path('fonts');
+        $hasSolaiman = is_file($customFontDir.DIRECTORY_SEPARATOR.'SolaimanLipi.ttf');
+        $pdfFont = 'freeserif';
+
+        if ($hasSolaiman) {
             $fontDirs[] = $customFontDir;
-            $fontData['notosansbengali'] = [
-                'R' => 'NotoSansBengali-Regular.ttf',
-                'B' => is_file($customFontDir.DIRECTORY_SEPARATOR.'NotoSansBengali-Bold.ttf')
-                    ? 'NotoSansBengali-Bold.ttf'
-                    : 'NotoSansBengali-Regular.ttf',
-                // Noto GPOS tables trip mPDF; keep glyph coverage without full OTL.
-                'useOTL' => 0x00,
+            $bold = is_file($customFontDir.DIRECTORY_SEPARATOR.'SolaimanLipi_Bold.ttf')
+                ? 'SolaimanLipi_Bold.ttf'
+                : 'SolaimanLipi.ttf';
+            $fontData['solaimanlipi'] = [
+                'R' => 'SolaimanLipi.ttf',
+                'B' => $bold,
+                'I' => 'SolaimanLipi.ttf',
+                'BI' => $bold,
+                'useOTL' => 0xFF,
             ];
+            $pdfFont = 'solaimanlipi';
         }
 
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
             'orientation' => $orientation,
-            'margin_left' => 12,
-            'margin_right' => 12,
-            'margin_top' => 14,
-            'margin_bottom' => 16,
+            'margin_left' => 10,
+            'margin_right' => 10,
+            'margin_top' => 10,
+            'margin_bottom' => 12,
             'margin_header' => 0,
-            'margin_footer' => 8,
+            'margin_footer' => 7,
             'tempDir' => storage_path('app/mpdf-temp'),
             'fontDir' => $fontDirs,
             'fontdata' => $fontData,
-            'default_font' => $hasBangla ? 'notosansbengali' : 'dejavusans',
-            'default_font_size' => 9,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
+            'default_font' => $pdfFont,
+            'default_font_size' => 8.5,
+            // Keep Bangla on the configured font; auto font switching often
+            // picks a Latin bold face and Bangla turns into □□□ boxes.
+            'autoScriptToLang' => false,
+            'autoLangToFont' => false,
+            'shrink_tables_to_fit' => 1,
         ]);
 
         $mpdf->SetDisplayMode('fullpage');
@@ -75,7 +93,7 @@ class PdfDocumentService
         $mpdf->SetCreator(config('app.name'));
 
         $mpdf->SetHTMLFooter('
-            <table width="100%" style="border-top:1px solid #d7e3db; font-size:8px; color:#6b7c90;">
+            <table width="100%" style="border-top:1px solid #d7e3db; font-size:8px; color:#6b7c90; font-family:'.$pdfFont.', dejavusans, sans-serif;">
                 <tr>
                     <td width="50%">'.e(config('app.name')).'</td>
                     <td width="50%" align="right">{PAGENO} / {nbpg}</td>

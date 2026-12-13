@@ -78,7 +78,11 @@ class WastageManagementTest extends TestCase
             ], $user, WastageReason::Spillage);
             $this->fail('Expected negative stock to be blocked.');
         } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('Insufficient stock', $exception->getMessage());
+            $this->assertTrue(
+                str_contains($exception->getMessage(), 'Insufficient stock')
+                || str_contains($exception->getMessage(), 'পর্যাপ্ত স্টক'),
+                $exception->getMessage()
+            );
         }
 
         $this->assertSame('5.000', app(InventoryService::class)->quantityOnHand($location->id, $product->id));
