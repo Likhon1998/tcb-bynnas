@@ -5,23 +5,27 @@
         font-size: 8.5pt;
         line-height: 1.28;
     }
-    .brand-bar {
-        background: #05361e;
-        color: #fff;
-        padding: 8px 10px;
-        border-radius: 4px;
+    .letterhead {
+        margin: 0 0 6px;
+        padding: 0 0 6px;
+        border-bottom: 1.25px solid #05361e;
     }
-    .brand-table { width: 100%; border-collapse: collapse; }
-    .brand-table td { vertical-align: middle; color: #fff; }
-    .brand-name { font-size: 12pt; font-weight: bold; }
-    .brand-tag { font-size: 7.5pt; color: #d7ebe0; margin-top: 1px; }
-    .meta { text-align: right; font-size: 7.5pt; color: #d7ebe0; line-height: 1.35; }
-    .meta strong { display: block; color: #fff; font-size: 8.5pt; margin-bottom: 1px; }
-    .logo { width: 34px; height: auto; margin-right: 8px; }
+    .letterhead-table { width: 100%; border-collapse: collapse; }
+    .letterhead-table td { vertical-align: middle; padding: 0; }
+    .letterhead-brand { text-align: left; }
+    .letterhead-meta { text-align: right; }
+    .logo { height: 42px; width: auto; max-width: 210px; }
+    .brand-name { font-size: 14pt; font-weight: bold; color: #05361e; }
+    .meta-label {
+        font-size: 8pt;
+        font-weight: bold;
+        color: #05361e;
+        margin-bottom: 1px;
+    }
+    .meta-date { font-size: 7.5pt; color: #5a6b7c; line-height: 1.3; }
     .title-block {
-        margin: 8px 0 6px;
-        border-bottom: 1.5px solid #05361e;
-        padding-bottom: 5px;
+        margin: 6px 0 6px;
+        padding-bottom: 4px;
     }
     .eyebrow { font-size: 7pt; font-weight: bold; color: #C40000; margin: 0 0 2px; }
     h1 { margin: 0; font-size: 13pt; color: #05361e; font-weight: bold; }

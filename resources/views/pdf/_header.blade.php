@@ -5,27 +5,19 @@
     $logoSrc = is_file($logoPath) ? $logoPath : (is_file($markPath) ? $markPath : null);
     $generatedAt = $generatedAt ?? now()->translatedFormat('d M Y, H:i');
 @endphp
-<div class="brand-bar">
-    <table class="brand-table">
+<div class="letterhead">
+    <table class="letterhead-table">
         <tr>
-            <td width="62%">
-                <table class="brand-table">
-                    <tr>
-                        @if ($logoSrc)
-                            <td width="42" style="width:42px;">
-                                <img class="logo" src="{{ $logoSrc }}" alt="{{ $appName }}">
-                            </td>
-                        @endif
-                        <td>
-                            <div class="brand-name">{{ $appName }}</div>
-                            <div class="brand-tag">{{ __('Operational inventory reporting') }}</div>
-                        </td>
-                    </tr>
-                </table>
+            <td class="letterhead-brand" width="58%">
+                @if ($logoSrc)
+                    <img class="logo" src="{{ $logoSrc }}" alt="{{ $appName }}">
+                @else
+                    <div class="brand-name">{{ $appName }}</div>
+                @endif
             </td>
-            <td width="38%" class="meta">
-                <strong>{{ __('Official report') }}</strong>
-                {{ __('Generated :datetime', ['datetime' => $generatedAt]) }}
+            <td class="letterhead-meta" width="42%">
+                <div class="meta-label">{{ __('Official report') }}</div>
+                <div class="meta-date">{{ __('Generated :datetime', ['datetime' => $generatedAt]) }}</div>
             </td>
         </tr>
     </table>
