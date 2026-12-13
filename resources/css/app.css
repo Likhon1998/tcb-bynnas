@@ -5035,24 +5035,42 @@
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
-.report-date-field {
+.filter-bar-dense > .report-date-range {
+    flex: 0 0 auto;
+    min-width: max-content;
+    width: auto;
+    max-width: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
+    gap: 0.55rem;
+}
+
+.report-date-field {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0.12rem;
+    flex: 0 0 auto;
+    min-width: 9.75rem;
+    margin: 0;
 }
 
 .report-date-field > span {
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #6a7b8d;
+    line-height: 1;
     white-space: nowrap;
 }
 
 .report-date-field > input {
-    min-width: 9.5rem;
+    width: 9.75rem;
+    min-width: 9.75rem;
+    max-width: 9.75rem;
+    flex: none;
 }
 
 .report-kpi-grid {
@@ -5732,6 +5750,7 @@
 
     .filter-bar-dense > input[type="date"],
     .filter-bar-dense > :has(input[type="date"]),
+    .filter-bar-dense > .report-date-range,
     .filter-bar-wastage > :has(input[type="date"]),
     .app-shell form.grid > input[type="date"],
     .app-shell form.grid > :has(input[type="date"]),
@@ -5741,6 +5760,19 @@
         min-width: 0 !important;
         width: 100% !important;
         flex: none !important;
+    }
+
+    .filter-bar-dense > .report-date-range {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.45rem !important;
+    }
+
+    .filter-bar-dense .report-date-field,
+    .filter-bar-dense .report-date-field > input {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
     }
 
     .app-shell input[type="date"] {
