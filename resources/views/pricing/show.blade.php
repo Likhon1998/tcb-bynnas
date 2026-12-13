@@ -22,7 +22,7 @@
 
         <div class="grid gap-4 sm:grid-cols-3">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Selling price') }}</p><p class="mt-2 text-xl font-bold">{{ number_format((float) $price->selling_price, 2) }}</p></div>
-            <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Effective') }}</p><p class="mt-2 text-xl font-extrabold">{{ $price->effective_from?->format('d M Y') ?: '—' }}</p></div>
+            <div class="stat-card stat-card-lavender"><p class="text-sm font-bold opacity-80">{{ __('Effective') }}</p><p class="mt-2 text-xl font-extrabold">{{ $price->effective_from?->translatedFormat('d M Y') ?: '—' }}</p></div>
             <div class="stat-card stat-card-coral"><p class="text-sm font-bold opacity-80">{{ __('Status') }}</p><p class="mt-2 text-xl font-extrabold">{{ $price->is_active ? __('Active') : __('Inactive') }}</p></div>
         </div>
 
@@ -47,10 +47,10 @@
                     <tbody>
                         @forelse ($history as $row)
                             <tr>
-                                <x-table.td class="text-xs">{{ $row->changed_at?->format('d M Y H:i') }}</x-table.td>
+                                <x-table.td class="text-xs">{{ $row->changed_at?->translatedFormat('d M Y H:i') }}</x-table.td>
                                 <x-table.td>{{ $row->old_selling_price !== null ? number_format((float) $row->old_selling_price, 2) : '—' }}</x-table.td>
                                 <x-table.td class="font-bold">{{ $row->new_selling_price !== null ? number_format((float) $row->new_selling_price, 2) : '—' }}</x-table.td>
-                                <x-table.td class="text-xs text-ink-muted">{{ $row->reason ?: '—' }}</x-table.td>
+                                <x-table.td class="text-xs text-ink-muted">{{ $row->reason ? __($row->reason) : '—' }}</x-table.td>
                                 <x-table.td class="text-xs">{{ $row->changer?->name ?: '—' }}</x-table.td>
                             </tr>
                         @empty

@@ -207,7 +207,7 @@
                             <div class="min-w-0">
                                 <p class="location-activity-title">{{ $shipment->reference_number }}</p>
                                 <p class="location-activity-meta">
-                                    {{ $shipment->shipment_date?->format('d M Y') }}
+                                    {{ $shipment->shipment_date?->translatedFormat('d M Y') }}
                                     · {{ $shipment->driver_name ?: ($shipment->supplier_name ?: __('No driver')) }}
                                 </p>
                             </div>
@@ -236,7 +236,7 @@
                         <a href="{{ route('sales.show', $sale) }}" class="location-activity-row">
                             <div class="min-w-0">
                                 <p class="location-activity-title">{{ $sale->reference_number }}</p>
-                                <p class="location-activity-meta">{{ $sale->sale_date?->format('d M Y') }} · {{ $sale->status->label() }}</p>
+                                <p class="location-activity-meta">{{ $sale->sale_date?->translatedFormat('d M Y') }} · {{ $sale->status->label() }}</p>
                             </div>
                             <p class="location-activity-amount">{{ number_format((float) $sale->total_amount, 2) }}</p>
                         </a>

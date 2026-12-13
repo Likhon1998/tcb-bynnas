@@ -13,7 +13,7 @@
                 <input type="number" name="year" value="{{ $filters['year'] }}" class="ui-input" min="2020" max="2100">
                 <select name="month" class="ui-input">
                     @for ($m = 1; $m <= 12; $m++)
-                        <option value="{{ $m }}" @selected((int) $filters['month'] === $m)>{{ \Illuminate\Support\Carbon::create()->month($m)->format('F') }}</option>
+                        <option value="{{ $m }}" @selected((int) $filters['month'] === $m)>{{ \Illuminate\Support\Carbon::create()->month($m)->translatedFormat('F') }}</option>
                     @endfor
                 </select>
                 <x-form.select name="location_id">
@@ -82,7 +82,7 @@
                         <tbody>
                             @forelse ($report['rows'] as $row)
                                 <tr>
-                                    <x-table.td class="text-xs">{{ $row->attendance_date?->format('d M') }}</x-table.td>
+                                    <x-table.td class="text-xs">{{ $row->attendance_date?->translatedFormat('d M') }}</x-table.td>
                                     <x-table.td>{{ $row->worker?->name }}</x-table.td>
                                     <x-table.td>{{ $row->location?->name }}</x-table.td>
                                     <x-table.td>{{ $row->wage_amount !== null ? number_format((float) $row->wage_amount, 2) : '—' }}</x-table.td>

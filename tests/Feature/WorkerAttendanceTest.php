@@ -55,8 +55,8 @@ class WorkerAttendanceTest extends TestCase
         $this->actingAs($user)
             ->get(route('workers.show', $worker))
             ->assertOk()
-            ->assertSee('Attendance history')
-            ->assertSee('Shipment participation');
+            ->assertSee(__('Attendance history'))
+            ->assertSee(__('Shipment participation'));
     }
 
     public function test_daily_attendance_supports_multiple_workers_and_blocks_duplicates(): void
@@ -207,7 +207,7 @@ class WorkerAttendanceTest extends TestCase
         $this->actingAs($user)
             ->get(route('attendance.daily-summary', ['date' => now()->toDateString()]))
             ->assertOk()
-            ->assertSee('Daily Worker Summary')
+            ->assertSee(__('Daily Worker Summary'))
             ->assertSee('900.00');
 
         $this->actingAs($user)
@@ -216,7 +216,7 @@ class WorkerAttendanceTest extends TestCase
                 'month' => now()->month,
             ]))
             ->assertOk()
-            ->assertSee('Monthly Attendance Report')
+            ->assertSee(__('Monthly Attendance Report'))
             ->assertSee('Cost Worker');
 
         $this->actingAs($user)

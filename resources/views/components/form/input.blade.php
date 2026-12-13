@@ -7,7 +7,9 @@
 ])
 
 @php
-    $id = $attributes->get('id', $name);
+    $formInputSeq = (int) ($GLOBALS['tcbFormFieldSeq'] ?? 0) + 1;
+    $GLOBALS['tcbFormFieldSeq'] = $formInputSeq;
+    $id = $attributes->get('id') ?: ($name.'-'.$formInputSeq);
     $inputClass = 'ui-input'.($errors->has($name) ? ' border-red-400 focus:border-red-500 focus:ring-red-500/20' : '');
 @endphp
 

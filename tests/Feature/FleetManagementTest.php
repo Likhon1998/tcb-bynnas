@@ -134,14 +134,14 @@ class FleetManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('drivers.show', $driver))
             ->assertOk()
-            ->assertSee('Shipment history')
+            ->assertSee(__('Shipment history'))
             ->assertSee('HIST-VEH-01')
             ->assertSee($location->name);
 
         $this->actingAs($user)
             ->get(route('vehicles.show', $vehicle))
             ->assertOk()
-            ->assertSee('Shipment history')
+            ->assertSee(__('Shipment history'))
             ->assertSee('History Driver')
             ->assertSee('Alt Driver');
     }
@@ -181,10 +181,42 @@ class FleetManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('fleet.index'))
             ->assertOk()
-            ->assertSee('Drivers & Vehicles')
-            ->assertSee('Shipment-ready selectors')
+            ->assertSee(__('Drivers & Vehicles'))
+            ->assertSee(__('Shipment-ready selectors'))
             ->assertSee('Selector Driver')
             ->assertSee('SEL-VEH-01');
+    }
+
+    public function test_driver_and_vehicle_history_includes_chalans_recorded_by_name(): void
+    {
+        $user = User::factory()->create();
+        $location = Location::factory()->create();
+        $driver = Driver::factory()->create(['name' => 'Karim Driver', 'phone' => '01711112222']);
+        $vehicle = Vehicle::factory()->create(['plate_number' => 'DHAKA-SHP-01']);
+
+        Shipment::query()->create([
+            'location_id' => $location->id,
+            'driver_id' => null,
+            'vehicle_id' => null,
+            'driver_name' => 'Karim Driver',
+            'driver_phone' => '01711112222',
+            'vehicle_registration' => 'DHAKA-SHP-01',
+            'shipment_date' => now()->toDateString(),
+            'status' => ShipmentStatus::Pending,
+            'created_by' => $user->id,
+            'total_quantity' => 10,
+            'total_cost' => 100,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('drivers.show', $driver))
+            ->assertOk()
+            ->assertSee('DHAKA-SHP-01');
+
+        $this->actingAs($user)
+            ->get(route('vehicles.show', $vehicle))
+            ->assertOk()
+            ->assertSee('Karim Driver');
     }
 
     public function test_driver_with_shipments_is_deactivated_instead_of_deleted(): void

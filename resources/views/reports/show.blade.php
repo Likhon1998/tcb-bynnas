@@ -7,6 +7,7 @@
         'value' => $value,
     ])->values();
     $hasChart = ! empty($report['chart']['labels']);
+    $chartPayload = $hasChart ? \App\Support\ReportDisplay::chart($report['chart']) : null;
 @endphp
 
 <x-layouts.app :title="$report['title']" :subtitle="$report['description']">
@@ -42,19 +43,25 @@
                     <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="ui-input !min-h-8" title="{{ __('To') }}">
                 </div>
             @endunless
-            <x-form.select name="location_id" class="!min-h-8">
-                <option value="">{{ __('All locations') }}</option>
-                @foreach ($locations as $location)
-                    <option value="{{ $location->id }}" @selected((string) $filters['location_id'] === (string) $location->id)>{{ $location->name }}</option>
-                @endforeach
-            </x-form.select>
-            <x-form.select name="product_id" class="!min-h-8">
-                <option value="">{{ __('All products') }}</option>
-                @foreach ($products as $product)
-                    <option value="{{ $product->id }}" @selected((string) $filters['product_id'] === (string) $product->id)>{{ $product->name }}</option>
-                @endforeach
-            </x-form.select>
-            <input type="search" name="search" value="{{ $filters['search'] }}" class="ui-input !min-h-8" placeholder="{{ __('Reference, name...') }}">
+            @if ($report['type']->usesLocationFilter())
+                <x-form.select name="location_id" class="!min-h-8">
+                    <option value="">{{ __('All locations') }}</option>
+                    @foreach ($locations as $location)
+                        <option value="{{ $location->id }}" @selected((string) $filters['location_id'] === (string) $location->id)>{{ $location->name }}</option>
+                    @endforeach
+                </x-form.select>
+            @endif
+            @if ($report['type']->usesProductFilter())
+                <x-form.select name="product_id" class="!min-h-8">
+                    <option value="">{{ __('All products') }}</option>
+                    @foreach ($products as $product)
+                        <option value="{{ $product->id }}" @selected((string) $filters['product_id'] === (string) $product->id)>{{ $product->name }}</option>
+                    @endforeach
+                </x-form.select>
+            @endif
+            @if ($report['type']->usesSearchFilter())
+                <input type="search" name="search" value="{{ $filters['search'] }}" class="ui-input !min-h-8" placeholder="{{ __('Reference, name...') }}">
+            @endif
         </form>
 
         @if ($summaryItems->isNotEmpty())
@@ -70,7 +77,7 @@
 
         @if ($hasChart)
             <x-card class="report-chart-card" :padding="false">
-                <div class="report-chart-frame" data-report-chart data-chart-payload='@json($report['chart'])'>
+                <div class="report-chart-frame" data-report-chart data-chart-payload='@json($chartPayload)'>
                     <canvas></canvas>
                 </div>
             </x-card>
@@ -92,8 +99,8 @@
                     </x-slot:head>
                     @forelse ($report['rows'] as $row)
                         <tr>
-                            @foreach ($row as $cell)
-                                <x-table.td>{{ $cell ?? '—' }}</x-table.td>
+                            @foreach ($row as $index => $cell)
+                                <x-table.td>{{ \App\Support\ReportDisplay::cell($cell, $report['columns'][$index] ?? null) }}</x-table.td>
                             @endforeach
                         </tr>
                     @empty

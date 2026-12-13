@@ -8,7 +8,7 @@
                     <span class="rounded-full px-2.5 py-1 text-xs font-bold uppercase {{ $sale->status->badgeClasses() }}">{{ $sale->status->label() }}</span>
                 </div>
                 <p class="mt-1 text-sm font-semibold text-ink-muted">
-                    {{ $sale->location?->name }} · {{ $sale->sale_date?->format('d M Y') }}
+                    {{ $sale->location?->name }} · {{ $sale->sale_date?->translatedFormat('d M Y') }}
                     @if ($sale->responsible_employee)
                         · {{ $sale->responsible_employee }}
                     @endif
@@ -88,8 +88,8 @@
             <x-slot:header><h2 class="text-base font-extrabold text-ink">{{ __('Audit') }}</h2></x-slot:header>
             <dl class="grid gap-4 sm:grid-cols-2 text-sm">
                 <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Created by') }}</dt><dd class="mt-1 font-semibold">{{ $sale->creator?->name ?: '—' }}</dd></div>
-                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Confirmed by') }}</dt><dd class="mt-1 font-semibold">{{ $sale->confirmer?->name ?: '—' }}</dd><dd class="text-xs text-ink-muted">{{ $sale->inventory_posted_at?->format('d M Y H:i') ?: __('Not posted') }}</dd></div>
-                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Cancelled by') }}</dt><dd class="mt-1 font-semibold">{{ $sale->canceller?->name ?: '—' }}</dd><dd class="text-xs text-ink-muted">{{ $sale->cancelled_at?->format('d M Y H:i') ?: '—' }}</dd></div>
+                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Confirmed by') }}</dt><dd class="mt-1 font-semibold">{{ $sale->confirmer?->name ?: '—' }}</dd><dd class="text-xs text-ink-muted">{{ $sale->inventory_posted_at?->translatedFormat('d M Y H:i') ?: __('Not posted') }}</dd></div>
+                <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Cancelled by') }}</dt><dd class="mt-1 font-semibold">{{ $sale->canceller?->name ?: '—' }}</dd><dd class="text-xs text-ink-muted">{{ $sale->cancelled_at?->translatedFormat('d M Y H:i') ?: '—' }}</dd></div>
                 <div><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Inventory txs') }}</dt><dd class="mt-1 font-semibold">{{ $sale->inventoryTransactions->count() }}</dd></div>
                 <div class="sm:col-span-2"><dt class="text-xs font-bold uppercase text-ink-soft">{{ __('Notes') }}</dt><dd class="mt-1 font-medium text-ink-muted">{{ $sale->notes ?: '—' }}</dd></div>
             </dl>

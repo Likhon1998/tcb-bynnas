@@ -60,7 +60,7 @@
                                     data-subtitle="{{ $txn->location?->name }} · {{ $txn->product?->sku }}"
                                     data-loading="{{ __('Loading…') }}"
                                 >{{ $txn->product?->name }}</button>
-                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $txn->occurred_at?->format('d M Y H:i') }} · {{ $txn->location?->name }}</p>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $txn->occurred_at?->translatedFormat('d M Y H:i') }} · {{ $txn->location?->name }}</p>
                             </div>
                             <span class="shrink-0 text-[13px] font-extrabold {{ bccomp((string) $txn->quantity, '0', 3) < 0 ? 'text-accent-coral-ink' : 'text-accent-mint-ink' }}">
                                 {{ number_format((float) $txn->quantity, 3) }}
@@ -73,7 +73,7 @@
                             </div>
                             <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
                                 <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Reference') }}</p>
-                                <p class="mt-0.5 truncate text-[12px] font-bold text-ink">{{ $txn->reference_number ?: '—' }}</p>
+                                <p class="mt-0.5 break-all text-[12px] font-bold text-ink">{{ $txn->reference_number ?: '—' }}</p>
                             </div>
                         </div>
                     </article>
@@ -99,7 +99,7 @@
                     <tbody>
                         @forelse ($transactions as $txn)
                             <tr>
-                                <x-table.td class="text-xs">{{ $txn->occurred_at?->format('d M Y H:i') }}</x-table.td>
+                                <x-table.td class="text-xs">{{ $txn->occurred_at?->translatedFormat('d M Y H:i') }}</x-table.td>
                                 <x-table.td>
                                     <button
                                         type="button"
@@ -119,7 +119,7 @@
                                     {{ number_format((float) $txn->quantity, 3) }}
                                 </x-table.td>
                                 <x-table.td class="text-xs">{{ $txn->creator?->name ?: '—' }}</x-table.td>
-                                <x-table.td class="text-xs text-ink-muted">{{ \Illuminate\Support\Str::limit($txn->notes, 40) ?: '—' }}</x-table.td>
+                                <x-table.td class="text-xs text-ink-muted">{{ $txn->displayNotes(40) }}</x-table.td>
                             </tr>
                         @empty
                             <tr><td colspan="8" class="px-4 py-10 text-center text-sm text-ink-muted">{{ __('No ledger entries found.') }}</td></tr>

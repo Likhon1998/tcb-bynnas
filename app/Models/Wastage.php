@@ -24,6 +24,7 @@ class Wastage extends Model
         'reason',
         'created_by',
         'notes',
+        'evidence_note',
     ];
 
     protected function casts(): array
@@ -47,6 +48,16 @@ class Wastage extends Model
     public function items(): HasMany
     {
         return $this->hasMany(WastageItem::class);
+    }
+
+    public function evidences(): HasMany
+    {
+        return $this->hasMany(WastageEvidence::class);
+    }
+
+    public function hasEvidence(): bool
+    {
+        return filled($this->evidence_note) || $this->evidences()->exists();
     }
 
     public function inventoryTransactions(): MorphMany

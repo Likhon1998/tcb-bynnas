@@ -48,7 +48,7 @@
                     <tbody>
                         @forelse ($rows as $row)
                             <tr>
-                                <x-table.td>{{ $row->attendance_date?->format('d M Y') }}</x-table.td>
+                                <x-table.td>{{ $row->attendance_date?->translatedFormat('d M Y') }}</x-table.td>
                                 <x-table.td class="font-semibold">{{ $row->worker?->name }}</x-table.td>
                                 <x-table.td>{{ $row->location?->name }}</x-table.td>
                                 <x-table.td>{{ $row->work_type?->label() ?: '—' }}</x-table.td>

@@ -1,5 +1,5 @@
 @php
-    $when = $log->created_at?->format('d M Y, g:i:s A');
+    $when = $log->created_at?->translatedFormat('d M Y, g:i:s A');
     $old = $log->properties['old'] ?? null;
     $new = $log->properties['new'] ?? null;
     $meta = collect($log->properties ?? [])
@@ -10,7 +10,7 @@
 <div class="detail-preview">
     <div class="detail-preview-hero">
         <div>
-            <p class="detail-preview-kicker">{{ $log->module ?: __('System') }}</p>
+            <p class="detail-preview-kicker">{{ $log->module ? __($log->module) : __('System') }}</p>
             <h4>{{ $log->actionLabel() }}</h4>
             <p>{{ $when }} · {{ $log->user?->name ?: __('System') }}</p>
         </div>
@@ -22,7 +22,7 @@
     <div class="detail-preview-panel">
         <div class="detail-preview-panel-head">
             <h4>{{ __('Summary') }}</h4>
-            <p>{{ $log->description ?: __('Activity details from the live audit trail') }}</p>
+            <p>{{ $log->description ? $log->displayDescription() : __('Activity details from the live audit trail') }}</p>
         </div>
         <dl class="detail-preview-grid">
             <div>
@@ -31,7 +31,7 @@
             </div>
             <div>
                 <dt>{{ __('Module') }}</dt>
-                <dd>{{ $log->module ?: '—' }}</dd>
+                <dd>{{ $log->module ? __($log->module) : '—' }}</dd>
             </div>
             <div>
                 <dt>{{ __('Reference') }}</dt>

@@ -3,7 +3,7 @@
     $logoPath = public_path('images/bynnas-tcb-logo.png');
     $markPath = public_path('images/bynnas-tcb-mark.png');
     $logoSrc = is_file($logoPath) ? $logoPath : (is_file($markPath) ? $markPath : null);
-    $generatedAt = now()->format('d M Y, H:i');
+    $generatedAt = now()->translatedFormat('d M Y, H:i');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">

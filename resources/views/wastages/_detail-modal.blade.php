@@ -17,7 +17,7 @@
     <div class="detail-preview-panel">
         <div class="detail-preview-panel-head">
             <h4>{{ $wastage->reference_number }}</h4>
-            <p>{{ $wastage->location?->name }} · {{ $wastage->wastage_date?->format('d M Y') }}</p>
+            <p>{{ $wastage->location?->name }} · {{ $wastage->wastage_date?->translatedFormat('d M Y') }}</p>
         </div>
         <dl class="detail-preview-grid">
             <div>
@@ -29,6 +29,16 @@
                 <dd>{{ $wastage->notes ?: '—' }}</dd>
             </div>
         </dl>
+    </div>
+
+    <div class="detail-preview-panel">
+        <div class="detail-preview-panel-head">
+            <h4>{{ __('Wastage evidence') }}</h4>
+        </div>
+        @include('wastages._evidence-gallery', ['compact' => true])
+        <div class="mt-2">
+            <x-button href="{{ route('wastages.show', $wastage) }}" variant="secondary" size="sm">{{ __('Add evidence') }}</x-button>
+        </div>
     </div>
 
     <div class="detail-preview-panel">

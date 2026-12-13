@@ -6,7 +6,7 @@
         </div>
 
         <x-card>
-            <form method="POST" action="{{ route('wastages.store') }}" class="space-y-2.5" data-inventory-lines>
+            <form method="POST" action="{{ route('wastages.store') }}" enctype="multipart/form-data" class="space-y-2.5" data-inventory-lines>
                 @csrf
                 <div class="grid gap-4 md:grid-cols-2">
                     <x-form.select name="location_id" :label="__('Location')" :required="true">
@@ -93,6 +93,8 @@
 
                 <x-button type="button" variant="secondary" size="sm" data-add-line><x-icon name="plus" :size="14" /> {{ __('Add line') }}</x-button>
                 <x-form.textarea name="notes" :label="__('Notes')" :value="old('notes')" rows="2" />
+
+                @include('wastages._evidence-fields', ['photoInputId' => 'evidence_photos'])
 
                 <div class="flex justify-end gap-2">
                     <x-button href="{{ route('wastages.index') }}" variant="ghost">{{ __('Cancel') }}</x-button>

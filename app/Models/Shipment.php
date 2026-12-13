@@ -41,6 +41,9 @@ class Shipment extends Model
         'inventory_posted_at',
         'created_by',
         'confirmed_by',
+        'rejected_by',
+        'rejected_at',
+        'rejection_reason',
         'notes',
     ];
 
@@ -55,7 +58,18 @@ class Shipment extends Model
             'expenses_total' => 'decimal:2',
             'received_at' => 'datetime',
             'inventory_posted_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
+    }
+
+    public function awaitsApproval(): bool
+    {
+        return $this->status === ShipmentStatus::Pending && ! $this->inventoryHasBeenPosted();
+    }
+
+    public function canBeCorrected(): bool
+    {
+        return $this->status->isEditable() && ! $this->inventoryHasBeenPosted();
     }
 
     public function landedTotal(): string
@@ -161,6 +175,11 @@ class Shipment extends Model
         return $this->belongsTo(User::class, 'confirmed_by');
     }
 
+    public function rejector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(ShipmentItem::class);
@@ -181,6 +200,11 @@ class Shipment extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(ShipmentExpense::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ShipmentPhoto::class);
     }
 
     public function inventoryTransactions(): MorphMany

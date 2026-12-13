@@ -277,7 +277,7 @@
                                         </div>
                                     </x-table.td>
                                     <x-table.td>{{ number_format((float) ($row->product?->reorder_level ?? 0), 3) }}</x-table.td>
-                                    <x-table.td class="text-xs text-ink-muted">{{ $row->last_moved_at?->format('d M Y H:i') ?: '—' }}</x-table.td>
+                                    <x-table.td class="text-xs text-ink-muted">{{ $row->last_moved_at?->translatedFormat('d M Y H:i') ?: '—' }}</x-table.td>
                                     <x-table.td class="text-right">
                                         <div class="table-actions">
                                             <button

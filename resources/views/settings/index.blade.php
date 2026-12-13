@@ -40,7 +40,7 @@
                         @method('PUT')
                         @foreach ($permissionGroups as $group => $permissions)
                             <div>
-                                <p class="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-ink-soft">{{ $group }}</p>
+                                <p class="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __(ucfirst((string) $group)) }}</p>
                                 <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                                     @foreach ($permissions as $permission)
                                         <label class="flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 text-sm font-semibold text-ink">

@@ -33,7 +33,7 @@
                     <article class="space-y-2 px-3 py-3">
                         <div class="min-w-0">
                             <p class="truncate text-[13px] font-extrabold text-ink">{{ $row->product?->name }}</p>
-                            <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $row->changed_at?->format('d M Y H:i') }} · {{ $row->location?->name }}</p>
+                            <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $row->changed_at?->translatedFormat('d M Y H:i') }} · {{ $row->location?->name }}</p>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
@@ -51,7 +51,7 @@
                             @if ($row->reason)
                                 <div class="col-span-2 rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
                                     <p class="text-[9px] font-bold uppercase text-ink-soft">{{ __('Reason') }}</p>
-                                    <p class="mt-0.5 text-[12px] text-ink">{{ $row->reason }}</p>
+                                    <p class="mt-0.5 text-[12px] text-ink">{{ __($row->reason) }}</p>
                                 </div>
                             @endif
                         </div>
@@ -76,7 +76,7 @@
                     <tbody>
                         @forelse ($history as $row)
                             <tr>
-                                <x-table.td class="text-xs">{{ $row->changed_at?->format('d M Y H:i') }}</x-table.td>
+                                <x-table.td class="text-xs">{{ $row->changed_at?->translatedFormat('d M Y H:i') }}</x-table.td>
                                 <x-table.td class="font-semibold">{{ $row->product?->name }}</x-table.td>
                                 <x-table.td>{{ $row->location?->name }}</x-table.td>
                                 <x-table.td>
@@ -84,7 +84,7 @@
                                     →
                                     <span class="font-bold">{{ $row->new_selling_price !== null ? number_format((float) $row->new_selling_price, 2) : '—' }}</span>
                                 </x-table.td>
-                                <x-table.td class="text-xs text-ink-muted">{{ $row->reason ?: '—' }}</x-table.td>
+                                <x-table.td class="text-xs text-ink-muted">{{ $row->reason ? __($row->reason) : '—' }}</x-table.td>
                                 <x-table.td class="text-xs">{{ $row->changer?->name ?: '—' }}</x-table.td>
                             </tr>
                         @empty

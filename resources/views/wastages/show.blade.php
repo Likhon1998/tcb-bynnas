@@ -5,7 +5,7 @@
                 <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ $wastage->reason->label() }}</p>
                 <h1 class="mt-1 text-lg font-bold text-ink">{{ $wastage->reference_number }}</h1>
                 <p class="mt-1 text-sm text-ink-muted">
-                    {{ $wastage->location?->name }} · {{ $wastage->wastage_date?->format('d M Y') }}
+                    {{ $wastage->location?->name }} · {{ $wastage->wastage_date?->translatedFormat('d M Y') }}
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -54,6 +54,31 @@
                     </tr>
                 @endforeach
             </x-table.index>
+        </x-card>
+
+        <x-card>
+            <div class="wastage-evidence-head">
+                <span class="form-section-icon"><x-icon name="camera" :size="13" /></span>
+                <div>
+                    <h2 class="form-section-title">{{ __('Wastage evidence') }}</h2>
+                    <p class="wastage-evidence-hint">{{ __('Photos and notes kept as proof of this wastage.') }}</p>
+                </div>
+            </div>
+
+            @include('wastages._evidence-gallery')
+
+            <form method="POST" action="{{ route('wastages.evidence.store', $wastage) }}" enctype="multipart/form-data" class="wastage-evidence-add">
+                @csrf
+                @include('wastages._evidence-fields', [
+                    'photoInputId' => 'evidence_photos_later',
+                    'noteValue' => old('evidence_note'),
+                    'evidenceTitle' => __('Add evidence'),
+                    'evidenceHint' => __('Add more photos, or write another evidence note.'),
+                ])
+                <div class="flex justify-end">
+                    <x-button type="submit" size="sm">{{ __('Save evidence') }}</x-button>
+                </div>
+            </form>
         </x-card>
     </div>
 </x-layouts.app>

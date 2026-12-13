@@ -41,10 +41,15 @@
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <p class="truncate text-[13px] font-extrabold text-ink">{{ $wastage->reference_number }}</p>
-                                <p class="mt-0.5 text-[11px] text-ink-muted">{{ $wastage->wastage_date?->format('d M Y') }} · {{ $wastage->location?->name }}</p>
+                                <p class="break-all text-[13px] font-extrabold text-ink">{{ $wastage->reference_number }}</p>
+                                <p class="mt-0.5 text-[11px] text-ink-muted">{{ $wastage->wastage_date?->translatedFormat('d M Y') }} · {{ $wastage->location?->name }}</p>
                             </div>
-                            <span class="status-pill shrink-0">{{ $wastage->reason->label() }}</span>
+                            <div class="flex shrink-0 flex-col items-end gap-1">
+                                <span class="status-pill">{{ $wastage->reason->label() }}</span>
+                                @if (filled($wastage->evidence_note) || $wastage->evidences->isNotEmpty())
+                                    <span class="wastage-evidence-pill">{{ __('Evidence') }}{{ $wastage->evidences->isNotEmpty() ? ' · '.$wastage->evidences->count() : '' }}</span>
+                                @endif
+                            </div>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
@@ -102,9 +107,14 @@
                                     data-loading="{{ __('Loading…') }}"
                                 >{{ $wastage->reference_number }}</button>
                             </x-table.td>
-                            <x-table.td>{{ $wastage->wastage_date?->format('d M Y') }}</x-table.td>
+                            <x-table.td>{{ $wastage->wastage_date?->translatedFormat('d M Y') }}</x-table.td>
                             <x-table.td>{{ $wastage->location?->name }}</x-table.td>
-                            <x-table.td>{{ $wastage->reason->label() }}</x-table.td>
+                            <x-table.td>
+                                <span>{{ $wastage->reason->label() }}</span>
+                                @if (filled($wastage->evidence_note) || $wastage->evidences->isNotEmpty())
+                                    <span class="wastage-evidence-pill">{{ __('Evidence') }}</span>
+                                @endif
+                            </x-table.td>
                             <x-table.td>{{ $wastage->items->count() }}</x-table.td>
                             <x-table.td>{{ number_format((float) $wastage->items->sum('quantity'), 3) }}</x-table.td>
                             <x-table.td class="text-right">

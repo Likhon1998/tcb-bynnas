@@ -56,7 +56,7 @@
         <div style="text-align:right">
             <div class="label">{{ __('Status') }}</div>
             <div class="value">{{ $shipment->status->label() }}</div>
-            <p class="muted">{{ $shipment->shipment_date?->format('d M Y') }}
+            <p class="muted">{{ $shipment->shipment_date?->translatedFormat('d M Y') }}
                 @if ($shipment->arrival_time)
                     · {{ \Illuminate\Support\Str::of($shipment->arrival_time)->substr(0, 5) }}
                 @endif
@@ -91,7 +91,7 @@
             <tr>
                 <th>{{ __('Product') }}</th>
                 <th>{{ __('Expected') }}</th>
-                <th>{{ __('Received') }}</th>
+                <th>{{ $shipment->inventoryHasBeenPosted() ? __('Received') : __('Entered Qty') }}</th>
                 <th>{{ __('Unit') }}</th>
                 <th>{{ __('Shortage') }}</th>
                 <th>{{ __('Notes') }}</th>
@@ -169,14 +169,25 @@
         <div>
             <div class="label">{{ __('Created by') }}</div>
             <div class="value">{{ $shipment->creator?->name ?: '—' }}</div>
-            <div class="muted">{{ $shipment->created_at?->format('d M Y H:i') }}</div>
+            <div class="muted">{{ $shipment->created_at?->translatedFormat('d M Y H:i') }}</div>
         </div>
         <div>
             <div class="label">{{ __('Confirmed by') }}</div>
             <div class="value">{{ $shipment->confirmer?->name ?: '—' }}</div>
-            <div class="muted">{{ $shipment->inventory_posted_at?->format('d M Y H:i') ?: __('Inventory not posted') }}</div>
+            <div class="muted">{{ $shipment->inventory_posted_at?->translatedFormat('d M Y H:i') ?: __('Inventory not posted') }}</div>
         </div>
     </div>
+
+    @if ($shipment->photos->isNotEmpty())
+        <div style="margin-top: 24px;">
+            <div class="label">{{ __('Chalan photo') }}</div>
+            <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:10px;">
+                @foreach ($shipment->photos as $photo)
+                    <img src="{{ $photo->imageUrl() }}" alt="{{ __('Chalan photo') }}" style="max-width: 240px; max-height: 240px; border: 1px solid #d7e3db; border-radius: 8px;">
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     @if ($shipment->notes)
         <div style="margin-top: 24px;">

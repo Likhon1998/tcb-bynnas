@@ -58,7 +58,7 @@
                 @forelse ($dailySales as $day)
                     <article class="flex items-center justify-between gap-2 px-3 py-2.5">
                         <div>
-                            <p class="text-[13px] font-extrabold text-ink">{{ \Carbon\Carbon::parse($day->sale_date)->format('d M Y') }}</p>
+                            <p class="text-[13px] font-extrabold text-ink">{{ \Carbon\Carbon::parse($day->sale_date)->translatedFormat('d M Y') }}</p>
                             <p class="text-[11px] text-ink-muted">{{ number_format((int) $day->txn_count) }} {{ __('Transactions') }}</p>
                         </div>
                         <p class="text-[13px] font-extrabold text-ink">{{ number_format((float) $day->amount, 2) }}</p>
@@ -79,7 +79,7 @@
                     <tbody>
                         @forelse ($dailySales as $day)
                             <tr>
-                                <x-table.td>{{ \Carbon\Carbon::parse($day->sale_date)->format('d M Y') }}</x-table.td>
+                                <x-table.td>{{ \Carbon\Carbon::parse($day->sale_date)->translatedFormat('d M Y') }}</x-table.td>
                                 <x-table.td>{{ number_format((int) $day->txn_count) }}</x-table.td>
                                 <x-table.td class="font-extrabold">{{ number_format((float) $day->amount, 2) }}</x-table.td>
                             </tr>
@@ -97,8 +97,8 @@
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <a href="{{ route('sales.show', $sale) }}" class="block truncate text-[13px] font-extrabold text-ink">{{ $sale->reference_number }}</a>
-                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $sale->sale_date?->format('d M Y') }} · {{ $sale->transaction_type->label() }}</p>
+                                <a href="{{ route('sales.show', $sale) }}" class="block break-all text-[13px] font-extrabold text-ink">{{ $sale->reference_number }}</a>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $sale->sale_date?->translatedFormat('d M Y') }} · {{ $sale->transaction_type->label() }}</p>
                             </div>
                             <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase {{ $sale->status->badgeClasses() }}">{{ $sale->status->label() }}</span>
                         </div>
@@ -116,7 +116,7 @@
                             <x-detail-preview-trigger
                                 :url="route('sales.show', [$sale, 'modal' => 1])"
                                 :title="$sale->reference_number"
-                                :subtitle="trim(($sale->location?->name ?: '').' · '.($sale->sale_date?->format('d M Y') ?: '').' · '.$sale->transaction_type->label(), ' ·')"
+                                :subtitle="trim(($sale->location?->name ?: '').' · '.($sale->sale_date?->translatedFormat('d M Y') ?: '').' · '.$sale->transaction_type->label(), ' ·')"
                             />
                             <a href="{{ route('sales.print', $sale) }}" target="_blank" title="{{ __('Print') }}"><x-icon name="printer" :size="14" /></a>
                         </div>
@@ -147,7 +147,7 @@
                                     <a href="{{ route('sales.show', $sale) }}" class="font-bold hover:text-brand-700">{{ $sale->reference_number }}</a>
                                     <p>{{ $sale->items_count }} {{ __('item(s)') }}</p>
                                 </x-table.td>
-                                <x-table.td>{{ $sale->sale_date?->format('d M Y') }}</x-table.td>
+                                <x-table.td>{{ $sale->sale_date?->translatedFormat('d M Y') }}</x-table.td>
                                 <x-table.td>{{ $sale->location?->name }}</x-table.td>
                                 <x-table.td>{{ $sale->transaction_type->label() }}</x-table.td>
                                 <x-table.td>{{ $sale->responsible_employee ?: '—' }}</x-table.td>
@@ -158,7 +158,7 @@
                                         <x-detail-preview-trigger
                                             :url="route('sales.show', [$sale, 'modal' => 1])"
                                             :title="$sale->reference_number"
-                                            :subtitle="trim(($sale->location?->name ?: '').' · '.($sale->sale_date?->format('d M Y') ?: '').' · '.$sale->transaction_type->label(), ' ·')"
+                                            :subtitle="trim(($sale->location?->name ?: '').' · '.($sale->sale_date?->translatedFormat('d M Y') ?: '').' · '.$sale->transaction_type->label(), ' ·')"
                                         />
                                         <a href="{{ route('sales.print', $sale) }}" class="table-action" target="_blank" title="{{ __('Print') }}"><x-icon name="printer" :size="14" /></a>
                                     </div>

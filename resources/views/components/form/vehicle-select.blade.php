@@ -10,7 +10,9 @@
 ])
 
 @php
-    $id = $attributes->get('id', $name);
+    $formVehicleSeq = (int) ($GLOBALS['tcbFormFieldSeq'] ?? 0) + 1;
+    $GLOBALS['tcbFormFieldSeq'] = $formVehicleSeq;
+    $id = $attributes->get('id') ?: ($name.'-'.$formVehicleSeq);
     $vehicles = $vehicles ?? (
         $includeInactive
             ? \App\Models\Vehicle::query()->with('defaultDriver')->orderBy('plate_number')->get()

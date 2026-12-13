@@ -38,13 +38,14 @@ class DashboardReportsTest extends TestCase
         $this->assertCount(5, $dashboard['locations']);
         $this->assertNotEmpty($dashboard['charts']['sales_trend']['labels']);
         $this->assertSame(5, count($dashboard['charts']['location_sales']['labels']));
+        $this->assertGreaterThan(0, array_sum($dashboard['charts']['sales_trend']['datasets'][0]['data']));
 
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Location-wise dashboard')
+            ->assertSee(__('Sales overview'))
             ->assertSee($locations[0]->name)
-            ->assertSee('Daily sales trend');
+            ->assertSee(__('Locations'));
     }
 
     public function test_daily_summary_aggregates_all_locations_for_selected_date(): void
@@ -74,12 +75,41 @@ class DashboardReportsTest extends TestCase
         $this->actingAs($user)
             ->get(route('daily-summary.index', ['date' => now()->toDateString()]))
             ->assertOk()
-            ->assertSee('Daily Business Summary')
-            ->assertSee('Location-wise sales');
+            ->assertSee(__('Daily Business Summary'))
+            ->assertSee(__('Location-wise sales'));
 
         $this->actingAs($user)
             ->get(route('daily-summary.export.excel', ['date' => now()->toDateString()]))
             ->assertOk();
+    }
+
+    public function test_shipment_report_counts_received_quantity_only_after_approval(): void
+    {
+        $user = User::factory()->create();
+        $location = Location::factory()->create();
+        $shipment = \App\Models\Shipment::query()->create([
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'status' => \App\Enums\ShipmentStatus::Pending,
+            'created_by' => $user->id,
+            'total_quantity' => 40,
+            'total_cost' => 0,
+        ]);
+        $shipment->items()->create([
+            'product_id' => Product::factory()->create()->id,
+            'expected_quantity' => 40,
+            'received_quantity' => 40,
+            'quantity' => 40,
+            'unit_cost' => 0,
+            'line_total' => 0,
+        ]);
+
+        $report = app(ReportService::class)->build(ReportType::DailyShipments, [
+            'period' => 'today',
+        ]);
+
+        $this->assertSame('0.000', $report['summary']['received_quantity']);
+        $this->assertSame('0.000', $report['rows'][0][7]);
     }
 
     public function test_reports_support_filters_and_exports_with_real_aggregates(): void

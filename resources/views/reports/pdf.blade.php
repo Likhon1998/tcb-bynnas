@@ -3,7 +3,7 @@
     $logoPath = public_path('images/bynnas-tcb-logo.png');
     $markPath = public_path('images/bynnas-tcb-mark.png');
     $logoSrc = is_file($logoPath) ? $logoPath : (is_file($markPath) ? $markPath : null);
-    $generatedAt = now()->format('d M Y, H:i');
+    $generatedAt = now()->translatedFormat('d M Y, H:i');
     $periodLabel = $report['type']->usesLiveStock()
         ? __('Live on-hand balances')
         : __($report['range']->label);
@@ -239,8 +239,8 @@
         <tbody>
             @forelse ($report['rows'] as $row)
                 <tr>
-                    @foreach ($row as $cell)
-                        <td>{{ $cell ?? '—' }}</td>
+                    @foreach ($row as $index => $cell)
+                        <td>{{ \App\Support\ReportDisplay::cell($cell, $report['columns'][$index] ?? null) }}</td>
                     @endforeach
                 </tr>
             @empty

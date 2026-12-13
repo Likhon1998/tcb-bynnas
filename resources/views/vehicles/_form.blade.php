@@ -13,7 +13,7 @@
         :label="__('Registration Number')"
         :value="old('plate_number', $vehicle->plate_number)"
         required
-        placeholder="e.g. DHAKA-MA-11-1234"
+        placeholder="{{ __('e.g. DHAKA-MA-11-1234') }}"
         class="uppercase"
     />
 

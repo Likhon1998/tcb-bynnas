@@ -64,4 +64,26 @@ enum ReportType: string
     {
         return $this === self::LocationInventory;
     }
+
+    public function usesProductFilter(): bool
+    {
+        return in_array($this, [
+            self::LocationInventory,
+            self::DailySales,
+            self::DailySalesAmount,
+            self::MonthlySales,
+            self::ProductWise,
+            self::StockMovement,
+        ], true);
+    }
+
+    public function usesLocationFilter(): bool
+    {
+        return true;
+    }
+
+    public function usesSearchFilter(): bool
+    {
+        return $this !== self::LocationComparison && $this !== self::MonthlySales;
+    }
 }

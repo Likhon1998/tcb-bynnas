@@ -139,6 +139,11 @@
                     />
                 </div>
             </div>
+
+            @include('shipments._photo-fields', [
+                'photoInputId' => 'chalan_photos',
+                'existingPhotos' => isset($shipment) ? $shipment->photos : collect(),
+            ])
         </div>
     </section>
 

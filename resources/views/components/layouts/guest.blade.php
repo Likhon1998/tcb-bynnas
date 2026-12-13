@@ -28,6 +28,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="login-body antialiased">
+    <script>
+        window.tcbLabels = {
+            showPassword: @json(__('Show password')),
+            hidePassword: @json(__('Hide password')),
+        };
+    </script>
     {{ $slot }}
 </body>
 </html>

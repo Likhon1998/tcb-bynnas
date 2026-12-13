@@ -30,6 +30,23 @@
 </head>
 <body class="app-shell text-ink antialiased">
     <script>
+        window.tcbLabels = {
+            openSidebar: @json(__('Open sidebar')),
+            closeSidebar: @json(__('Close sidebar')),
+            showPassword: @json(__('Show password')),
+            hidePassword: @json(__('Hide password')),
+            selectProduct: @json(__('Select a product')),
+            pack: @json(__('Pack')),
+            piece: @json(__('Piece')),
+            bottle: @json(__('Bottle')),
+            carton: @json(__('Carton')),
+            base: @json(__('Base')),
+            bosta: @json(__('Bosta')),
+            loading: @json(__('Loading…')),
+            loadDetailsFailed: @json(__('Unable to load details.')),
+        };
+    </script>
+    <script>
         if (window.matchMedia('(min-width: 1280px)').matches) {
             document.body.classList.add('sidebar-open');
         }

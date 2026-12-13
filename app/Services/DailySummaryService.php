@@ -104,7 +104,7 @@ class DailySummaryService
 
         return [
             'date' => $day,
-            'label' => Carbon::parse($day)->format('l, d M Y'),
+            'label' => Carbon::parse($day)->translatedFormat('l, d M Y'),
             'totals' => [
                 'shipments' => $shipments->count(),
                 'products_received' => $receivedTotal,

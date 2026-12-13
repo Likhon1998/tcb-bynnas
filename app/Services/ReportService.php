@@ -66,7 +66,7 @@ class ReportService
             ReportType::WorkerAttendance => $this->workerAttendance($range, $locationId, $search),
             ReportType::DriverVehicle => $this->driverVehicle($range, $locationId, $search),
             ReportType::StockMovement => $this->stockMovement($range, $locationId, $productId, $search),
-            ReportType::LocationComparison => $this->locationComparison($range),
+            ReportType::LocationComparison => $this->locationComparison($range, $locationId),
         };
 
         return [
@@ -186,7 +186,10 @@ class ReportService
             ->get();
 
         $rows = $shipments->map(function (Shipment $shipment) {
-            $received = $shipment->items->sum(fn ($item) => (float) ($item->received_quantity ?? $item->quantity));
+            $expected = $shipment->items->sum(fn ($item) => (float) ($item->expected_quantity ?? $item->received_quantity ?? $item->quantity));
+            $received = $shipment->inventoryHasBeenPosted()
+                ? $shipment->items->sum(fn ($item) => (float) ($item->received_quantity ?? $item->quantity))
+                : 0;
 
             return [
                 $shipment->reference_number,
@@ -195,7 +198,7 @@ class ReportService
                 $shipment->status->label(),
                 $shipment->driver?->name ?: $shipment->driver_name,
                 $shipment->vehicle?->plate_number ?: $shipment->vehicle_registration,
-                number_format((float) $shipment->total_quantity, 3, '.', ''),
+                number_format((float) $expected, 3, '.', ''),
                 number_format((float) $received, 3, '.', ''),
             ];
         })->all();
@@ -246,7 +249,7 @@ class ReportService
             $row->product?->unit?->abbreviation,
             number_format((float) $row->quantity_on_hand, 3, '.', ''),
             number_format((float) ($row->product?->reorder_level ?? 0), 3, '.', ''),
-            (float) $row->quantity_on_hand <= (float) ($row->product?->reorder_level ?? 0) ? 'Low' : 'OK',
+            (float) $row->quantity_on_hand <= (float) ($row->product?->reorder_level ?? 0) ? __('Low') : __('OK'),
         ])->all();
 
         $byLocation = $rowsQuery->groupBy(fn ($row) => $row->location?->name ?: 'Unknown');
@@ -606,16 +609,26 @@ class ReportService
             ->orderBy('shipment_date')
             ->get();
 
-        $rows = $shipments->map(fn (Shipment $shipment) => [
-            $shipment->shipment_date?->format('Y-m-d'),
-            $shipment->reference_number,
-            $shipment->location?->name,
-            $shipment->driver?->name ?: $shipment->driver_name,
-            $shipment->vehicle?->plate_number ?: $shipment->vehicle_registration,
-            $shipment->vehicle?->type ?: $shipment->vehicle_type,
-            number_format((float) $shipment->total_quantity, 3, '.', ''),
-            $shipment->status->label(),
-        ])->all();
+        $vehiclesByPlate = \App\Models\Vehicle::query()
+            ->get(['plate_number', 'type'])
+            ->keyBy(fn (\App\Models\Vehicle $vehicle) => mb_strtolower(preg_replace('/\s+/', '', (string) $vehicle->plate_number) ?? ''));
+
+        $rows = $shipments->map(function (Shipment $shipment) use ($vehiclesByPlate) {
+            $plate = $shipment->vehicle?->plate_number ?: $shipment->vehicle_registration;
+            $plateKey = mb_strtolower(preg_replace('/\s+/', '', (string) $plate) ?? '');
+            $matchedType = $plateKey !== '' ? ($vehiclesByPlate[$plateKey]->type ?? null) : null;
+
+            return [
+                $shipment->shipment_date?->format('Y-m-d'),
+                $shipment->reference_number,
+                $shipment->location?->name,
+                $shipment->driver?->name ?: $shipment->driver_name,
+                $plate,
+                $shipment->vehicle?->type ?: ($shipment->vehicle_type ?: $matchedType),
+                number_format((float) $shipment->total_quantity, 3, '.', ''),
+                $shipment->status->label(),
+            ];
+        })->all();
 
         return [
             'columns' => ['Date', 'Shipment', 'Location', 'Driver', 'Vehicle', 'Vehicle Type', 'Qty', 'Status'],
@@ -693,9 +706,13 @@ class ReportService
     /**
      * @return array{columns: list<string>, rows: list<list<mixed>>, summary: array<string, mixed>, chart: array<string, mixed>}
      */
-    private function locationComparison(DateRange $range): array
+    private function locationComparison(DateRange $range, ?int $locationId): array
     {
-        $locations = Location::query()->where('is_active', true)->orderBy('name')->get();
+        $locations = Location::query()
+            ->where('is_active', true)
+            ->when($locationId, fn ($q) => $q->where('id', $locationId))
+            ->orderBy('name')
+            ->get();
 
         $stock = LocationInventory::query()
             ->selectRaw('location_id, sum(quantity_on_hand) as qty')

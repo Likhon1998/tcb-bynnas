@@ -23,7 +23,7 @@
                 </x-form.select>
                 <div>
                     <label class="ui-label">{{ __('Shift') }}</label>
-                    <input type="text" name="shift_code" value="{{ $filters['shift_code'] }}" class="ui-input" placeholder="main">
+                    <input type="text" name="shift_code" value="{{ $filters['shift_code'] }}" class="ui-input" placeholder="{{ __('e.g. main') }}">
                 </div>
                 <div class="flex items-end">
                     <x-button type="submit" variant="secondary">{{ __('Load workers') }}</x-button>

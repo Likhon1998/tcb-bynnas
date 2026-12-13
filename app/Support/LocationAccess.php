@@ -44,11 +44,7 @@ final class LocationAccess
      */
     public static function accessibleLocations(?User $user): Collection
     {
-        if (! $user) {
-            return collect();
-        }
-
-        if ($user->isSuperAdmin()) {
+        if (! $user || $user->isSuperAdmin()) {
             return Location::query()->orderBy('name')->get();
         }
 

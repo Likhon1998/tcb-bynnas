@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -78,6 +79,28 @@ class Driver extends Model
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class);
+    }
+
+    public function shipmentHistoryQuery(): EloquentBuilder
+    {
+        $name = mb_strtolower(trim((string) $this->name));
+        $phone = trim((string) $this->phone);
+
+        return Shipment::query()->where(function (Builder $query) use ($name, $phone) {
+            $query->where('driver_id', $this->id)
+                ->orWhere(function (Builder $inner) use ($name, $phone) {
+                    $inner->whereNull('driver_id')
+                        ->whereRaw('lower(trim(driver_name)) = ?', [$name]);
+
+                    if ($phone !== '') {
+                        $inner->where(function (Builder $phones) use ($phone) {
+                            $phones->whereNull('driver_phone')
+                                ->orWhere('driver_phone', '')
+                                ->orWhere('driver_phone', $phone);
+                        });
+                    }
+                });
+        });
     }
 
     public function stockTransfers(): HasMany

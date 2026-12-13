@@ -105,6 +105,28 @@ class DashboardService
             ->count();
 
         $lowStockCount = $this->ledgerService->lowStockRows(LocationAccess::forceLocationId($user, null))->count();
+        $yesterday = Carbon::parse($day)->subDay()->toDateString();
+
+        $salesYesterday = LocationAccess::constrain(Sale::query(), $user)
+            ->whereDate('sale_date', $yesterday)
+            ->where('status', SaleStatus::Completed)
+            ->where('transaction_type', SaleTransactionType::Sale)
+            ->sum('total_amount');
+
+        $shipmentsYesterday = LocationAccess::constrain(Shipment::query(), $user)
+            ->whereDate('shipment_date', $yesterday)
+            ->where('status', '!=', ShipmentStatus::Cancelled)
+            ->count();
+
+        $workersYesterday = (int) LocationAccess::constrain(WorkerAttendance::query(), $user)
+            ->whereDate('attendance_date', $yesterday)
+            ->whereIn('status', [AttendanceStatus::Present, AttendanceStatus::HalfDay])
+            ->selectRaw('count(distinct worker_id) as aggregate')
+            ->value('aggregate');
+
+        $stockNetToday = (float) LocationAccess::constrain(InventoryTransaction::query(), $user)
+            ->whereDate('occurred_at', $day)
+            ->sum('quantity');
 
         return [
             'total_locations' => $user && ! $user->isSuperAdmin()
@@ -119,6 +141,33 @@ class DashboardService
             'todays_active_workers' => $activeWorkers,
             'todays_vehicle_arrivals' => $vehicleArrivals,
             'low_stock_products' => $lowStockCount,
+            'sales_delta' => $this->changeLabel((float) $salesToday, (float) $salesYesterday),
+            'shipments_delta' => $this->changeLabel((float) $shipmentsToday, (float) $shipmentsYesterday),
+            'stock_delta' => [
+                'label' => ($stockNetToday > 0 ? '+' : '').number_format($stockNetToday, 0),
+                'up' => $stockNetToday >= 0,
+            ],
+            'workers_delta' => $this->changeLabel((float) $activeWorkers, (float) $workersYesterday),
+        ];
+    }
+
+    /**
+     * @return array{label: string, up: bool}
+     */
+    private function changeLabel(float $today, float $yesterday): array
+    {
+        $diff = $today - $yesterday;
+
+        if (abs($yesterday) < 0.0005) {
+            $label = ($diff > 0 ? '+' : '').number_format($diff, abs($diff - round($diff)) < 0.001 ? 0 : 2);
+        } else {
+            $pct = ($diff / abs($yesterday)) * 100;
+            $label = ($pct > 0 ? '+' : '').number_format($pct, 0).'%';
+        }
+
+        return [
+            'label' => $label,
+            'up' => $diff >= 0,
         ];
     }
 
@@ -194,27 +243,46 @@ class DashboardService
             ->join('sale_items', 'sale_items.sale_id', '=', 'sales.id')
             ->selectRaw('sales.sale_date as day, sum(sale_items.quantity) as qty_out')
             ->where('sales.status', SaleStatus::Completed)
+            ->where('sales.transaction_type', SaleTransactionType::Sale)
             ->whereDate('sales.sale_date', '>=', $range->from)
             ->whereDate('sales.sale_date', '<=', $range->to)
             ->groupBy('day')
             ->pluck('qty_out', 'day');
+
+        $rows = $this->sumByDay($rows);
 
         $labels = [];
         $values = [];
 
         foreach (CarbonPeriod::create($range->from, $range->to) as $day) {
             $key = $day->toDateString();
-            $labels[] = $day->format('d M');
+            $labels[] = $day->translatedFormat('d M');
             $values[] = round((float) ($rows[$key] ?? 0), 3);
         }
 
         return [
             'labels' => $labels,
             'datasets' => [[
-                'label' => 'Qty out',
+                'label' => __('Qty out'),
                 'data' => $values,
             ]],
         ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<string, mixed>  $rows
+     * @return array<string, float>
+     */
+    private function sumByDay($rows): array
+    {
+        $normalized = [];
+
+        foreach ($rows as $day => $value) {
+            $key = Carbon::parse((string) $day)->toDateString();
+            $normalized[$key] = ($normalized[$key] ?? 0) + (float) $value;
+        }
+
+        return $normalized;
     }
 
     /**
@@ -227,6 +295,7 @@ class DashboardService
             ->join('sale_items', 'sale_items.sale_id', '=', 'sales.id')
             ->selectRaw('sales.location_id as location_id, sum(sale_items.quantity) as qty_out')
             ->where('sales.status', SaleStatus::Completed)
+            ->where('sales.transaction_type', SaleTransactionType::Sale)
             ->whereDate('sales.sale_date', '>=', $range->from)
             ->whereDate('sales.sale_date', '<=', $range->to)
             ->whereIn('sales.location_id', $locations->pluck('id'))
@@ -244,7 +313,7 @@ class DashboardService
         return [
             'labels' => $labels,
             'datasets' => [[
-                'label' => 'Qty out',
+                'label' => __('Qty out'),
                 'data' => $values,
             ]],
         ];
@@ -272,7 +341,7 @@ class DashboardService
         return [
             'labels' => $rows->map(fn ($row) => $row->product?->name ?? 'Product #'.$row->product_id)->all(),
             'datasets' => [[
-                'label' => 'Qty out',
+                'label' => __('Qty out'),
                 'data' => $rows->map(fn ($row) => round((float) $row->qty, 3))->all(),
             ]],
         ];
@@ -299,13 +368,16 @@ class DashboardService
             ->groupBy('day')
             ->pluck('qty', 'day');
 
+        $counts = $this->sumByDay($counts);
+        $received = $this->sumByDay($received);
+
         $labels = [];
         $shipmentCounts = [];
         $receivedQty = [];
 
         foreach (CarbonPeriod::create($range->from, $range->to) as $day) {
             $key = $day->toDateString();
-            $labels[] = $day->format('d M');
+            $labels[] = $day->translatedFormat('d M');
             $shipmentCounts[] = (int) ($counts[$key] ?? 0);
             $receivedQty[] = round((float) ($received[$key] ?? 0), 3);
         }
@@ -313,8 +385,8 @@ class DashboardService
         return [
             'labels' => $labels,
             'datasets' => [
-                ['label' => 'Shipments', 'data' => $shipmentCounts],
-                ['label' => 'Received qty', 'data' => $receivedQty],
+                ['label' => __('Shipments'), 'data' => $shipmentCounts],
+                ['label' => __('Received qty'), 'data' => $receivedQty],
             ],
         ];
     }
@@ -351,9 +423,9 @@ class DashboardService
         );
 
         return [
-            'labels' => ['Received', 'Sold', 'Distributed', 'Net adjustments'],
+            'labels' => [__('Received'), __('Sold'), __('Distributed'), __('Net adjustments')],
             'datasets' => [[
-                'label' => 'Quantity',
+                'label' => __('Quantity'),
                 'data' => [
                     round($received, 3),
                     round($sold, 3),

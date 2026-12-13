@@ -26,6 +26,10 @@ class DriverController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $drivers->getCollection()->each(function (Driver $driver) {
+            $driver->shipments_count = $driver->shipmentHistoryQuery()->count();
+        });
+
         return view('drivers.index', [
             'drivers' => $drivers,
             'filters' => [
@@ -65,8 +69,9 @@ class DriverController extends Controller
     public function show(Request $request, Driver $driver): View
     {
         $driver->loadCount(['shipments', 'defaultVehicles', 'stockTransfers']);
+        $driver->shipments_count = $driver->shipmentHistoryQuery()->count();
 
-        $shipmentsQuery = $driver->shipments()
+        $shipmentsQuery = $driver->shipmentHistoryQuery()
             ->with(['location', 'vehicle'])
             ->latest('shipment_date');
 
@@ -108,7 +113,7 @@ class DriverController extends Controller
 
     public function destroy(Request $request, Driver $driver): RedirectResponse
     {
-        if ($driver->shipments()->exists()) {
+        if ($driver->shipmentHistoryQuery()->exists()) {
             $driver->update(['is_active' => false]);
 
             return redirect()

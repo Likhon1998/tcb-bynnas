@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Shipment;
 
+use App\Models\Product;
 use App\Support\LocationAccess;
 use App\Support\MobileNumber;
+use App\Support\QuantityMeasure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreShipmentRequest extends FormRequest
@@ -18,6 +20,42 @@ class StoreShipmentRequest extends FormRequest
         $this->merge([
             'driver_phone' => MobileNumber::normalize($this->input('driver_phone')),
         ]);
+
+        $items = collect($this->input('items', []))->map(function ($item) {
+            $productId = (int) ($item['product_id'] ?? 0);
+
+            if ($productId && array_key_exists('entry_qty', $item) && filled($item['entry_qty'])) {
+                $product = Product::query()->with('unit')->find($productId);
+                $item['received_quantity'] = QuantityMeasure::toBaseQuantityForProduct(
+                    $item['entry_qty'],
+                    (string) ($item['entry_unit'] ?? 'ctn'),
+                    $product,
+                );
+
+                if (! filled($item['expected_quantity'] ?? null)) {
+                    $item['expected_quantity'] = $item['received_quantity'];
+                }
+            }
+
+            return $item;
+        })->all();
+
+        if ($items !== []) {
+            $this->merge(['items' => $items]);
+        }
+
+        $files = $this->file('chalan_photos');
+
+        if ($files !== null) {
+            if (! is_array($files)) {
+                $files = [$files];
+            }
+
+            $this->files->set('chalan_photos', array_values(array_filter(
+                $files,
+                fn ($file) => $file instanceof \Illuminate\Http\UploadedFile && $file->getError() !== UPLOAD_ERR_NO_FILE
+            )));
+        }
     }
 
     public function withValidator($validator): void
@@ -45,6 +83,8 @@ class StoreShipmentRequest extends FormRequest
             'responsible_person' => ['nullable', 'string', 'max:1000'],
             'supplier_name' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'chalan_photos' => ['nullable', 'array', 'max:6'],
+            'chalan_photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
 
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'distinct', 'exists:products,id'],
@@ -84,7 +124,7 @@ class StoreShipmentRequest extends FormRequest
         $validated = $this->validated();
 
         return [
-            'header' => collect($validated)->except(['items', 'workers', 'expenses'])->all(),
+            'header' => collect($validated)->except(['items', 'workers', 'expenses', 'chalan_photos'])->all(),
             'items' => array_values($validated['items'] ?? []),
             'workers' => array_values(array_filter(
                 $validated['workers'] ?? [],

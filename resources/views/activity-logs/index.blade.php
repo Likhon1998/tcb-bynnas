@@ -14,7 +14,7 @@
                 <x-form.select name="module" class="!min-h-8">
                     <option value="">{{ __('All modules') }}</option>
                     @foreach ($modules as $module)
-                        <option value="{{ $module }}" @selected($filters['module'] === $module)>{{ $module }}</option>
+                        <option value="{{ $module }}" @selected($filters['module'] === $module)>{{ __($module) }}</option>
                     @endforeach
                 </x-form.select>
                 <x-form.select name="location_id" class="!min-h-8">
@@ -33,9 +33,9 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="truncate text-[13px] font-extrabold text-ink">{{ $log->actionLabel() }}</p>
-                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $log->created_at?->format('d M Y, g:i A') }} · {{ $log->user?->name ?: __('System') }}</p>
+                                <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $log->created_at?->translatedFormat('d M Y, g:i A') }} · {{ $log->user?->name ?: __('System') }}</p>
                             </div>
-                            <span class="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold uppercase text-ink-muted">{{ $log->module ?: '—' }}</span>
+                            <span class="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold uppercase text-ink-muted">{{ $log->module ? __($log->module) : '—' }}</span>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
@@ -51,7 +51,7 @@
                             <x-detail-preview-trigger
                                 :url="route('activity-logs.show', [$log, 'modal' => 1])"
                                 :title="$log->actionLabel()"
-                                :subtitle="trim(($log->module ?: '').' · '.($log->user?->name ?: __('System')).' · '.($log->created_at?->format('d M Y, g:i A') ?: ''), ' ·')"
+                                :subtitle="trim(($log->module ?: '').' · '.($log->user?->name ?: __('System')).' · '.($log->created_at?->translatedFormat('d M Y, g:i A') ?: ''), ' ·')"
                             />
                         </div>
                     </article>
@@ -73,10 +73,10 @@
                     </x-slot:head>
                     @forelse ($logs as $log)
                         <tr>
-                            <x-table.td>{{ $log->created_at?->format('d M Y, g:i A') }}</x-table.td>
+                            <x-table.td>{{ $log->created_at?->translatedFormat('d M Y, g:i A') }}</x-table.td>
                             <x-table.td>{{ $log->user?->name ?: __('System') }}</x-table.td>
                             <x-table.td class="font-semibold">{{ $log->actionLabel() }}</x-table.td>
-                            <x-table.td>{{ $log->module ?: '—' }}</x-table.td>
+                            <x-table.td>{{ $log->module ? __($log->module) : '—' }}</x-table.td>
                             <x-table.td>{{ $log->reference ?: '—' }}</x-table.td>
                             <x-table.td>{{ $log->location?->name ?: '—' }}</x-table.td>
                             <x-table.td class="text-right">
@@ -84,7 +84,7 @@
                                     <x-detail-preview-trigger
                                         :url="route('activity-logs.show', [$log, 'modal' => 1])"
                                         :title="$log->actionLabel()"
-                                        :subtitle="trim(($log->module ?: '').' · '.($log->user?->name ?: __('System')).' · '.($log->created_at?->format('d M Y, g:i A') ?: ''), ' ·')"
+                                        :subtitle="trim(($log->module ?: '').' · '.($log->user?->name ?: __('System')).' · '.($log->created_at?->translatedFormat('d M Y, g:i A') ?: ''), ' ·')"
                                     />
                                 </div>
                             </x-table.td>

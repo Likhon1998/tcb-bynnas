@@ -22,11 +22,11 @@
         <dl class="detail-preview-grid">
             <div>
                 <dt>{{ __('Transfer date') }}</dt>
-                <dd>{{ $transfer->transfer_date?->format('d M Y') ?: '—' }}</dd>
+                <dd>{{ $transfer->transfer_date?->translatedFormat('d M Y') ?: '—' }}</dd>
             </div>
             <div>
                 <dt>{{ __('Completed') }}</dt>
-                <dd>{{ $transfer->completed_at?->format('d M Y, g:i A') ?: '—' }}</dd>
+                <dd>{{ $transfer->completed_at?->translatedFormat('d M Y, g:i A') ?: '—' }}</dd>
             </div>
             <div>
                 <dt>{{ __('Created by') }}</dt>

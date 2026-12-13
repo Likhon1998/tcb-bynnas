@@ -108,6 +108,35 @@ class InventoryTransaction extends Model
         return number_format(abs((float) $this->quantity), 3, '.', '');
     }
 
+    public function displayNotes(?int $limit = null): string
+    {
+        $notes = trim((string) $this->notes);
+
+        if ($notes === '') {
+            return '—';
+        }
+
+        $prefixes = [
+            'Cancellation stock restore ' => __('Cancellation stock restore'),
+            'Edit reversal ' => __('Edit reversal'),
+            'Transfer out ' => __('Transfer out'),
+            'Transfer in ' => __('Transfer in'),
+        ];
+
+        foreach ($prefixes as $prefix => $label) {
+            if (str_starts_with($notes, $prefix)) {
+                $notes = $label.' '.substr($notes, strlen($prefix));
+                break;
+            }
+        }
+
+        if (in_array($notes, ['Sale', 'Distribution'], true)) {
+            $notes = __($notes);
+        }
+
+        return $limit ? \Illuminate\Support\Str::limit($notes, $limit) : $notes;
+    }
+
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);

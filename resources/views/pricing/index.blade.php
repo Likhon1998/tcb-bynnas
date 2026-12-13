@@ -103,7 +103,7 @@
                             </div>
                             <div class="col-span-2 rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
                                 <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Effective date') }}</p>
-                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ $price->effective_from?->format('d M Y') ?: '—' }}</p>
+                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ $price->effective_from?->translatedFormat('d M Y') ?: '—' }}</p>
                             </div>
                         </div>
 
@@ -154,7 +154,7 @@
                                 </x-table.td>
                                 <x-table.td class="font-semibold">{{ $price->location?->name }}</x-table.td>
                                 <x-table.td class="font-extrabold">{{ number_format((float) $price->selling_price, 2) }}</x-table.td>
-                                <x-table.td>{{ $price->effective_from?->format('d M Y') ?: '—' }}</x-table.td>
+                                <x-table.td>{{ $price->effective_from?->translatedFormat('d M Y') ?: '—' }}</x-table.td>
                                 <x-table.td>
                                     @if ($price->is_active)
                                         <span class="status-pill status-pill-active">{{ __('Active') }}</span>

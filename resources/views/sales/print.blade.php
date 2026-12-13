@@ -2,7 +2,7 @@
     $appName = config('app.name', 'BYNNAS TCB');
     $logoSrc = asset('images/bynnas-tcb-logo.png');
     $markSrc = asset('images/bynnas-tcb-mark.png');
-    $generatedAt = now()->format('d M Y, H:i');
+    $generatedAt = now()->translatedFormat('d M Y, H:i');
     $workerNames = $sale->workers?->pluck('name')->filter()->values() ?? collect();
     $isRevenue = $sale->transaction_type?->isRevenue() ?? true;
     $docTitle = $isRevenue ? __('Sales receipt') : __('Distribution slip');
@@ -333,7 +333,7 @@
             <div class="info-grid">
                 <div class="info-item">
                     <div class="label">{{ __('Date') }}</div>
-                    <div class="value">{{ $sale->sale_date?->format('d M Y') ?: '—' }}</div>
+                    <div class="value">{{ $sale->sale_date?->translatedFormat('d M Y') ?: '—' }}</div>
                 </div>
                 <div class="info-item">
                     <div class="label">{{ __('Location') }}</div>

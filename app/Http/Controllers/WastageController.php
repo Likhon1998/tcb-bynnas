@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\WastageReason;
+use App\Http\Requests\Wastage\StoreWastageEvidenceRequest;
 use App\Http\Requests\Wastage\StoreWastageRequest;
 use App\Models\Product;
 use App\Models\Wastage;
@@ -25,7 +26,7 @@ class WastageController extends Controller
         $forcedLocationId = LocationAccess::forceLocationId($user, $request->integer('location_id') ?: null);
 
         $wastages = Wastage::query()
-            ->with(['location', 'creator', 'items'])
+            ->with(['location', 'creator', 'items', 'evidences'])
             ->when($forcedLocationId, fn ($q) => $q->where('location_id', $forcedLocationId))
             ->when(
                 ! $user->isSuperAdmin() && ! $forcedLocationId && $user->location_id,
@@ -38,7 +39,8 @@ class WastageController extends Controller
                 $search = '%'.$request->string('search')->toString().'%';
                 $q->where(function ($inner) use ($search) {
                     $inner->where('reference_number', 'like', $search)
-                        ->orWhere('notes', 'like', $search);
+                        ->orWhere('notes', 'like', $search)
+                        ->orWhere('evidence_note', 'like', $search);
                 });
             })
             ->latest('wastage_date')
@@ -83,6 +85,8 @@ class WastageController extends Controller
                 notes: $data['notes'] ?? null,
                 wastageDate: $data['wastage_date'],
                 allowNegative: $request->boolean('allow_negative'),
+                evidenceNote: $data['evidence_note'] ?? null,
+                evidencePhotos: array_values(array_filter((array) $request->file('evidence_photos', []))),
             );
         } catch (Throwable $exception) {
             return back()->withInput()->withErrors(['items' => $exception->getMessage()]);
@@ -96,12 +100,28 @@ class WastageController extends Controller
     public function show(Request $request, Wastage $wastage): View
     {
         LocationAccess::assertCanAccess($request->user(), $wastage->location_id);
-        $wastage->load(['location', 'creator', 'items.product.unit', 'inventoryTransactions']);
+        $wastage->load(['location', 'creator', 'items.product.unit', 'inventoryTransactions', 'evidences']);
 
         if ($request->boolean('modal')) {
             return view('wastages._detail-modal', ['wastage' => $wastage]);
         }
 
         return view('wastages.show', ['wastage' => $wastage]);
+    }
+
+    public function storeEvidence(StoreWastageEvidenceRequest $request, Wastage $wastage): RedirectResponse
+    {
+        LocationAccess::assertCanAccess($request->user(), $wastage->location_id);
+
+        $this->wastageService->addEvidence(
+            $wastage,
+            array_values(array_filter((array) $request->file('evidence_photos', []))),
+            $request->user(),
+            $request->filled('evidence_note') ? $request->string('evidence_note')->toString() : null,
+        );
+
+        return redirect()
+            ->route('wastages.show', $wastage)
+            ->with('status', __('Wastage evidence saved.'));
     }
 }

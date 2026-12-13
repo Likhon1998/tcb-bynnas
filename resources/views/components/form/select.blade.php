@@ -5,7 +5,9 @@
 ])
 
 @php
-    $id = $attributes->get('id', $name);
+    $formSelectSeq = (int) ($GLOBALS['tcbFormFieldSeq'] ?? 0) + 1;
+    $GLOBALS['tcbFormFieldSeq'] = $formSelectSeq;
+    $id = $attributes->get('id') ?: ($name.'-'.$formSelectSeq);
 @endphp
 
 <div>

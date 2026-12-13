@@ -87,7 +87,7 @@
                     <tbody>
                         @forelse ($history as $txn)
                             <tr>
-                                <x-table.td class="text-xs">{{ $txn->occurred_at?->format('d M Y H:i') }}</x-table.td>
+                                <x-table.td class="text-xs">{{ $txn->occurred_at?->translatedFormat('d M Y H:i') }}</x-table.td>
                                 <x-table.td><span class="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold uppercase text-ink-muted">{{ $txn->type->label() }}</span></x-table.td>
                                 <x-table.td class="font-semibold">{{ $txn->reference_number }}</x-table.td>
                                 <x-table.td class="font-bold {{ bccomp((string) $txn->quantity, '0', 3) < 0 ? 'text-accent-coral-ink' : 'text-accent-mint-ink' }}">
@@ -95,7 +95,7 @@
                                 </x-table.td>
                                 <x-table.td class="text-xs text-ink-muted">{{ number_format((float) $txn->quantity_before, 3) }} → {{ number_format((float) $txn->quantity_after, 3) }}</x-table.td>
                                 <x-table.td class="text-xs">{{ $txn->creator?->name ?: '—' }}</x-table.td>
-                                <x-table.td class="text-xs text-ink-muted">{{ $txn->notes ?: '—' }}</x-table.td>
+                                <x-table.td class="text-xs text-ink-muted">{{ $txn->displayNotes() }}</x-table.td>
                             </tr>
                         @empty
                             <tr><td colspan="7" class="px-4 py-10 text-center text-sm text-ink-muted">{{ __('No ledger movements yet.') }}</td></tr>

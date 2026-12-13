@@ -10,6 +10,8 @@ use App\Models\Shipment;
 use App\Models\User;
 use App\Services\ShipmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -22,7 +24,7 @@ class ShipmentManagementTest extends TestCase
         $this->get(route('shipments.index'))->assertRedirect(route('login'));
     }
 
-    public function test_creating_shipment_receives_and_increases_stock(): void
+    public function test_creating_shipment_waits_for_approval_without_changing_stock(): void
     {
         [$user, $location, $product] = $this->seedShipmentDeps();
 
@@ -50,32 +52,217 @@ class ShipmentManagementTest extends TestCase
                     'role' => 'Unloading',
                 ],
             ],
+            'chalan_photos' => [
+                UploadedFile::fake()->image('chalan.jpg'),
+            ],
         ]);
 
         $shipment = Shipment::query()->first();
         $this->assertNotNull($shipment);
         $response->assertRedirect(route('shipments.show', $shipment));
 
-        $this->assertSame(ShipmentStatus::Received, $shipment->status);
-        $this->assertNotNull($shipment->inventory_posted_at);
-        $this->assertSame($user->id, $shipment->confirmed_by);
+        $this->assertSame(ShipmentStatus::Pending, $shipment->status);
+        $this->assertNull($shipment->inventory_posted_at);
+        $this->assertNull($shipment->confirmed_by);
         $this->assertNull($shipment->driver_id);
         $this->assertNull($shipment->vehicle_id);
         $this->assertSame('Karim Driver', $shipment->driver_name);
         $this->assertSame('01711112222', $shipment->driver_phone);
         $this->assertSame('DHAKA-SHP-01', $shipment->vehicle_registration);
-        $this->assertDatabaseHas('location_inventories', [
+        $this->assertDatabaseMissing('location_inventories', [
             'location_id' => $location->id,
             'product_id' => $product->id,
-            'quantity_on_hand' => 100,
         ]);
-        $this->assertDatabaseCount('inventory_transactions', 1);
+        $this->assertDatabaseCount('inventory_transactions', 0);
         $this->assertDatabaseHas('shipment_workers', [
             'shipment_id' => $shipment->id,
             'worker_id' => null,
             'worker_name' => 'Hasan Loader',
             'role' => 'Unloading',
         ]);
+    }
+
+    public function test_admin_approval_adds_checked_quantity_to_inventory(): void
+    {
+        Storage::fake('public');
+        [$admin, $location, $product] = $this->seedShipmentDeps();
+        $manager = User::factory()->locationManager($location->id)->create();
+
+        LocationInventory::query()->create([
+            'location_id' => $location->id,
+            'product_id' => $product->id,
+            'quantity_on_hand' => 12,
+        ]);
+
+        $this->actingAs($manager)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'expected_quantity' => 20,
+                    'received_quantity' => 20,
+                ],
+            ],
+            'chalan_photos' => [
+                UploadedFile::fake()->image('paper-chalan.jpg'),
+            ],
+        ])->assertRedirect();
+
+        $shipment = Shipment::query()->firstOrFail();
+        $this->assertSame(ShipmentStatus::Pending, $shipment->fresh()->status);
+        $this->assertEquals('12.000', (string) LocationInventory::query()->where('location_id', $location->id)->where('product_id', $product->id)->value('quantity_on_hand'));
+
+        $this->actingAs($manager)
+            ->get(route('shipments.confirm', $shipment))
+            ->assertForbidden();
+
+        $this->actingAs($manager)
+            ->post(route('shipments.confirm.store', $shipment), [
+                'checked_against_chalan' => '1',
+                'items' => [
+                    [
+                        'id' => $shipment->items()->first()->id,
+                        'received_quantity' => 20,
+                    ],
+                ],
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->get(route('shipments.confirm', $shipment))
+            ->assertOk()
+            ->assertSee(__('Live product check'))
+            ->assertSee(__('Live stock'))
+            ->assertSee(__('Chalan photo'))
+            ->assertSee('12.000');
+
+        $this->actingAs($admin)
+            ->post(route('shipments.confirm.store', $shipment), [
+                'items' => [
+                    [
+                        'id' => $shipment->items()->first()->id,
+                        'received_quantity' => 18,
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors('checked_against_chalan');
+
+        $this->assertDatabaseCount('inventory_transactions', 0);
+
+        $this->actingAs($admin)
+            ->post(route('shipments.confirm.store', $shipment), [
+                'checked_against_chalan' => '1',
+                'items' => [
+                    [
+                        'id' => $shipment->items()->first()->id,
+                        'received_quantity' => 18,
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('shipments.show', $shipment));
+
+        $shipment->refresh();
+        $this->assertSame(ShipmentStatus::PartiallyReceived, $shipment->status);
+        $this->assertNotNull($shipment->inventory_posted_at);
+        $this->assertSame($admin->id, $shipment->confirmed_by);
+        $this->assertEquals('30.000', (string) LocationInventory::query()->where('location_id', $location->id)->where('product_id', $product->id)->value('quantity_on_hand'));
+        $this->assertDatabaseCount('inventory_transactions', 1);
+    }
+
+    public function test_admin_can_send_chalan_back_and_manager_can_resubmit(): void
+    {
+        Storage::fake('public');
+        [$admin, $location, $product] = $this->seedShipmentDeps();
+        $manager = User::factory()->locationManager($location->id)->create();
+
+        $this->actingAs($manager)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'expected_quantity' => 8,
+                    'received_quantity' => 8,
+                ],
+            ],
+            'chalan_photos' => [
+                UploadedFile::fake()->image('chalan.jpg'),
+            ],
+        ])->assertRedirect();
+
+        $shipment = Shipment::query()->firstOrFail();
+
+        $this->actingAs($manager)
+            ->post(route('shipments.reject', $shipment), [
+                'rejection_reason' => 'Quantity does not match the paper chalan.',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->post(route('shipments.reject', $shipment), [
+                'rejection_reason' => 'Quantity does not match the paper chalan.',
+            ])
+            ->assertRedirect(route('shipments.show', $shipment));
+
+        $shipment->refresh();
+        $this->assertSame(ShipmentStatus::Rejected, $shipment->status);
+        $this->assertSame('Quantity does not match the paper chalan.', $shipment->rejection_reason);
+        $this->assertDatabaseCount('inventory_transactions', 0);
+
+        $this->actingAs($manager)
+            ->put(route('shipments.update', $shipment), [
+                'location_id' => $location->id,
+                'shipment_date' => now()->toDateString(),
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'expected_quantity' => 6,
+                        'received_quantity' => 6,
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('shipments.show', $shipment));
+
+        $shipment->refresh();
+        $this->assertSame(ShipmentStatus::Pending, $shipment->status);
+        $this->assertNull($shipment->rejection_reason);
+        $this->assertEquals('6.000', (string) $shipment->items()->first()->received_quantity);
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+    public function test_approval_requires_chalan_photo(): void
+    {
+        [$admin, $location, $product] = $this->seedShipmentDeps();
+
+        $this->actingAs($admin)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'received_quantity' => 5,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $shipment = Shipment::query()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->from(route('shipments.confirm', $shipment))
+            ->post(route('shipments.confirm.store', $shipment), [
+                'checked_against_chalan' => '1',
+                'items' => [
+                    [
+                        'id' => $shipment->items()->first()->id,
+                        'received_quantity' => 5,
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors('chalan_photos');
+
+        $this->assertSame(ShipmentStatus::Pending, $shipment->fresh()->status);
+        $this->assertDatabaseCount('inventory_transactions', 0);
     }
 
     public function test_confirming_shipment_posts_received_quantity_once(): void
@@ -104,8 +291,15 @@ class ShipmentManagementTest extends TestCase
             false,
         );
 
+        $shipment->photos()->create([
+            'image_path' => 'shipments/chalan/test.jpg',
+            'original_name' => 'test.jpg',
+            'uploaded_by' => $user->id,
+        ]);
+
         $this->actingAs($user)
             ->post(route('shipments.confirm.store', $shipment), [
+                'checked_against_chalan' => '1',
                 'items' => [
                     [
                         'id' => $shipment->items->first()->id,
@@ -132,6 +326,7 @@ class ShipmentManagementTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('shipments.confirm.store', $shipment), [
+                'checked_against_chalan' => '1',
                 'items' => [
                     [
                         'id' => $shipment->items()->first()->id,
@@ -176,6 +371,20 @@ class ShipmentManagementTest extends TestCase
             $user,
         );
 
+        $this->assertSame(ShipmentStatus::Pending, $shipment->status);
+        $this->assertDatabaseMissing('location_inventories', [
+            'location_id' => $location->id,
+            'product_id' => $product->id,
+        ]);
+
+        $shipment->photos()->create([
+            'image_path' => 'shipments/chalan/full.jpg',
+            'original_name' => 'full.jpg',
+            'uploaded_by' => $user->id,
+        ]);
+
+        $shipment = $service->confirmReceiving($shipment->fresh(), $user);
+
         $this->assertSame(ShipmentStatus::Received, $shipment->status);
         $this->assertDatabaseHas('location_inventories', [
             'location_id' => $location->id,
@@ -206,6 +415,13 @@ class ShipmentManagementTest extends TestCase
             [],
             $user,
         );
+
+        $shipment->photos()->create([
+            'image_path' => 'shipments/chalan/locked.jpg',
+            'original_name' => 'locked.jpg',
+            'uploaded_by' => $user->id,
+        ]);
+        $shipment = $service->confirmReceiving($shipment->fresh(), $user);
 
         $this->expectException(RuntimeException::class);
         $service->update(
@@ -347,7 +563,7 @@ class ShipmentManagementTest extends TestCase
             ->assertSee($shipment->reference_number)
             ->assertSee('Print Lead')
             ->assertSee('Delivery charge')
-            ->assertSee(__('Received'));
+            ->assertSee(__('Waiting for approval'));
 
         $this->actingAs($user)
             ->get(route('shipments.print', $shipment))
@@ -356,6 +572,142 @@ class ShipmentManagementTest extends TestCase
             ->assertSee($product->name)
             ->assertSee('Hasan Loader')
             ->assertSee('Other expense');
+    }
+
+    public function test_create_shipment_form_shows_chalan_photo_upload(): void
+    {
+        [$user] = $this->seedShipmentDeps();
+
+        $this->actingAs($user)
+            ->get(route('shipments.create'))
+            ->assertOk()
+            ->assertSee(__('Chalan photo'))
+            ->assertSee(__('Upload chalan photo'));
+    }
+
+    public function test_shipment_can_store_chalan_photo(): void
+    {
+        Storage::fake('public');
+        [$user, $location, $product] = $this->seedShipmentDeps();
+
+        $response = $this->actingAs($user)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'driver_name' => 'Karim Driver',
+            'vehicle_registration' => 'DHAKA-SHP-01',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'expected_quantity' => 10,
+                    'received_quantity' => 10,
+                ],
+            ],
+            'chalan_photos' => [
+                UploadedFile::fake()->image('chalan.jpg'),
+            ],
+        ]);
+
+        $shipment = Shipment::query()->firstOrFail();
+        $response->assertRedirect(route('shipments.show', $shipment));
+
+        $this->assertDatabaseCount('shipment_photos', 1);
+        $path = \App\Models\ShipmentPhoto::query()->value('image_path');
+        $this->assertNotNull($path);
+        Storage::disk('public')->assertExists($path);
+
+        $this->actingAs($user)
+            ->get(route('shipments.show', $shipment))
+            ->assertOk()
+            ->assertSee(__('Chalan photo'))
+            ->assertSee($path, false);
+    }
+
+    public function test_chalan_photo_can_be_added_after_shipment_is_saved(): void
+    {
+        Storage::fake('public');
+        [$user, $location, $product] = $this->seedShipmentDeps();
+
+        $this->actingAs($user)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'received_quantity' => 6,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $shipment = Shipment::query()->firstOrFail();
+
+        $this->actingAs($user)->post(route('shipments.photos.store', $shipment), [
+            'chalan_photos' => [
+                UploadedFile::fake()->image('paper-chalan.png'),
+            ],
+        ])->assertRedirect(route('shipments.show', $shipment));
+
+        $this->assertDatabaseCount('shipment_photos', 1);
+        $this->assertDatabaseHas('shipment_photos', [
+            'shipment_id' => $shipment->id,
+            'original_name' => 'paper-chalan.png',
+        ]);
+    }
+
+    public function test_pack_entry_quantity_is_converted_to_base_stock_units(): void
+    {
+        Storage::fake('public');
+        [$user, $location, $product] = $this->seedShipmentDeps();
+        $product->update([
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+            'pack_name' => 'Bosta',
+        ]);
+
+        $this->actingAs($user)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'driver_name' => 'Karim Driver',
+            'vehicle_registration' => 'DHAKA-PACK-01',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'entry_qty' => 2,
+                    'entry_unit' => 'ctn',
+                    'received_quantity' => 2,
+                ],
+            ],
+            'chalan_photos' => [
+                UploadedFile::fake()->image('chalan.jpg'),
+            ],
+        ])->assertRedirect();
+
+        $shipment = Shipment::query()->firstOrFail();
+        $this->assertEquals('100.000', (string) $shipment->items()->first()->received_quantity);
+        $this->assertSame(ShipmentStatus::Pending, $shipment->status);
+    }
+
+    public function test_later_chalan_photo_requires_a_file(): void
+    {
+        [$user, $location, $product] = $this->seedShipmentDeps();
+
+        $this->actingAs($user)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'received_quantity' => 4,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $shipment = Shipment::query()->firstOrFail();
+
+        $this->actingAs($user)
+            ->from(route('shipments.show', $shipment))
+            ->post(route('shipments.photos.store', $shipment), [])
+            ->assertRedirect(route('shipments.show', $shipment))
+            ->assertSessionHasErrors('chalan_photos');
     }
 
     /**

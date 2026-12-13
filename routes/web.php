@@ -96,10 +96,14 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('shipments.confirm');
         Route::post('shipments/{shipment}/confirm', [ShipmentController::class, 'confirm'])
             ->name('shipments.confirm.store');
+        Route::post('shipments/{shipment}/reject', [ShipmentController::class, 'reject'])
+            ->name('shipments.reject');
         Route::post('shipments/{shipment}/cancel', [ShipmentController::class, 'cancel'])
             ->name('shipments.cancel');
         Route::get('shipments/{shipment}/print', [ShipmentController::class, 'print'])
             ->name('shipments.print');
+        Route::post('shipments/{shipment}/photos', [ShipmentController::class, 'storePhotos'])
+            ->name('shipments.photos.store');
     });
 
     Route::middleware('permission:inventory.manage,stock-adjustments.manage')->group(function () {
@@ -119,6 +123,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('wastages/create', [WastageController::class, 'create'])->name('wastages.create');
         Route::post('wastages', [WastageController::class, 'store'])->name('wastages.store');
         Route::get('wastages/{wastage}', [WastageController::class, 'show'])->name('wastages.show');
+        Route::post('wastages/{wastage}/evidence', [WastageController::class, 'storeEvidence'])->name('wastages.evidence.store');
     });
 
     Route::middleware('permission:sales.manage')->group(function () {

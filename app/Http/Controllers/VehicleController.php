@@ -28,6 +28,10 @@ class VehicleController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $vehicles->getCollection()->each(function (Vehicle $vehicle) {
+            $vehicle->shipments_count = $vehicle->shipmentHistoryQuery()->count();
+        });
+
         return view('vehicles.index', [
             'vehicles' => $vehicles,
             'filters' => [
@@ -69,8 +73,9 @@ class VehicleController extends Controller
     public function show(Request $request, Vehicle $vehicle): View
     {
         $vehicle->load('defaultDriver')->loadCount(['shipments', 'stockTransfers']);
+        $vehicle->shipments_count = $vehicle->shipmentHistoryQuery()->count();
 
-        $shipmentsQuery = $vehicle->shipments()
+        $shipmentsQuery = $vehicle->shipmentHistoryQuery()
             ->with(['location', 'driver'])
             ->latest('shipment_date');
 
@@ -114,7 +119,7 @@ class VehicleController extends Controller
 
     public function destroy(Request $request, Vehicle $vehicle): RedirectResponse
     {
-        if ($vehicle->shipments()->exists()) {
+        if ($vehicle->shipmentHistoryQuery()->exists()) {
             $vehicle->update(['is_active' => false]);
 
             return redirect()

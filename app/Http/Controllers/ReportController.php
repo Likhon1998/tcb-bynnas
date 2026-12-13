@@ -34,7 +34,7 @@ class ReportController extends Controller
     {
         $type = $this->resolveType($report);
         $this->authorizeReportType($type, $request);
-        $filters = $this->filters($request);
+        $filters = $this->filters($request, $type);
         $built = $this->reportService->build($type, $filters);
 
         return view('reports.show', [
@@ -49,7 +49,7 @@ class ReportController extends Controller
     {
         $type = $this->resolveType($report);
         $this->authorizeReportType($type, $request);
-        $built = $this->reportService->build($type, $this->filters($request));
+        $built = $this->reportService->build($type, $this->filters($request, $type));
 
         return view('reports.print', [
             'report' => $built,
@@ -61,7 +61,7 @@ class ReportController extends Controller
     {
         $type = $this->resolveType($report);
         $this->authorizeReportType($type, $request);
-        $filters = $this->filters($request);
+        $filters = $this->filters($request, $type);
         $built = $this->reportService->build($type, $filters);
 
         $locationName = filled($filters['location_id'] ?? null)
@@ -90,7 +90,7 @@ class ReportController extends Controller
     {
         $type = $this->resolveType($report);
         $this->authorizeReportType($type, $request);
-        $built = $this->reportService->build($type, $this->filters($request));
+        $built = $this->reportService->build($type, $this->filters($request, $type));
         $filename = $type->value.'-'.now()->format('Ymd-His').'.csv';
         $csv = $this->reportService->toCsv($built);
 
@@ -136,10 +136,14 @@ class ReportController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function filters(Request $request): array
+    private function filters(Request $request, ?ReportType $type = null): array
     {
+        $defaultPeriod = in_array($type, [ReportType::MonthlySales, ReportType::DailySalesAmount], true)
+            ? 'this_month'
+            : 'today';
+
         return [
-            'period' => $request->string('period')->toString() ?: 'today',
+            'period' => $request->string('period')->toString() ?: $defaultPeriod,
             'date_from' => $request->string('date_from')->toString() ?: null,
             'date_to' => $request->string('date_to')->toString() ?: null,
             'location_id' => LocationAccess::forceLocationId(

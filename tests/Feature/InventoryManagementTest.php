@@ -166,6 +166,16 @@ class InventoryManagementTest extends TestCase
             $user,
         );
 
+        $this->assertSame('0.000', app(InventoryService::class)->quantityOnHand($locationA->id, $product->id));
+
+        $created = \App\Models\Shipment::query()->latest('id')->firstOrFail();
+        $created->photos()->create([
+            'image_path' => 'shipments/chalan/trip.jpg',
+            'original_name' => 'trip.jpg',
+            'uploaded_by' => $user->id,
+        ]);
+        app(ShipmentService::class)->confirmReceiving($created->fresh(), $user);
+
         $this->assertSame('100.000', app(InventoryService::class)->quantityOnHand($locationA->id, $product->id));
         $this->assertSame('0.000', app(InventoryService::class)->quantityOnHand($locationB->id, $product->id));
         $this->assertDatabaseHas('inventory_transactions', [

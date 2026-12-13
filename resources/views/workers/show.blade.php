@@ -58,7 +58,7 @@
                         <tbody>
                             @forelse ($attendances as $row)
                                 <tr>
-                                    <x-table.td>{{ $row->attendance_date?->format('d M Y') }}</x-table.td>
+                                    <x-table.td>{{ $row->attendance_date?->translatedFormat('d M Y') }}</x-table.td>
                                     <x-table.td>{{ $row->location?->name }}</x-table.td>
                                     <x-table.td>{{ $row->work_type?->label() ?: '—' }}</x-table.td>
                                     <x-table.td>{{ $row->wage_amount !== null ? number_format((float) $row->wage_amount, 2) : '—' }}</x-table.td>
@@ -96,9 +96,9 @@
                         @forelse ($shipments as $shipment)
                             <tr>
                                 <x-table.td class="font-bold">{{ $shipment->reference_number }}</x-table.td>
-                                <x-table.td>{{ $shipment->shipment_date?->format('d M Y') }}</x-table.td>
+                                <x-table.td>{{ $shipment->shipment_date?->translatedFormat('d M Y') }}</x-table.td>
                                 <x-table.td>{{ $shipment->location?->name }}</x-table.td>
-                                <x-table.td>{{ $shipment->pivot->role ?: '—' }}</x-table.td>
+                                <x-table.td>{{ $shipment->participation_role ?: '—' }}</x-table.td>
                             </tr>
                         @empty
                             <tr><td colspan="4" class="px-4 py-8 text-center text-sm text-ink-muted">{{ __('No shipment assignments.') }}</td></tr>

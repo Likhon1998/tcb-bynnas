@@ -104,4 +104,20 @@ class Worker extends Model
     {
         return $this->belongsToMany(Sale::class, 'sale_workers')->withTimestamps();
     }
+
+    public function participationQuery(): Builder
+    {
+        $name = mb_strtolower(trim((string) $this->name));
+
+        return \App\Models\ShipmentWorker::query()
+            ->where(function (Builder $query) use ($name) {
+                $query->where('worker_id', $this->id)
+                    ->orWhere(function (Builder $inner) use ($name) {
+                        $inner->whereNull('worker_id')
+                            ->whereRaw('lower(trim(worker_name)) = ?', [$name])
+                            ->whereHas('shipment', fn (Builder $shipment) => $shipment->where('location_id', $this->location_id));
+                    });
+            })
+            ->whereHas('shipment');
+    }
 }

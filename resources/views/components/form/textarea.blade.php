@@ -7,7 +7,9 @@
 ])
 
 @php
-    $id = $attributes->get('id', $name);
+    $formTextareaSeq = (int) ($GLOBALS['tcbFormFieldSeq'] ?? 0) + 1;
+    $GLOBALS['tcbFormFieldSeq'] = $formTextareaSeq;
+    $id = $attributes->get('id') ?: ($name.'-'.$formTextareaSeq);
 @endphp
 
 <div>

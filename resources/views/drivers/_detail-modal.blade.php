@@ -62,8 +62,8 @@
                         <tr>
                             <x-table.td class="font-bold">{{ $shipment->reference_number }}</x-table.td>
                             <x-table.td>{{ $shipment->location?->name ?: '—' }}</x-table.td>
-                            <x-table.td>{{ $shipment->vehicle?->displayName() ?: '—' }}</x-table.td>
-                            <x-table.td class="text-xs">{{ $shipment->shipment_date?->format('d M Y') }}</x-table.td>
+                            <x-table.td>{{ $shipment->vehicle?->displayName() ?: ($shipment->vehicle_registration ?: '—') }}</x-table.td>
+                            <x-table.td class="text-xs">{{ $shipment->shipment_date?->translatedFormat('d M Y') }}</x-table.td>
                             <x-table.td><span class="rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold uppercase text-ink-muted">{{ $shipment->status->label() }}</span></x-table.td>
                         </tr>
                     @empty

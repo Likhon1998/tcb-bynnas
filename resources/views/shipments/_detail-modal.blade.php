@@ -5,7 +5,7 @@
             <p>{{ number_format($shipment->items->count()) }}</p>
         </div>
         <div class="stat-card stat-card-lime">
-            <p>{{ __('Received qty') }}</p>
+            <p>{{ $shipment->inventoryHasBeenPosted() ? __('Received qty') : __('Entered Qty') }}</p>
             <p>{{ number_format((float) $shipment->total_quantity, 3) }}</p>
         </div>
         <div class="stat-card stat-card-lavender">
@@ -23,7 +23,7 @@
             <h4>{{ $shipment->reference_number }}</h4>
             <p>
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase {{ $shipment->status->badgeClasses() }}">{{ $shipment->status->label() }}</span>
-                · {{ $shipment->location?->name }} · {{ $shipment->shipment_date?->format('d M Y') }}
+                · {{ $shipment->location?->name }} · {{ $shipment->shipment_date?->translatedFormat('d M Y') }}
             </p>
         </div>
         <dl class="detail-preview-grid">
@@ -48,8 +48,15 @@
 
     <div class="detail-preview-panel">
         <div class="detail-preview-panel-head">
+            <h4>{{ __('Chalan photo') }}</h4>
+        </div>
+        @include('shipments._photo-gallery')
+    </div>
+
+    <div class="detail-preview-panel">
+        <div class="detail-preview-panel-head">
             <h4>{{ __('Products') }}</h4>
-            <p>{{ __('Expected vs received') }}</p>
+            <p>{{ $shipment->inventoryHasBeenPosted() ? __('Expected vs received') : __('Expected vs entered') }}</p>
         </div>
         <div class="overflow-x-auto table-stack">
             <table class="ui-table">
@@ -57,7 +64,10 @@
                     <tr>
                         <x-table.th>{{ __('Product') }}</x-table.th>
                         <x-table.th>{{ __('Expected') }}</x-table.th>
-                        <x-table.th>{{ __('Received') }}</x-table.th>
+                        <x-table.th>{{ $shipment->inventoryHasBeenPosted() ? __('Received') : __('Entered Qty') }}</x-table.th>
+                        @if (! $shipment->inventoryHasBeenPosted())
+                            <x-table.th>{{ __('Live stock') }}</x-table.th>
+                        @endif
                         <x-table.th>{{ __('Shortage') }}</x-table.th>
                     </tr>
                 </thead>
@@ -68,6 +78,9 @@
                             <x-table.td class="font-bold">{{ $item->product?->name }}</x-table.td>
                             <x-table.td>{{ $item->expected_quantity !== null ? number_format((float) $item->expected_quantity, 3) : '—' }}</x-table.td>
                             <x-table.td class="font-bold">{{ number_format((float) $item->received_quantity, 3) }}</x-table.td>
+                            @if (! $shipment->inventoryHasBeenPosted())
+                                <x-table.td>{{ number_format((float) (($liveStock ?? [])[$item->product_id] ?? 0), 3) }}</x-table.td>
+                            @endif
                             <x-table.td>
                                 @if ($shortage === null)
                                     —
@@ -86,8 +99,10 @@
 
     <div class="detail-preview-actions">
         <a class="detail-preview-btn is-secondary" href="{{ route('shipments.print', $shipment) }}" target="_blank">{{ __('Print') }}</a>
-        @if ($shipment->status->isEditable())
-            <a class="detail-preview-btn is-secondary" href="{{ route('shipments.confirm', $shipment) }}">{{ __('Confirm receiving') }}</a>
+        @if (auth()->user()?->canApproveChalan() && $shipment->awaitsApproval())
+            <a class="detail-preview-btn is-secondary" href="{{ route('shipments.confirm', $shipment) }}">{{ __('Review and approve') }}</a>
+        @elseif ($shipment->canBeCorrected())
+            <a class="detail-preview-btn is-secondary" href="{{ route('shipments.edit', $shipment) }}">{{ __('Edit') }}</a>
         @endif
         <a class="detail-preview-btn is-primary" href="{{ route('shipments.show', $shipment) }}">{{ __('Open full page') }}</a>
     </div>

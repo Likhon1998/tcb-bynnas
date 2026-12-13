@@ -34,6 +34,10 @@ class WorkerController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        $workers->getCollection()->each(function (Worker $worker) {
+            $worker->shipments_count = $worker->participationQuery()->distinct()->count('shipment_id');
+        });
+
         return view('workers.index', [
             'workers' => $workers,
             'locations' => LocationAccess::accessibleLocations($request->user()),
@@ -82,6 +86,7 @@ class WorkerController extends Controller
         LocationAccess::assertCanAccess($request->user(), $worker->location_id);
 
         $worker->load('location')->loadCount(['attendances', 'shipments']);
+        $worker->shipments_count = $worker->participationQuery()->distinct()->count('shipment_id');
 
         if ($request->boolean('modal')) {
             return view('workers._detail-modal', [
@@ -91,11 +96,7 @@ class WorkerController extends Controller
                     ->latest('attendance_date')
                     ->limit(8)
                     ->get(),
-                'shipments' => $worker->shipments()
-                    ->with('location')
-                    ->latest('shipment_date')
-                    ->limit(8)
-                    ->get(),
+                'shipments' => $this->participationRows($worker, 8),
             ]);
         }
 
@@ -104,10 +105,17 @@ class WorkerController extends Controller
             ->latest('attendance_date')
             ->paginate(15, ['*'], 'attendance_page');
 
-        $shipments = $worker->shipments()
-            ->with('location')
-            ->latest('shipment_date')
+        $shipments = $worker->participationQuery()
+            ->with(['shipment.location'])
+            ->latest('id')
             ->paginate(10, ['*'], 'shipment_page');
+
+        $shipments->setCollection(
+            $shipments->getCollection()
+                ->map(fn ($row) => $this->participationShipment($row))
+                ->filter()
+                ->values()
+        );
 
         return view('workers.show', [
             'worker' => $worker,
@@ -150,7 +158,7 @@ class WorkerController extends Controller
     {
         LocationAccess::assertCanAccess($request->user(), $worker->location_id);
 
-        if ($worker->attendances()->exists() || $worker->shipments()->exists()) {
+        if ($worker->attendances()->exists() || $worker->participationQuery()->exists()) {
             $worker->update(['is_active' => false]);
 
             $this->activityLogger->log(
@@ -200,5 +208,30 @@ class WorkerController extends Controller
         );
 
         return back()->with('status', __('Worker :state successfully.', ['state' => __($state)]));
+    }
+
+    private function participationRows(Worker $worker, int $limit)
+    {
+        return $worker->participationQuery()
+            ->with(['shipment.location'])
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn ($row) => $this->participationShipment($row))
+            ->filter()
+            ->values();
+    }
+
+    private function participationShipment(mixed $row): ?\App\Models\Shipment
+    {
+        $shipment = $row->shipment;
+
+        if (! $shipment) {
+            return null;
+        }
+
+        $shipment->participation_role = $row->role;
+
+        return $shipment;
     }
 }

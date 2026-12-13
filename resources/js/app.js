@@ -240,8 +240,27 @@ const icons = {
 
 const refreshIcons = () => createIcons({ icons });
 
+const labelStackedTables = (root = document) => {
+    root.querySelectorAll('table').forEach((table) => {
+        const headers = [...table.querySelectorAll('thead th')].map((header) => header.textContent.trim());
+        if (!headers.length) {
+            return;
+        }
+
+        table.querySelectorAll('tbody tr, tfoot tr').forEach((row) => {
+            [...row.children].forEach((cell, index) => {
+                if (cell.hasAttribute('colspan') || !headers[index]) {
+                    return;
+                }
+                cell.setAttribute('data-label', headers[index]);
+            });
+        });
+    });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     refreshIcons();
+    labelStackedTables();
 
     const sanitizeMobileInput = (input) => {
         const digits = String(input.value || '').replace(/\D+/g, '').slice(0, 11);
@@ -267,7 +286,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const setSidebarOpen = (open) => {
         document.body.classList.toggle('sidebar-open', open);
         toggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
-        toggleBtn?.setAttribute('aria-label', open ? 'Close sidebar' : 'Open sidebar');
+        toggleBtn?.setAttribute('aria-label', open
+            ? (window.tcbLabels?.closeSidebar || 'Close sidebar')
+            : (window.tcbLabels?.openSidebar || 'Open sidebar'));
 
         if (!isDesktop()) {
             document.body.classList.toggle('overflow-hidden', open);
@@ -536,8 +557,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 pieces,
                 perPiece,
                 factor: pieces * perPiece,
-                packName: productOption?.getAttribute('data-pack-name') || 'Pack',
-                pieceName: productOption?.getAttribute('data-piece-name') || 'Piece',
+                packName: productOption?.getAttribute('data-pack-name') || window.tcbLabels?.pack || 'Pack',
+                pieceName: productOption?.getAttribute('data-piece-name') || window.tcbLabels?.piece || 'Piece',
                 unit: productOption?.getAttribute('data-unit') || '',
             };
         };
@@ -576,9 +597,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (expectedInput) expectedInput.value = value;
 
             if (packQty) packQty.textContent = hasQty ? formatCount(entryQty) : '—';
-            if (packLabel) packLabel.textContent = hasQty ? meta.packName : 'Pack';
+            if (packLabel) packLabel.textContent = hasQty ? meta.packName : (window.tcbLabels?.pack || 'Pack');
             if (baseDisplay) baseDisplay.textContent = hasQty ? base.toFixed(3) : '—';
-            if (unitLabel) unitLabel.textContent = hasQty ? (meta.unit || 'Base') : 'Base';
+            if (unitLabel) unitLabel.textContent = hasQty ? (meta.unit || window.tcbLabels?.base || 'Base') : (window.tcbLabels?.base || 'Base');
 
             if (pieceMetric) {
                 const showPieces = hasQty && meta.pieces > 1;
@@ -587,7 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     pieceQty.textContent = showPieces ? formatCount(entryQty * meta.pieces) : '—';
                 }
                 if (pieceLabel) {
-                    pieceLabel.textContent = hasQty ? meta.pieceName : 'Bottle';
+                    pieceLabel.textContent = hasQty ? meta.pieceName : (window.tcbLabels?.bottle || 'Bottle');
                 }
             }
 
@@ -607,14 +628,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const refresh = () => {
                 const selected = select?.selectedOptions?.[0];
-                const packName = selected?.getAttribute('data-pack-name') || 'Pack';
+                const packName = selected?.getAttribute('data-pack-name') || window.tcbLabels?.pack || 'Pack';
 
                 if (unitCost) {
                     unitCost.value = selected?.getAttribute('data-cost') || '';
                 }
                 if (packSummary) {
                     packSummary.textContent = selected?.getAttribute('data-pack-summary')
-                        || 'Select a product';
+                        || window.tcbLabels?.selectProduct || 'Select a product';
                 }
                 if (packQtyLabel) {
                     packQtyLabel.innerHTML = `${packQtyLabelTemplate.replaceAll(':pack', packName)} <span class="text-red-500">*</span>`;
@@ -822,18 +843,21 @@ document.addEventListener('DOMContentLoaded', () => {
             return (measureMap[family] || []).map((option) => ({ ...option }));
         };
 
-        const trimQty = (value) => String(Number(value.toFixed(3))).replace(/\.?0+$/, '');
+        const trimQty = (value) => String(Number(Number(value).toFixed(3)));
 
         const optionsForProduct = (productOption) => {
             const unit = productOption?.getAttribute('data-unit') || '';
             const options = optionsForUnit(unit);
             const pieces = Math.max(1, parseInt(productOption?.getAttribute('data-pieces-per-carton') || '1', 10) || 1);
             const perPiece = Math.max(0.001, parseFloat(productOption?.getAttribute('data-base-qty-per-piece') || '1') || 1);
-            const packName = (productOption?.getAttribute('data-pack-name') || 'Carton').trim() || 'Carton';
-            const pieceName = (productOption?.getAttribute('data-piece-name') || 'Bottle').trim() || 'Bottle';
-            const hasPack = pieces > 1 || Math.abs(perPiece - 1) > 0.0005;
+            const packName = (productOption?.getAttribute('data-pack-name') || window.tcbLabels?.carton || 'Carton').trim() || (window.tcbLabels?.carton || 'Carton');
+            const pieceName = (productOption?.getAttribute('data-piece-name') || window.tcbLabels?.bottle || 'Bottle').trim() || (window.tcbLabels?.bottle || 'Bottle');
+            const packFactor = pieces * perPiece;
+            const hasInnerPieces = pieces > 1;
+            const hasPackSize = Math.abs(packFactor - 1) > 0.0005
+                || !['piece', 'pc', 'পিস'].includes(packName.toLowerCase());
 
-            if (hasPack) {
+            if (hasInnerPieces) {
                 const qtyLabel = trimQty(perPiece);
                 options.push({
                     key: 'piece',
@@ -843,7 +867,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 options.push({
                     key: 'ctn',
                     label: `${packName} (${pieces} ${pieceName} × ${qtyLabel} ${unit || 'unit'})`,
-                    factor: pieces * perPiece,
+                    factor: packFactor,
+                });
+            } else if (hasPackSize) {
+                options.push({
+                    key: 'ctn',
+                    label: `${packName} (${trimQty(packFactor)} ${unit || 'unit'})`,
+                    factor: packFactor,
                 });
             }
 
@@ -1441,7 +1471,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const url = button.getAttribute('data-url');
             const title = button.getAttribute('data-title') || '';
             const subtitle = button.getAttribute('data-subtitle') || '';
-            const loadingLabel = button.getAttribute('data-loading') || 'Loading…';
+            const loadingLabel = button.getAttribute('data-loading') || window.tcbLabels?.loading || 'Loading…';
             const modalId = 'detail-preview-modal';
             const modal = document.getElementById(modalId);
             const titleEl = modal?.querySelector('[data-detail-preview-title]');
@@ -1481,12 +1511,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 bodyEl.innerHTML = await response.text();
+                labelStackedTables(bodyEl);
                 refreshIcons();
             } catch (error) {
                 if (error?.name === 'AbortError') {
                     return;
                 }
-                bodyEl.innerHTML = `<p class="ui-modal-error">${error?.message || 'Unable to load details.'}</p>`;
+                bodyEl.innerHTML = `<p class="ui-modal-error">${error?.message || window.tcbLabels?.loadDetailsFailed || 'Unable to load details.'}</p>`;
             }
         });
     });
@@ -1608,7 +1639,9 @@ document.addEventListener('DOMContentLoaded', () => {
             passwordInput.type = willShow ? 'text' : 'password';
             eyeShow?.classList.toggle('hidden', willShow);
             eyeHide?.classList.toggle('hidden', !willShow);
-            toggle.setAttribute('aria-label', willShow ? 'Hide password' : 'Show password');
+            toggle.setAttribute('aria-label', willShow
+                ? (window.tcbLabels?.hidePassword || 'Hide password')
+                : (window.tcbLabels?.showPassword || 'Show password'));
         });
 
         form?.addEventListener('submit', () => {

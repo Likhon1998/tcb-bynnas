@@ -6,7 +6,7 @@
         </div>
         <div class="stat-card stat-card-lavender">
             <p>{{ __('Effective') }}</p>
-            <p>{{ $price->effective_from?->format('d M Y') ?: '—' }}</p>
+            <p>{{ $price->effective_from?->translatedFormat('d M Y') ?: '—' }}</p>
         </div>
         <div class="stat-card stat-card-coral">
             <p>{{ __('Status') }}</p>
@@ -49,7 +49,7 @@
                 <tbody>
                     @forelse ($history as $row)
                         <tr>
-                            <x-table.td class="text-xs">{{ $row->changed_at?->format('d M Y, g:i A') }}</x-table.td>
+                            <x-table.td class="text-xs">{{ $row->changed_at?->translatedFormat('d M Y, g:i A') }}</x-table.td>
                             <x-table.td>{{ $row->old_selling_price !== null ? number_format((float) $row->old_selling_price, 2) : '—' }}</x-table.td>
                             <x-table.td class="font-bold">{{ $row->new_selling_price !== null ? number_format((float) $row->new_selling_price, 2) : '—' }}</x-table.td>
                             <x-table.td class="text-xs">{{ $row->changer?->name ?: '—' }}</x-table.td>

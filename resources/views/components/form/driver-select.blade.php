@@ -10,7 +10,9 @@
 ])
 
 @php
-    $id = $attributes->get('id', $name);
+    $formDriverSeq = (int) ($GLOBALS['tcbFormFieldSeq'] ?? 0) + 1;
+    $GLOBALS['tcbFormFieldSeq'] = $formDriverSeq;
+    $id = $attributes->get('id') ?: ($name.'-'.$formDriverSeq);
     $drivers = $drivers ?? (
         $includeInactive
             ? \App\Models\Driver::query()->orderBy('name')->get()

@@ -4,9 +4,13 @@ namespace App\Services;
 
 use App\Enums\InventoryTransactionType;
 use App\Enums\ShipmentStatus;
+use App\Models\Driver;
 use App\Models\Product;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\Worker;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
@@ -25,20 +29,24 @@ class ShipmentService
      * @param  array<int, array<string, mixed>>  $workers
      * @param  array<int, array<string, mixed>>  $expenses
      */
-    public function create(array $data, array $items, array $workers, User $actor, array $expenses = [], bool $postInventory = true): Shipment
+    public function create(array $data, array $items, array $workers, User $actor, array $expenses = [], bool $postInventory = false, array $chalanPhotos = []): Shipment
     {
-        $shipment = DB::transaction(function () use ($data, $items, $workers, $actor, $expenses) {
+        $shipment = DB::transaction(function () use ($data, $items, $workers, $actor, $expenses, $chalanPhotos) {
             $payload = $this->prepareHeader($data);
             $payload['status'] = ShipmentStatus::Pending;
             $payload['created_by'] = $actor->id;
             $payload['inventory_posted_at'] = null;
             $payload['received_at'] = null;
             $payload['confirmed_by'] = null;
+            $payload['rejected_by'] = null;
+            $payload['rejected_at'] = null;
+            $payload['rejection_reason'] = null;
 
             $shipment = Shipment::query()->create($payload);
             $this->syncItems($shipment, $items);
             $this->syncWorkers($shipment, $workers);
             $this->syncExpenses($shipment, $expenses);
+            $this->storeChalanPhotos($shipment, $chalanPhotos, $actor);
             $this->refreshTotals($shipment);
 
             $this->activityLogger->log(
@@ -57,7 +65,6 @@ class ShipmentService
             return $shipment;
         }
 
-        // Truck receiving is final on create: mark received and post stock immediately.
         return $this->confirmReceiving($shipment, $actor);
     }
 
@@ -67,17 +74,17 @@ class ShipmentService
      * @param  array<int, array<string, mixed>>  $workers
      * @param  array<int, array<string, mixed>>  $expenses
      */
-    public function update(Shipment $shipment, array $data, array $items, array $workers, User $actor, array $expenses = []): Shipment
+    public function update(Shipment $shipment, array $data, array $items, array $workers, User $actor, array $expenses = [], array $chalanPhotos = []): Shipment
     {
-        return DB::transaction(function () use ($shipment, $data, $items, $workers, $actor, $expenses) {
+        return DB::transaction(function () use ($shipment, $data, $items, $workers, $actor, $expenses, $chalanPhotos) {
             $shipment = Shipment::query()->whereKey($shipment->id)->lockForUpdate()->firstOrFail();
 
             if ($shipment->inventoryHasBeenPosted()) {
                 throw new RuntimeException('Confirmed shipments cannot be edited.');
             }
 
-            if ($shipment->status === ShipmentStatus::Cancelled) {
-                throw new RuntimeException('Cancelled shipments cannot be edited.');
+            if (! $shipment->status->isEditable()) {
+                throw new RuntimeException('Only shipments waiting for approval can be edited.');
             }
 
             $payload = $this->prepareHeader($data);
@@ -86,7 +93,17 @@ class ShipmentService
             $this->syncItems($shipment, $items);
             $this->syncWorkers($shipment, $workers);
             $this->syncExpenses($shipment, $expenses);
+            $this->storeChalanPhotos($shipment, $chalanPhotos, $actor);
             $this->refreshTotals($shipment);
+
+            if ($shipment->status === ShipmentStatus::Rejected) {
+                $shipment->update([
+                    'status' => ShipmentStatus::Pending,
+                    'rejection_reason' => null,
+                    'rejected_by' => null,
+                    'rejected_at' => null,
+                ]);
+            }
 
             $this->activityLogger->log(
                 action: 'shipment.updated',
@@ -108,15 +125,27 @@ class ShipmentService
         return DB::transaction(function () use ($shipment, $actor, $itemOverrides) {
             $shipment = Shipment::query()->whereKey($shipment->id)->lockForUpdate()->firstOrFail();
 
-            if ($shipment->status === ShipmentStatus::Cancelled) {
-                throw new RuntimeException('Cancelled shipments cannot be confirmed.');
-            }
-
             if ($shipment->inventoryHasBeenPosted()) {
                 throw new RuntimeException('Inventory for this shipment has already been posted.');
             }
 
-            $shipment->load(['items.product', 'location']);
+            if ($shipment->status === ShipmentStatus::Cancelled) {
+                throw new RuntimeException('Cancelled shipments cannot be confirmed.');
+            }
+
+            if ($shipment->status !== ShipmentStatus::Pending) {
+                throw new RuntimeException('Only chalans waiting for approval can be approved.');
+            }
+
+            if (! $actor->canApproveChalan()) {
+                throw new RuntimeException('Only an admin can approve a chalan.');
+            }
+
+            $shipment->load(['items.product', 'location', 'photos']);
+
+            if ($shipment->photos->isEmpty()) {
+                throw new RuntimeException('Add the chalan photo before approving this shipment.');
+            }
 
             if ($shipment->items->isEmpty()) {
                 throw new InvalidArgumentException('Add at least one product before confirming receipt.');
@@ -193,11 +222,14 @@ class ShipmentService
                 'received_at' => now(),
                 'inventory_posted_at' => now(),
                 'confirmed_by' => $actor->id,
+                'rejection_reason' => null,
+                'rejected_by' => null,
+                'rejected_at' => null,
             ]);
 
             $this->activityLogger->log(
                 action: 'shipment.confirmed',
-                description: "Confirmed receiving for {$shipment->reference_number}",
+                description: "Approved chalan {$shipment->reference_number} and posted inventory",
                 subject: $shipment,
                 user: $actor,
                 locationId: $shipment->location_id,
@@ -211,6 +243,43 @@ class ShipmentService
         });
     }
 
+    public function reject(Shipment $shipment, User $actor, string $reason): Shipment
+    {
+        return DB::transaction(function () use ($shipment, $actor, $reason) {
+            $shipment = Shipment::query()->whereKey($shipment->id)->lockForUpdate()->firstOrFail();
+
+            if (! $actor->canApproveChalan()) {
+                throw new RuntimeException('Only an admin can send a chalan back.');
+            }
+
+            if ($shipment->inventoryHasBeenPosted()) {
+                throw new RuntimeException('Cannot send back a shipment after inventory has been posted.');
+            }
+
+            if ($shipment->status !== ShipmentStatus::Pending) {
+                throw new RuntimeException('Only chalans waiting for approval can be sent back.');
+            }
+
+            $shipment->update([
+                'status' => ShipmentStatus::Rejected,
+                'rejection_reason' => trim($reason),
+                'rejected_by' => $actor->id,
+                'rejected_at' => now(),
+            ]);
+
+            $this->activityLogger->log(
+                action: 'shipment.rejected',
+                description: "Sent chalan {$shipment->reference_number} back for correction",
+                subject: $shipment,
+                user: $actor,
+                locationId: $shipment->location_id,
+                properties: ['reason' => trim($reason)],
+            );
+
+            return $shipment->fresh(['items.product', 'location', 'rejector']);
+        });
+    }
+
     public function cancel(Shipment $shipment, User $actor): Shipment
     {
         return DB::transaction(function () use ($shipment, $actor) {
@@ -218,6 +287,10 @@ class ShipmentService
 
             if ($shipment->inventoryHasBeenPosted()) {
                 throw new RuntimeException('Cannot cancel a shipment after inventory has been posted.');
+            }
+
+            if (! $shipment->status->isEditable()) {
+                throw new RuntimeException('Only shipments waiting for approval can be cancelled.');
             }
 
             $shipment->update([
@@ -237,25 +310,102 @@ class ShipmentService
     }
 
     /**
+     * @param  list<UploadedFile|null>  $photos
+     */
+    public function addChalanPhotos(Shipment $shipment, array $photos, User $actor): Shipment
+    {
+        return DB::transaction(function () use ($shipment, $photos, $actor) {
+            $this->storeChalanPhotos($shipment, $photos, $actor);
+
+            $this->activityLogger->log(
+                action: 'shipment.photos_added',
+                description: "Added chalan photos to shipment {$shipment->reference_number}",
+                subject: $shipment,
+                user: $actor,
+                locationId: $shipment->location_id,
+            );
+
+            return $shipment->fresh(['photos']);
+        });
+    }
+
+    /**
+     * @param  list<UploadedFile|null>  $photos
+     */
+    private function storeChalanPhotos(Shipment $shipment, array $photos, User $actor): void
+    {
+        foreach ($photos as $photo) {
+            if (! $photo instanceof UploadedFile || ! $photo->isValid()) {
+                continue;
+            }
+
+            $shipment->photos()->create([
+                'image_path' => $photo->store('shipments/chalan', 'public'),
+                'original_name' => $photo->getClientOriginalName(),
+                'uploaded_by' => $actor->id,
+            ]);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     private function prepareHeader(array $data): array
     {
+        $driverName = filled($data['driver_name'] ?? null) ? trim((string) $data['driver_name']) : null;
+        $driverPhone = filled($data['driver_phone'] ?? null) ? trim((string) $data['driver_phone']) : null;
+        $vehicleRegistration = filled($data['vehicle_registration'] ?? null) ? trim((string) $data['vehicle_registration']) : null;
+
         return [
             'location_id' => $data['location_id'],
-            'driver_id' => null,
-            'vehicle_id' => null,
+            'driver_id' => $this->matchingDriverId($driverName, $driverPhone),
+            'vehicle_id' => $this->matchingVehicleId($vehicleRegistration),
             'shipment_date' => $data['shipment_date'],
             'arrival_time' => $data['arrival_time'] ?? null,
             'responsible_person' => $data['responsible_person'] ?? null,
             'notes' => $data['notes'] ?? null,
             'supplier_name' => $data['supplier_name'] ?? null,
-            'driver_name' => filled($data['driver_name'] ?? null) ? trim((string) $data['driver_name']) : null,
-            'driver_phone' => filled($data['driver_phone'] ?? null) ? trim((string) $data['driver_phone']) : null,
-            'vehicle_registration' => filled($data['vehicle_registration'] ?? null) ? trim((string) $data['vehicle_registration']) : null,
+            'driver_name' => $driverName,
+            'driver_phone' => $driverPhone,
+            'vehicle_registration' => $vehicleRegistration,
             'vehicle_type' => filled($data['vehicle_type'] ?? null) ? trim((string) $data['vehicle_type']) : null,
         ];
+    }
+
+    private function matchingDriverId(?string $name, ?string $phone): ?int
+    {
+        if (! $name) {
+            return null;
+        }
+
+        $matches = Driver::query()
+            ->whereRaw('lower(trim(name)) = ?', [mb_strtolower($name)])
+            ->get();
+
+        if ($phone) {
+            $byPhone = $matches->first(fn (Driver $driver) => trim((string) $driver->phone) === $phone);
+            if ($byPhone) {
+                return $byPhone->id;
+            }
+        }
+
+        return $matches->count() === 1 ? $matches->first()->id : null;
+    }
+
+    private function matchingVehicleId(?string $registration): ?int
+    {
+        if (! $registration) {
+            return null;
+        }
+
+        $plate = mb_strtolower(preg_replace('/\s+/', '', $registration) ?? '');
+
+        $match = Vehicle::query()
+            ->whereRaw("replace(lower(trim(plate_number)), ' ', '') = ?", [$plate])
+            ->first();
+
+        return $match?->id;
     }
 
     /**
@@ -308,11 +458,16 @@ class ShipmentService
                 continue;
             }
 
+            $matches = Worker::query()
+                ->where('location_id', $shipment->location_id)
+                ->whereRaw('lower(trim(name)) = ?', [mb_strtolower($name)])
+                ->get();
+
             $shipment->shipmentWorkers()->create([
-                'worker_id' => null,
+                'worker_id' => $matches->count() === 1 ? $matches->first()->id : null,
                 'worker_name' => $name,
                 'role' => filled($workerRow['role'] ?? null) ? trim((string) $workerRow['role']) : null,
-                'location_name' => null,
+                'location_name' => $shipment->location?->name,
                 'wage_amount' => null,
             ]);
 

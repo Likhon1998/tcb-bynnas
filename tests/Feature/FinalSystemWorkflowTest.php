@@ -70,7 +70,7 @@ class FinalSystemWorkflowTest extends TestCase
         $this->assertSame('125.00', app(PricingService::class)->currentSellingPrice($locationOne->id, $product->id));
         $this->assertSame('135.00', app(PricingService::class)->currentSellingPrice($locationTwo->id, $product->id));
 
-        // 3–4. Add shipment to Location 1 — create immediately receives and posts stock
+        // 3–4. Add shipment to Location 1 — stock stays unchanged until admin approval
         $shipment = app(ShipmentService::class)->create(
             [
                 'location_id' => $locationOne->id,
@@ -86,6 +86,16 @@ class FinalSystemWorkflowTest extends TestCase
             [],
             $owner,
         );
+
+        $this->assertSame(ShipmentStatus::Pending, $shipment->status);
+        $this->assertSame('0.000', $this->onHand($locationOne->id, $product->id));
+
+        $shipment->photos()->create([
+            'image_path' => 'shipments/chalan/workflow.jpg',
+            'original_name' => 'workflow.jpg',
+            'uploaded_by' => $owner->id,
+        ]);
+        $shipment = app(ShipmentService::class)->confirmReceiving($shipment->fresh(), $owner);
 
         $this->assertSame(ShipmentStatus::Received, $shipment->status);
 

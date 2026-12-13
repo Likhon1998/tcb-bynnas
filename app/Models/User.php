@@ -73,6 +73,11 @@ class User extends Authenticatable
         return in_array($this->role?->slug, ['super-admin', 'owner'], true);
     }
 
+    public function canApproveChalan(): bool
+    {
+        return $this->isSuperAdmin();
+    }
+
     public function canAccessLocation(?int $locationId): bool
     {
         return \App\Support\LocationAccess::canAccess($this, $locationId);

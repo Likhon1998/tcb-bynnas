@@ -2,9 +2,9 @@
     <div class="mx-auto max-w-3xl page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
-                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ $log->module ?: __('System') }}</p>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ $log->module ? __($log->module) : __('System') }}</p>
                 <h1>{{ $log->actionLabel() }}</h1>
-                <p>{{ $log->created_at?->format('d M Y, g:i:s A') }} · {{ $log->user?->name ?: __('System') }}</p>
+                <p>{{ $log->created_at?->translatedFormat('d M Y, g:i:s A') }} · {{ $log->user?->name ?: __('System') }}</p>
             </div>
             <div class="page-toolbar-actions">
                 <x-button href="{{ route('activity-logs.index') }}" variant="secondary" size="sm">{{ __('Back') }}</x-button>
@@ -19,7 +19,7 @@
                 </div>
                 <div>
                     <dt>{{ __('Module') }}</dt>
-                    <dd>{{ $log->module ?: '—' }}</dd>
+                    <dd>{{ $log->module ? __($log->module) : '—' }}</dd>
                 </div>
                 <div>
                     <dt>{{ __('Reference') }}</dt>
@@ -35,7 +35,7 @@
                 </div>
                 <div>
                     <dt>{{ __('Description') }}</dt>
-                    <dd>{{ $log->description ?: '—' }}</dd>
+                    <dd>{{ $log->displayDescription() }}</dd>
                 </div>
             </dl>
         </x-card>

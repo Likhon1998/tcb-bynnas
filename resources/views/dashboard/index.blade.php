@@ -5,7 +5,8 @@
             'value' => number_format((float) $cards['todays_sales'], 0),
             'icon' => 'shopping-cart',
             'tone' => 'blue',
-            'delta' => '+12%',
+            'delta' => $cards['sales_delta']['label'] ?? '0',
+            'up' => $cards['sales_delta']['up'] ?? true,
             'wave' => '#9ed1af',
         ],
         [
@@ -13,7 +14,8 @@
             'value' => $cards['todays_shipments'],
             'icon' => 'truck',
             'tone' => 'green',
-            'delta' => '+8%',
+            'delta' => $cards['shipments_delta']['label'] ?? '0',
+            'up' => $cards['shipments_delta']['up'] ?? true,
             'wave' => '#63b483',
         ],
         [
@@ -21,7 +23,8 @@
             'value' => number_format((float) $cards['total_available_stock'], 0),
             'icon' => 'package',
             'tone' => 'purple',
-            'delta' => '+5%',
+            'delta' => $cards['stock_delta']['label'] ?? '0',
+            'up' => $cards['stock_delta']['up'] ?? true,
             'wave' => '#f5b5b5',
         ],
         [
@@ -29,7 +32,8 @@
             'value' => $cards['todays_active_workers'],
             'icon' => 'users',
             'tone' => 'teal',
-            'delta' => '+3%',
+            'delta' => $cards['workers_delta']['label'] ?? '0',
+            'up' => $cards['workers_delta']['up'] ?? true,
             'wave' => '#c5ced9',
         ],
     ];
@@ -66,8 +70,8 @@
                         <div class="min-w-0">
                             <p class="text-[11px] font-semibold text-ink-muted">{{ $card['label'] }}</p>
                             <p class="mt-0.5 text-[20px] font-extrabold tracking-tight text-ink">{{ $card['value'] }}</p>
-                            <span class="delta-up mt-1.5">
-                                <x-icon name="trending-up" :size="11" />
+                            <span class="{{ ($card['up'] ?? true) ? 'delta-up' : 'delta-down' }} mt-1.5">
+                                <x-icon :name="($card['up'] ?? true) ? 'trending-up' : 'trending-down'" :size="11" />
                                 {{ $card['delta'] }}
                             </span>
                         </div>
@@ -124,7 +128,7 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 <p class="text-[11px] font-semibold text-ink-muted">{{ $label }}</p>
-                                <p class="truncate text-[12.5px] font-bold text-ink">{{ $value }}</p>
+                                <p class="break-words text-[12.5px] font-bold leading-tight text-ink">{{ $value }}</p>
                             </div>
                         </li>
                     @endforeach
@@ -184,7 +188,7 @@
                     @forelse ($recentShipments as $shipment)
                         <a href="{{ route('shipments.show', $shipment) }}" class="dash-recent-row">
                             <div>
-                                <p class="truncate text-[12.5px] font-extrabold text-brand-600">{{ $shipment->reference_number }}</p>
+                                <p class="break-all text-[12.5px] font-extrabold text-brand-600">{{ $shipment->reference_number }}</p>
                                 <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $shipment->location?->name }}</p>
                             </div>
                             <div class="dash-recent-meta">
@@ -193,7 +197,7 @@
                                     'glass-chip-amber' => $shipment->status?->value === 'pending',
                                     'glass-chip-green' => $shipment->status?->value === 'received',
                                     'glass-chip-indigo' => $shipment->status?->value === 'partially_received',
-                                    'glass-chip-rose' => $shipment->status?->value === 'cancelled',
+                                    'glass-chip-rose' => in_array($shipment->status?->value, ['cancelled', 'rejected'], true),
                                 ])>{{ $shipment->status?->label() }}</span>
                             </div>
                         </a>
@@ -226,7 +230,7 @@
                                             'glass-chip-amber' => $shipment->status?->value === 'pending',
                                             'glass-chip-green' => $shipment->status?->value === 'received',
                                             'glass-chip-indigo' => $shipment->status?->value === 'partially_received',
-                                            'glass-chip-rose' => $shipment->status?->value === 'cancelled',
+                                            'glass-chip-rose' => in_array($shipment->status?->value, ['cancelled', 'rejected'], true),
                                         ])>{{ $shipment->status?->label() }}</span>
                                     </td>
                                 </tr>
@@ -252,7 +256,7 @@
                     @forelse ($recentSales as $sale)
                         <a href="{{ route('sales.show', $sale) }}" class="dash-recent-row">
                             <div>
-                                <p class="truncate text-[12.5px] font-extrabold text-brand-600">{{ $sale->reference_number }}</p>
+                                <p class="break-all text-[12.5px] font-extrabold text-brand-600">{{ $sale->reference_number }}</p>
                                 <p class="mt-0.5 truncate text-[11px] text-ink-muted">{{ $sale->location?->name }}</p>
                             </div>
                             <div class="dash-recent-meta">

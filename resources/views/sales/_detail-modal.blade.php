@@ -20,7 +20,7 @@
             <p>
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase {{ $sale->status->badgeClasses() }}">{{ $sale->status->label() }}</span>
                 · {{ $sale->transaction_type->label() }}
-                · {{ $sale->location?->name }} · {{ $sale->sale_date?->format('d M Y') }}
+                · {{ $sale->location?->name }} · {{ $sale->sale_date?->translatedFormat('d M Y') }}
             </p>
         </div>
         <dl class="detail-preview-grid">
@@ -38,7 +38,7 @@
             </div>
             <div>
                 <dt>{{ __('Posted at') }}</dt>
-                <dd>{{ $sale->inventory_posted_at?->format('d M Y, g:i A') ?: __('Not posted') }}</dd>
+                <dd>{{ $sale->inventory_posted_at?->translatedFormat('d M Y, g:i A') ?: __('Not posted') }}</dd>
             </div>
         </dl>
     </div>

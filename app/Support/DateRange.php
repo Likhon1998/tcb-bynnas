@@ -30,13 +30,13 @@ final class DateRange
                 $today->toDateString(),
                 $today->toDateString(),
                 'today',
-                'Today ('.$today->format('d M Y').')',
+                'Today ('.$today->translatedFormat('d M Y').')',
             ),
             'yesterday' => new self(
                 $today->copy()->subDay()->toDateString(),
                 $today->copy()->subDay()->toDateString(),
                 'yesterday',
-                'Yesterday ('.$today->copy()->subDay()->format('d M Y').')',
+                'Yesterday ('.$today->copy()->subDay()->translatedFormat('d M Y').')',
             ),
             'last_7_days' => new self(
                 $today->copy()->subDays(6)->toDateString(),
@@ -48,13 +48,13 @@ final class DateRange
                 $today->copy()->startOfMonth()->toDateString(),
                 $today->toDateString(),
                 'this_month',
-                'This month ('.$today->format('F Y').')',
+                'This month ('.$today->translatedFormat('F Y').')',
             ),
             'previous_month' => new self(
                 $today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(),
                 $today->copy()->subMonthNoOverflow()->endOfMonth()->toDateString(),
                 'previous_month',
-                'Previous month ('.$today->copy()->subMonthNoOverflow()->format('F Y').')',
+                'Previous month ('.$today->copy()->subMonthNoOverflow()->translatedFormat('F Y').')',
             ),
             'custom' => self::custom($input['date_from'] ?? null, $input['date_to'] ?? null),
             default => throw new InvalidArgumentException('Unknown date period.'),
@@ -65,7 +65,7 @@ final class DateRange
     {
         $day = Carbon::parse($date)->toDateString();
 
-        return new self($day, $day, 'custom', Carbon::parse($day)->format('d M Y'));
+        return new self($day, $day, 'custom', Carbon::parse($day)->translatedFormat('d M Y'));
     }
 
     public static function lastDays(int $daysIncludingToday = 14): self
@@ -107,8 +107,8 @@ final class DateRange
         }
 
         $label = $resolvedFrom === $resolvedTo
-            ? Carbon::parse($resolvedFrom)->format('d M Y')
-            : Carbon::parse($resolvedFrom)->format('d M Y').' – '.Carbon::parse($resolvedTo)->format('d M Y');
+            ? Carbon::parse($resolvedFrom)->translatedFormat('d M Y')
+            : Carbon::parse($resolvedFrom)->translatedFormat('d M Y').' – '.Carbon::parse($resolvedTo)->translatedFormat('d M Y');
 
         return new self($resolvedFrom, $resolvedTo, 'custom', $label);
     }

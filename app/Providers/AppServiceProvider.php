@@ -35,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
 
         Paginator::useTailwind();
+        $this->applyBusinessTimezone();
         Carbon::setLocale(App::getLocale());
 
         Gate::policy(Sale::class, SalePolicy::class);
@@ -52,5 +53,24 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('permission', function (User $user, string $permission) {
             return $user->hasPermission($permission);
         });
+    }
+
+    private function applyBusinessTimezone(): void
+    {
+        $timezone = 'Asia/Dhaka';
+
+        try {
+            if (Schema::hasTable('settings')) {
+                $stored = \App\Models\Setting::getValue('timezone', $timezone);
+                if (is_string($stored) && in_array($stored, timezone_identifiers_list(), true)) {
+                    $timezone = $stored;
+                }
+            }
+        } catch (\Throwable) {
+            // Settings are unavailable during install or when the database is offline.
+        }
+
+        config(['app.timezone' => $timezone]);
+        date_default_timezone_set($timezone);
     }
 }

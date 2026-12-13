@@ -88,7 +88,7 @@
                 <tbody>
                     @forelse ($history as $txn)
                         <tr>
-                            <x-table.td class="text-xs">{{ $txn->occurred_at?->format('d M Y, g:i A') }}</x-table.td>
+                            <x-table.td class="text-xs">{{ $txn->occurred_at?->translatedFormat('d M Y, g:i A') }}</x-table.td>
                             <x-table.td><span class="rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold uppercase text-ink-muted">{{ $txn->type->label() }}</span></x-table.td>
                             <x-table.td class="font-bold {{ bccomp((string) $txn->quantity, '0', 3) < 0 ? 'text-accent-coral-ink' : 'text-accent-mint-ink' }}">
                                 {{ number_format((float) $txn->quantity, 3) }}

@@ -19,8 +19,8 @@
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <p class="truncate text-[13px] font-extrabold text-ink">{{ $transfer->reference_number }}</p>
-                                <p class="mt-0.5 text-[11px] text-ink-muted">{{ $transfer->transfer_date?->format('d M Y') }}</p>
+                                <p class="break-all text-[13px] font-extrabold text-ink">{{ $transfer->reference_number }}</p>
+                                <p class="mt-0.5 text-[11px] text-ink-muted">{{ $transfer->transfer_date?->translatedFormat('d M Y') }}</p>
                             </div>
                             <span class="status-pill shrink-0">{{ $transfer->status->label() }}</span>
                         </div>
@@ -70,7 +70,7 @@
                                     data-loading="{{ __('Loading…') }}"
                                 >{{ $transfer->reference_number }}</button>
                             </x-table.td>
-                            <x-table.td>{{ $transfer->transfer_date?->format('d M Y') }}</x-table.td>
+                            <x-table.td>{{ $transfer->transfer_date?->translatedFormat('d M Y') }}</x-table.td>
                             <x-table.td>{{ $transfer->fromLocation?->name }}</x-table.td>
                             <x-table.td>{{ $transfer->toLocation?->name }}</x-table.td>
                             <x-table.td>{{ $transfer->status->label() }}</x-table.td>

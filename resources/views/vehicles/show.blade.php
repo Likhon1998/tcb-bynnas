@@ -80,8 +80,8 @@
                                 <tr>
                                     <x-table.td class="font-bold text-ink">{{ $shipment->reference_number }}</x-table.td>
                                     <x-table.td>{{ $shipment->location?->name ?: '—' }}</x-table.td>
-                                    <x-table.td>{{ $shipment->driver?->name ?: '—' }}</x-table.td>
-                                    <x-table.td>{{ $shipment->shipment_date?->format('d M Y') }}</x-table.td>
+                                    <x-table.td>{{ $shipment->driver?->name ?: ($shipment->driver_name ?: '—') }}</x-table.td>
+                                    <x-table.td>{{ $shipment->shipment_date?->translatedFormat('d M Y') }}</x-table.td>
                                     <x-table.td><span class="rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold uppercase text-ink-muted">{{ $shipment->status->label() }}</span></x-table.td>
                                 </tr>
                             @empty

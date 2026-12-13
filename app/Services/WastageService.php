@@ -6,6 +6,7 @@ use App\Enums\InventoryTransactionType;
 use App\Enums\WastageReason;
 use App\Models\User;
 use App\Models\Wastage;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -28,6 +29,8 @@ class WastageService
         ?string $notes = null,
         ?string $wastageDate = null,
         bool $allowNegative = false,
+        ?string $evidenceNote = null,
+        array $evidencePhotos = [],
     ): Wastage {
         if ($lines === []) {
             throw new InvalidArgumentException(__('Add at least one product line.'));
@@ -37,13 +40,14 @@ class WastageService
             ? $reason
             : WastageReason::from($reason);
 
-        return DB::transaction(function () use ($locationId, $lines, $actor, $reasonEnum, $notes, $wastageDate, $allowNegative) {
+        return DB::transaction(function () use ($locationId, $lines, $actor, $reasonEnum, $notes, $wastageDate, $allowNegative, $evidenceNote, $evidencePhotos) {
             $wastage = Wastage::query()->create([
                 'location_id' => $locationId,
                 'wastage_date' => $wastageDate ?: now()->toDateString(),
                 'reason' => $reasonEnum,
                 'created_by' => $actor->id,
                 'notes' => $notes,
+                'evidence_note' => $evidenceNote,
             ]);
 
             foreach ($lines as $line) {
@@ -65,7 +69,7 @@ class WastageService
                     actor: $actor,
                     notes: $line['notes'] ?? $reasonEnum->label(),
                     allowNegative: $allowNegative,
-                    occurredAt: $wastage->wastage_date?->startOfDay(),
+                    occurredAt: ($wastage->wastage_date?->copy() ?? now())->setTimeFrom(now()),
                 );
 
                 $wastage->items()->create([
@@ -77,6 +81,8 @@ class WastageService
                 ]);
             }
 
+            $this->storeEvidencePhotos($wastage, $evidencePhotos, $actor);
+
             $this->activityLogger->log(
                 action: 'wastage.recorded',
                 description: "Recorded wastage {$wastage->reference_number}",
@@ -87,7 +93,54 @@ class WastageService
                 reference: $wastage->reference_number,
             );
 
-            return $wastage->fresh(['items.product', 'location', 'creator', 'inventoryTransactions']);
+            return $wastage->fresh(['items.product', 'location', 'creator', 'inventoryTransactions', 'evidences']);
         });
+    }
+
+    /**
+     * @param  list<UploadedFile|null>  $photos
+     */
+    public function addEvidence(Wastage $wastage, array $photos, User $actor, ?string $evidenceNote = null): Wastage
+    {
+        return DB::transaction(function () use ($wastage, $photos, $actor, $evidenceNote) {
+            if (filled($evidenceNote)) {
+                $existing = trim((string) $wastage->evidence_note);
+                $wastage->update([
+                    'evidence_note' => $existing !== '' ? $existing."\n".$evidenceNote : $evidenceNote,
+                ]);
+            }
+
+            $this->storeEvidencePhotos($wastage, $photos, $actor);
+
+            $this->activityLogger->log(
+                action: 'wastage.evidence_added',
+                description: "Added evidence to wastage {$wastage->reference_number}",
+                subject: $wastage,
+                user: $actor,
+                locationId: $wastage->location_id,
+                module: 'Inventory',
+                reference: $wastage->reference_number,
+            );
+
+            return $wastage->fresh(['evidences']);
+        });
+    }
+
+    /**
+     * @param  list<UploadedFile|null>  $photos
+     */
+    private function storeEvidencePhotos(Wastage $wastage, array $photos, User $actor): void
+    {
+        foreach ($photos as $photo) {
+            if (! $photo instanceof UploadedFile || ! $photo->isValid()) {
+                continue;
+            }
+
+            $wastage->evidences()->create([
+                'image_path' => $photo->store('wastages/evidence', 'public'),
+                'original_name' => $photo->getClientOriginalName(),
+                'uploaded_by' => $actor->id,
+            ]);
+        }
     }
 }

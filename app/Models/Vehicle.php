@@ -80,6 +80,19 @@ class Vehicle extends Model
         return $this->hasMany(Shipment::class);
     }
 
+    public function shipmentHistoryQuery(): Builder
+    {
+        $plate = mb_strtolower(preg_replace('/\s+/', '', (string) $this->plate_number) ?? '');
+
+        return Shipment::query()->where(function (Builder $query) use ($plate) {
+            $query->where('vehicle_id', $this->id)
+                ->orWhere(function (Builder $inner) use ($plate) {
+                    $inner->whereNull('vehicle_id')
+                        ->whereRaw("replace(lower(trim(coalesce(vehicle_registration, ''))), ' ', '') = ?", [$plate]);
+                });
+        });
+    }
+
     public function stockTransfers(): HasMany
     {
         return $this->hasMany(StockTransfer::class);
