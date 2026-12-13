@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AppAlertController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\DailyExpenseController;
 use App\Http\Controllers\DailySummaryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DriverController;
@@ -144,6 +145,13 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
         Route::get('sales/{sale}/print', [SaleController::class, 'print'])->name('sales.print');
         Route::get('sales/{sale}/pdf', [SaleController::class, 'exportPdf'])->name('sales.export.pdf');
+    });
+
+    Route::middleware('permission:expenses.manage')->group(function () {
+        Route::get('expenses', [DailyExpenseController::class, 'index'])->name('expenses.index');
+        Route::get('expenses/create', [DailyExpenseController::class, 'create'])->name('expenses.create');
+        Route::post('expenses', [DailyExpenseController::class, 'store'])->name('expenses.store');
+        Route::delete('expenses/{expense}', [DailyExpenseController::class, 'destroy'])->name('expenses.destroy');
     });
 
     Route::middleware('permission:workers.manage')->group(function () {

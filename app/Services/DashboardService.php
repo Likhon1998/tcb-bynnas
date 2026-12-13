@@ -7,6 +7,7 @@ use App\Enums\InventoryTransactionType;
 use App\Enums\SaleStatus;
 use App\Enums\SaleTransactionType;
 use App\Enums\ShipmentStatus;
+use App\Models\DailyExpense;
 use App\Models\InventoryTransaction;
 use App\Models\Location;
 use App\Models\LocationInventory;
@@ -93,8 +94,12 @@ class DashboardService
             ->where('status', SaleStatus::Completed)
             ->where('transaction_type', SaleTransactionType::Sale);
 
-        $salesToday = (clone $salesTodayQuery)->sum('total_amount');
+        $salesToday = (float) (clone $salesTodayQuery)->sum('total_amount');
         $salesCountToday = (int) (clone $salesTodayQuery)->count();
+        $expensesToday = (float) LocationAccess::constrain(DailyExpense::query(), $user)
+            ->whereDate('expense_date', $day)
+            ->sum('amount');
+        $salesNetToday = $salesToday - $expensesToday;
 
         $soldQtyToday = $this->soldQtyFromSales($day, $day, null, $user);
 
@@ -145,7 +150,9 @@ class DashboardService
             'total_available_stock' => number_format((float) $availableStock, 3, '.', ''),
             'todays_shipments' => $shipmentsToday,
             'todays_received_quantity' => $receivedToday,
-            'todays_sales' => number_format((float) $salesToday, 2, '.', ''),
+            'todays_sales' => number_format($salesToday, 2, '.', ''),
+            'todays_expenses' => number_format($expensesToday, 2, '.', ''),
+            'todays_sales_net' => number_format($salesNetToday, 2, '.', ''),
             'todays_sales_count' => $salesCountToday,
             'todays_sold_quantity' => $soldQtyToday,
             'todays_active_workers' => $activeWorkers,

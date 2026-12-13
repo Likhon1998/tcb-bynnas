@@ -27,6 +27,11 @@
             <td><div class="label">{{ __('Sales amount') }}</div><div class="value">৳ {{ number_format((float) $summary['totals']['sales_amount'], 2) }}</div></td>
             <td><div class="label">{{ __('Qty sold') }}</div><div class="value">{{ number_format((float) $summary['totals']['quantity_sold'], 3) }}</div></td>
         </tr>
+        <tr>
+            <td><div class="label">{{ __("Today's expenses") }}</div><div class="value">৳ {{ number_format((float) ($summary['totals']['expenses_amount'] ?? 0), 2) }}</div></td>
+            <td><div class="label">{{ __('Net after expenses') }}</div><div class="value">৳ {{ number_format((float) ($summary['totals']['sales_net'] ?? $summary['totals']['sales_amount']), 2) }}</div></td>
+            <td colspan="2" style="background:transparent;border:none;"></td>
+        </tr>
     </table>
 
     <table class="data">

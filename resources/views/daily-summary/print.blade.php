@@ -145,6 +145,8 @@
                 <div class="card"><div class="label">{{ __('Shipments') }}</div><div class="value">{{ $summary['totals']['shipments'] }}</div></div>
                 <div class="card"><div class="label">{{ __('Received') }}</div><div class="value">{{ number_format((float) $summary['totals']['products_received'], 3) }}</div></div>
                 <div class="card"><div class="label">{{ __('Sales amount') }}</div><div class="value">{{ number_format((float) $summary['totals']['sales_amount'], 2) }}</div></div>
+                <div class="card"><div class="label">{{ __("Today's expenses") }}</div><div class="value">{{ number_format((float) ($summary['totals']['expenses_amount'] ?? 0), 2) }}</div></div>
+                <div class="card"><div class="label">{{ __('Net after expenses') }}</div><div class="value">{{ number_format((float) ($summary['totals']['sales_net'] ?? $summary['totals']['sales_amount']), 2) }}</div></div>
                 <div class="card"><div class="label">{{ __('Qty sold') }}</div><div class="value">{{ number_format((float) $summary['totals']['quantity_sold'], 3) }}</div></div>
             </div>
 

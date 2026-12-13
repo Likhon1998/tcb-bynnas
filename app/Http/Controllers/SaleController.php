@@ -6,6 +6,7 @@ use App\Enums\SaleStatus;
 use App\Enums\SaleTransactionType;
 use App\Http\Requests\Sale\StoreSaleRequest;
 use App\Http\Requests\Sale\UpdateSaleRequest;
+use App\Models\DailyExpense;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\Sale;
@@ -54,6 +55,22 @@ class SaleController extends Controller
             ->where('transaction_type', SaleTransactionType::Sale)
             ->sum('total_amount');
 
+        $filters = $this->filters($request);
+        $expenseQuery = LocationAccess::constrain(DailyExpense::query(), $request->user());
+        if ($forced = LocationAccess::forceLocationId($request->user(), $filters['location_id'] ?: null)) {
+            $expenseQuery->where('location_id', $forced);
+        }
+        if ($filters['date_from']) {
+            $expenseQuery->whereDate('expense_date', '>=', $filters['date_from']);
+        }
+        if ($filters['date_to']) {
+            $expenseQuery->whereDate('expense_date', '<=', $filters['date_to']);
+        }
+        if (! $filters['date_from'] && ! $filters['date_to']) {
+            $expenseQuery->whereDate('expense_date', now()->toDateString());
+        }
+        $expensesAmount = (float) $expenseQuery->sum('amount');
+
         $dailyQuery = (clone $this->filteredQuery($request))
             ->where('status', SaleStatus::Completed)
             ->where('transaction_type', SaleTransactionType::Sale);
@@ -73,12 +90,14 @@ class SaleController extends Controller
             'locations' => LocationAccess::accessibleLocations($request->user()),
             'statuses' => SaleStatus::cases(),
             'types' => SaleTransactionType::cases(),
-            'filters' => $this->filters($request),
+            'filters' => $filters,
             'summary' => [
                 'count' => (clone $this->filteredQuery($request))->count(),
                 'qty_out' => number_format($qtyOut, 3, '.', ''),
                 'completed' => (clone $this->filteredQuery($request))->where('status', SaleStatus::Completed)->count(),
                 'sales_amount' => number_format($salesAmount, 2, '.', ''),
+                'expenses_amount' => number_format($expensesAmount, 2, '.', ''),
+                'sales_net' => number_format($salesAmount - $expensesAmount, 2, '.', ''),
             ],
             'dailySales' => $dailySales,
         ]);

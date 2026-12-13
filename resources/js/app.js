@@ -73,6 +73,7 @@ import {
     Lock,
     Ruler,
     Tag,
+    Wallet,
 } from 'lucide';
 
 Chart.register(
@@ -236,6 +237,7 @@ const icons = {
     Lock,
     Ruler,
     Tag,
+    Wallet,
 };
 
 const refreshIcons = () => createIcons({ icons });
@@ -1202,6 +1204,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const lines = form.querySelector('[data-lines]');
         const template = document.getElementById('inventory-line-template')
             || document.getElementById('inventory-adjust-line-template');
+        const expenseTotal = form.querySelector('[data-expense-total]');
 
         const syncOpeningExpiry = (row) => {
             const select = row.querySelector('[data-opening-product]');
@@ -1222,6 +1225,25 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
+        const syncExpenseTotal = () => {
+            if (!expenseTotal) {
+                return;
+            }
+
+            let total = 0;
+            form.querySelectorAll('[data-expense-amount]').forEach((input) => {
+                const value = Number.parseFloat(String(input.value || '').replace(/,/g, ''));
+                if (Number.isFinite(value) && value > 0) {
+                    total += value;
+                }
+            });
+
+            expenseTotal.textContent = `৳ ${total.toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            })}`;
+        };
+
         form.querySelector('[data-add-line]')?.addEventListener('click', () => {
             if (!lines || !template) {
                 return;
@@ -1234,6 +1256,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 syncOpeningExpiry(row);
             }
             window.refreshLucideIcons?.();
+            syncExpenseTotal();
         });
 
         lines?.addEventListener('change', (event) => {
@@ -1266,7 +1289,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     input.name = input.name.replace(/^items\[\d+]/, `items[${index}]`);
                 });
             });
+            syncExpenseTotal();
         });
+
+        if (expenseTotal) {
+            form.addEventListener('input', (event) => {
+                if (event.target.closest('[data-expense-amount]')) {
+                    syncExpenseTotal();
+                }
+            });
+            syncExpenseTotal();
+        }
     });
 
     const dashboardCharts = document.querySelector('[data-dashboard-charts]');

@@ -7,6 +7,7 @@ use App\Enums\InventoryTransactionType;
 use App\Enums\SaleStatus;
 use App\Enums\SaleTransactionType;
 use App\Enums\ShipmentStatus;
+use App\Models\DailyExpense;
 use App\Models\InventoryTransaction;
 use App\Models\Location;
 use App\Models\LocationInventory;
@@ -99,7 +100,15 @@ class DailySummaryService
             ->values();
 
         $receivedTotal = number_format((float) array_sum(array_map('floatval', $receivedByLocation)), 3, '.', '');
-        $salesAmount = number_format((float) $sales->sum('total_amount'), 2, '.', '');
+        $salesAmountRaw = (float) $sales->sum('total_amount');
+        $expenses = LocationAccess::constrain(DailyExpense::query()->with('location'), $user)
+            ->whereDate('expense_date', $day)
+            ->orderBy('id')
+            ->get();
+        $expensesAmountRaw = (float) $expenses->sum('amount');
+        $salesAmount = number_format($salesAmountRaw, 2, '.', '');
+        $expensesAmount = number_format($expensesAmountRaw, 2, '.', '');
+        $salesNet = number_format($salesAmountRaw - $expensesAmountRaw, 2, '.', '');
         $soldQty = number_format((float) $sales->sum(fn (Sale $sale) => $sale->items->sum('quantity')), 3, '.', '');
 
         return [
@@ -109,6 +118,8 @@ class DailySummaryService
                 'shipments' => $shipments->count(),
                 'products_received' => $receivedTotal,
                 'sales_amount' => $salesAmount,
+                'expenses_amount' => $expensesAmount,
+                'sales_net' => $salesNet,
                 'quantity_sold' => $soldQty,
                 'distributions' => $distributions->count(),
                 'distribution_qty' => number_format((float) $distributions->sum(fn (Sale $sale) => $sale->items->sum('quantity')), 3, '.', ''),
@@ -132,6 +143,7 @@ class DailySummaryService
                 'transactions' => $soldByLocation[$location->id]['count'] ?? 0,
             ])->all(),
             'sales' => $sales,
+            'expenses' => $expenses,
             'distributions' => $distributions,
             'attendance' => $attendance,
             'adjustments' => $adjustments,

@@ -130,6 +130,16 @@ return [
                 'ready' => true,
                 'permission' => 'sales.manage',
             ],
+            [
+                'label' => "Today's expenses",
+                'route' => 'expenses.index',
+                'icon' => 'wallet',
+                'ready' => true,
+                'permission' => 'expenses.manage',
+                'match' => [
+                    'expenses.*',
+                ],
+            ],
         ],
     ],
     [

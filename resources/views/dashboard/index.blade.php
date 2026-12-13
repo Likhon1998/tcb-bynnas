@@ -1,5 +1,7 @@
 @php
     $todaysSalesAmount = (float) $cards['todays_sales'];
+    $todaysExpensesAmount = (float) ($cards['todays_expenses'] ?? 0);
+    $todaysSalesNet = (float) ($cards['todays_sales_net'] ?? ($todaysSalesAmount - $todaysExpensesAmount));
     $todaysSalesCount = (int) ($cards['todays_sales_count'] ?? 0);
     $todaysSoldQty = (float) $cards['todays_sold_quantity'];
     $salesTodayUrl = route('sales.index', [
@@ -10,17 +12,17 @@
 
     $heroCards = [
         [
-            'label' => __("Today's sold amount"),
-            'value' => '৳ '.number_format($todaysSalesAmount, 2),
+            'label' => __("Today's net after expenses"),
+            'value' => '৳ '.number_format($todaysSalesNet, 2),
             'icon' => 'badge-dollar-sign',
             'tone' => 'green',
             'delta' => $cards['sales_delta']['label'] ?? '0',
             'up' => $cards['sales_delta']['up'] ?? true,
             'wave' => '#63b483',
             'href' => $salesTodayUrl,
-            'meta' => __(':count sales · qty :qty', [
-                'count' => number_format($todaysSalesCount),
-                'qty' => number_format($todaysSoldQty, 3),
+            'meta' => __('Sales ৳ :sales − Expenses ৳ :expenses', [
+                'sales' => number_format($todaysSalesAmount, 2),
+                'expenses' => number_format($todaysExpensesAmount, 2),
             ]),
             'featured' => true,
         ],
@@ -63,6 +65,8 @@
         [__('Received'), number_format((float) $cards['todays_received_quantity'], 0), 'package', 'purple'],
         [__('Sold qty'), number_format($todaysSoldQty, 3), 'shopping-cart', 'teal'],
         [__('Sold amount'), '৳ '.number_format($todaysSalesAmount, 2), 'badge-dollar-sign', 'green'],
+        [__("Today's expenses"), '৳ '.number_format($todaysExpensesAmount, 2), 'wallet', 'coral'],
+        [__('Net after expenses'), '৳ '.number_format($todaysSalesNet, 2), 'badge-dollar-sign', 'green'],
         [__('Low stock'), $cards['low_stock_products'], 'triangle-alert', 'coral'],
     ];
 @endphp
@@ -88,20 +92,41 @@
             </x-alert>
         @endforeach
 
-        <section class="dash-sales-today" aria-label="{{ __("Today's sold amount") }}">
+        <section class="dash-sales-today" aria-label="{{ __("Today's net after expenses") }}">
             <div class="dash-sales-today-main">
                 <p class="dash-sales-today-kicker">{{ __('Today') }} · {{ \Carbon\Carbon::parse($dashboard['date'])->translatedFormat('d M Y') }}</p>
-                <p class="dash-sales-today-label">{{ __("Today's sold amount") }}</p>
-                <p class="dash-sales-today-value">৳ {{ number_format($todaysSalesAmount, 2) }}</p>
-                <p class="dash-sales-today-meta">
-                    {{ __(':count sales · qty :qty', [
-                        'count' => number_format($todaysSalesCount),
-                        'qty' => number_format($todaysSoldQty, 3),
-                    ]) }}
-                    <span aria-hidden="true">·</span>
-                    {{ ($cards['sales_delta']['up'] ?? true) ? '▲' : '▼' }}
-                    {{ $cards['sales_delta']['label'] ?? '0' }} {{ __('vs yesterday') }}
-                </p>
+                <p class="dash-sales-today-label">{{ __("Today's net after expenses") }}</p>
+                <p class="dash-sales-today-value">৳ {{ number_format($todaysSalesNet, 2) }}</p>
+                <div class="dash-sales-today-breakdown" aria-label="{{ __('Sales and expenses') }}">
+                    <div class="dash-sales-today-stat">
+                        <span class="dash-sales-today-stat-label is-full">{{ __("Today's sold amount") }}</span>
+                        <span class="dash-sales-today-stat-label is-short">{{ __('Sales') }}</span>
+                        <strong>৳ {{ number_format($todaysSalesAmount, 2) }}</strong>
+                    </div>
+                    <div class="dash-sales-today-stat is-spend">
+                        <span class="dash-sales-today-stat-label is-full">{{ __("Today's expenses") }}</span>
+                        <span class="dash-sales-today-stat-label is-short">{{ __('Spent') }}</span>
+                        <strong>৳ {{ number_format($todaysExpensesAmount, 2) }}</strong>
+                    </div>
+                    <div class="dash-sales-today-stat is-net">
+                        <span class="dash-sales-today-stat-label is-full">{{ __('Net after expenses') }}</span>
+                        <span class="dash-sales-today-stat-label is-short">{{ __('Net') }}</span>
+                        <strong>৳ {{ number_format($todaysSalesNet, 2) }}</strong>
+                    </div>
+                </div>
+                <div class="dash-sales-today-meta">
+                    <span>{{ __(':count sales', ['count' => number_format($todaysSalesCount)]) }}</span>
+                    <span>{{ __('Qty :qty', ['qty' => number_format($todaysSoldQty, 3)]) }}</span>
+                    <span @class([
+                        'dash-sales-today-delta',
+                        'is-up' => $cards['sales_delta']['up'] ?? true,
+                        'is-down' => ! ($cards['sales_delta']['up'] ?? true),
+                    ])>
+                        <span aria-hidden="true">{{ ($cards['sales_delta']['up'] ?? true) ? '▲' : '▼' }}</span>
+                        {{ $cards['sales_delta']['label'] ?? '0' }}
+                        <span>{{ __('vs yesterday') }}</span>
+                    </span>
+                </div>
             </div>
             <div class="dash-sales-today-actions">
                 @if (auth()->user()?->hasPermission('sales.manage'))
@@ -109,6 +134,13 @@
                     <a href="{{ route('sales.create') }}" class="dash-sales-today-chip is-solid">
                         <x-icon name="plus" :size="13" />
                         {{ __('New sale') }}
+                    </a>
+                @endif
+                @if (auth()->user()?->hasPermission('expenses.manage'))
+                    <a href="{{ route('expenses.index', ['date' => $dashboard['date']]) }}" class="dash-sales-today-chip">{{ __("Today's expenses") }}</a>
+                    <a href="{{ route('expenses.create', ['date' => $dashboard['date']]) }}" class="dash-sales-today-chip">
+                        <x-icon name="plus" :size="13" />
+                        {{ __('Add expense') }}
                     </a>
                 @endif
             </div>

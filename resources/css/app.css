@@ -5823,11 +5823,93 @@
     color: #fff;
 }
 
+.dash-sales-today-main {
+    min-width: 0;
+    flex: 1 1 16rem;
+}
+
+.dash-sales-today-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-top: 0.7rem;
+    max-width: 34rem;
+}
+
+.dash-sales-today-stat {
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.dash-sales-today-stat-label {
+    display: block;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.78);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-sales-today-stat-label.is-short {
+    display: none;
+}
+
+.dash-sales-today-stat strong {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-sales-today-stat.is-spend {
+    background: rgba(255, 180, 160, 0.18);
+    border-color: rgba(255, 200, 180, 0.28);
+}
+
+.dash-sales-today-stat.is-net {
+    background: rgba(255, 255, 255, 0.16);
+}
+
 .dash-sales-today-meta {
-    margin: 0.4rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.55rem;
+    margin: 0.55rem 0 0;
     font-size: 0.72rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.78);
+    color: rgba(255, 255, 255, 0.82);
+    line-height: 1.35;
+}
+
+.dash-sales-today-meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    min-height: 1.45rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.1);
+    white-space: nowrap;
+}
+
+.dash-sales-today-delta.is-up {
+    color: #d9ffe6;
+}
+
+.dash-sales-today-delta.is-down {
+    color: #ffd4d4;
 }
 
 .dash-sales-today-actions {
@@ -5849,6 +5931,78 @@
     font-size: 0.72rem;
     font-weight: 700;
     text-decoration: none;
+}
+
+@media (max-width: 640px) {
+    .dash-sales-today {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        padding: 0.85rem 0.85rem 0.9rem;
+    }
+
+    .dash-sales-today-label {
+        font-size: 0.82rem;
+    }
+
+    .dash-sales-today-value {
+        font-size: clamp(1.45rem, 8vw, 1.85rem);
+    }
+
+    .dash-sales-today-breakdown {
+        grid-template-columns: 1fr 1fr;
+        max-width: none;
+        gap: 0.4rem;
+        margin-top: 0.6rem;
+    }
+
+    .dash-sales-today-stat.is-net {
+        display: none;
+    }
+
+    .dash-sales-today-stat {
+        padding: 0.5rem 0.55rem;
+    }
+
+    .dash-sales-today-stat-label.is-full {
+        display: none;
+    }
+
+    .dash-sales-today-stat-label.is-short {
+        display: block;
+        font-size: 0.68rem;
+    }
+
+    .dash-sales-today-stat strong {
+        font-size: 0.98rem;
+    }
+
+    .dash-sales-today-meta {
+        gap: 0.35rem;
+        margin-top: 0.5rem;
+        font-size: 0.68rem;
+    }
+
+    .dash-sales-today-meta > span {
+        min-height: 1.5rem;
+        padding: 0.2rem 0.55rem;
+    }
+
+    .dash-sales-today-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+        width: 100%;
+    }
+
+    .dash-sales-today-chip {
+        justify-content: center;
+        min-height: 2.15rem;
+        padding: 0.4rem 0.55rem;
+        border-radius: 0.75rem;
+        font-size: 0.7rem;
+        text-align: center;
+    }
 }
 
 .dash-sales-today-chip.is-solid {

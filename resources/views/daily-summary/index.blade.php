@@ -40,6 +40,8 @@
                 [__('Total Shipments'), $summary['totals']['shipments'], 'stat-card-mint'],
                 [__('Products Received'), number_format((float) $summary['totals']['products_received'], 3), 'stat-card-lime'],
                 [__('Total Sales Amount'), number_format((float) $summary['totals']['sales_amount'], 2), 'stat-card-lavender'],
+                [__("Today's expenses"), number_format((float) ($summary['totals']['expenses_amount'] ?? 0), 2), 'stat-card-coral'],
+                [__('Net after expenses'), number_format((float) ($summary['totals']['sales_net'] ?? $summary['totals']['sales_amount']), 2), 'stat-card-lavender'],
                 [__('Quantity Sold'), number_format((float) $summary['totals']['quantity_sold'], 3), 'stat-card-coral'],
                 [__('Distributions'), $summary['totals']['distributions'], 'stat-card-mint'],
                 [__('Distribution Qty'), number_format((float) $summary['totals']['distribution_qty'], 3), 'stat-card-lime'],

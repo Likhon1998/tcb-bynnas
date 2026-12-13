@@ -10,17 +10,22 @@
                 @if (auth()->user()?->hasPermission('reports.view'))
                     <x-button href="{{ route('reports.show', ['report' => 'daily_sales_amount', 'period' => 'this_month']) }}" variant="secondary" size="sm">{{ __('Daily sales amount') }}</x-button>
                 @endif
+                @if (auth()->user()?->hasPermission('expenses.manage'))
+                    <x-button href="{{ route('expenses.index') }}" variant="secondary" size="sm">{{ __("Today's expenses") }}</x-button>
+                @endif
                 <x-button href="{{ route('sales.by-product', request()->query()) }}" variant="secondary" size="sm">{{ __('Product-wise') }}</x-button>
                 <x-button href="{{ route('sales.export.excel', request()->query()) }}" variant="secondary" size="sm">{{ __('Excel') }}</x-button>
                 <x-button href="{{ route('sales.create') }}" size="sm"><x-icon name="plus" :size="14" /> {{ __('New') }}</x-button>
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-1 sm:grid-cols-4">
+        <div class="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6">
             <div class="stat-card stat-card-mint"><p>{{ __('Transactions') }}</p><p>{{ number_format($summary['count']) }}</p></div>
             <div class="stat-card stat-card-lime"><p>{{ __('Posted') }}</p><p>{{ number_format($summary['completed']) }}</p></div>
             <div class="stat-card stat-card-lavender"><p>{{ __('Qty out') }}</p><p>{{ number_format((float) $summary['qty_out'], 0) }}</p></div>
             <div class="stat-card stat-card-coral"><p>{{ __('Sold amount') }}</p><p>{{ number_format((float) $summary['sales_amount'], 2) }}</p></div>
+            <div class="stat-card stat-card-coral"><p>{{ __("Today's expenses") }}</p><p>{{ number_format((float) ($summary['expenses_amount'] ?? 0), 2) }}</p></div>
+            <div class="stat-card stat-card-lavender"><p>{{ __('Net after expenses') }}</p><p>{{ number_format((float) ($summary['sales_net'] ?? $summary['sales_amount']), 2) }}</p></div>
         </div>
 
         <x-card>
