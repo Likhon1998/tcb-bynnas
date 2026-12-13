@@ -34,7 +34,29 @@ class ProductBrandController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $data['name'] = trim($data['name']);
         $data['is_active'] = $request->boolean('is_active', true);
+        $wantsJson = $request->expectsJson() || $request->wantsJson() || $request->ajax();
+
+        $existing = ProductBrand::query()
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($data['name'])])
+            ->first();
+
+        if ($existing) {
+            if ($wantsJson) {
+                return response()->json([
+                    'message' => __('Brand already exists.'),
+                    'brand' => [
+                        'id' => $existing->id,
+                        'name' => $existing->name,
+                    ],
+                ]);
+            }
+
+            return back()
+                ->withInput()
+                ->withErrors(['name' => __('This brand already exists.')]);
+        }
 
         $brand = ProductBrand::query()->create($data);
 
@@ -46,7 +68,7 @@ class ProductBrandController extends Controller
             request: $request,
         );
 
-        if ($request->expectsJson() || $request->wantsJson() || $request->ajax()) {
+        if ($wantsJson) {
             return response()->json([
                 'message' => __('Brand created successfully.'),
                 'brand' => [
@@ -66,7 +88,19 @@ class ProductBrandController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
+        $data['name'] = trim($data['name']);
         $data['is_active'] = $request->boolean('is_active');
+
+        $duplicate = ProductBrand::query()
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($data['name'])])
+            ->where('id', '!=', $productBrand->id)
+            ->exists();
+
+        if ($duplicate) {
+            return back()
+                ->withInput()
+                ->withErrors(['name' => __('This brand already exists.')]);
+        }
 
         $productBrand->update($data);
 

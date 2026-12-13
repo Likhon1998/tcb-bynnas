@@ -1159,6 +1159,8 @@
     "Manage brands for oils, sugar and other catalog items": "তেল, চিনি ও অন্যান্য ক্যাটালগ পণ্যের ব্র্যান্ড ব্যবস্থাপনা",
     "Each brand + pack size should be its own product SKU.": "প্রতিটি ব্র্যান্ড + প্যাক সাইজ আলাদা পণ্য SKU হওয়া উচিত।",
     "Add brand": "ব্র্যান্ড যোগ করুন",
+    "This brand already exists.": "এই ব্র্যান্ড আগে থেকেই আছে।",
+    "Brand already exists.": "ব্র্যান্ড আগে থেকেই আছে।",
     "New brands appear immediately on product forms": "নতুন ব্র্যান্ড তৎক্ষণাৎ পণ্য ফর্মে দেখা যায়",
     "Brand Name": "ব্র্যান্ডের নাম",
     "e.g. Rupchanda": "যেমন: রূপচাঁদা",

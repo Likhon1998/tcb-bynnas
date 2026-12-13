@@ -15,6 +15,32 @@ class ProductBrandPackTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_duplicate_brand_name_is_not_created_twice(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->postJson(route('product-brands.store'), [
+            'name' => 'Fresh',
+            'is_active' => '1',
+        ])->assertCreated();
+
+        $this->actingAs($user)->postJson(route('product-brands.store'), [
+            'name' => 'fresh',
+            'is_active' => '1',
+        ])->assertOk()
+            ->assertJsonPath('brand.name', 'Fresh');
+
+        $this->assertSame(1, ProductBrand::query()->whereRaw('LOWER(name) = ?', ['fresh'])->count());
+
+        $this->actingAs($user)->from(route('product-brands.index'))
+            ->post(route('product-brands.store'), [
+                'name' => 'Fresh',
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('product-brands.index'))
+            ->assertSessionHasErrors('name');
+    }
+
     public function test_user_can_create_brand_and_assign_it_to_product(): void
     {
         $user = User::factory()->create();

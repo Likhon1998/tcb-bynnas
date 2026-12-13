@@ -1733,6 +1733,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-quick-create-form]').forEach((form) => {
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
+            event.stopPropagation();
+
+            if (form.dataset.submitting === '1') {
+                return;
+            }
 
             const type = form.getAttribute('data-quick-create-form');
             const select = document.querySelector(form.getAttribute('data-target-select') || '');
@@ -1745,6 +1750,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 errorBox.textContent = '';
             }
 
+            const ensureOption = (target, value, label, attrs = {}) => {
+                if (!target) {
+                    return;
+                }
+
+                const id = String(value);
+                let option = [...target.options].find((item) => item.value === id);
+                if (!option) {
+                    option = new Option(label, id, true, true);
+                    Object.entries(attrs).forEach(([key, attrValue]) => {
+                        option.setAttribute(key, attrValue);
+                    });
+                    target.add(option);
+                } else {
+                    option.text = label;
+                    Object.entries(attrs).forEach(([key, attrValue]) => {
+                        option.setAttribute(key, attrValue);
+                    });
+                }
+
+                target.value = id;
+                target.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+
+            form.dataset.submitting = '1';
             submitBtn?.setAttribute('disabled', 'disabled');
 
             try {
@@ -1772,27 +1802,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                if (type === 'category' && select && payload.category) {
-                    const option = new Option(payload.category.name, payload.category.id, true, true);
-                    select.add(option);
-                    select.value = String(payload.category.id);
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                if (type === 'category' && payload.category) {
+                    ensureOption(select, payload.category.id, payload.category.name);
                 }
 
-                if (type === 'unit' && select && payload.unit) {
-                    const label = `${payload.unit.name} (${payload.unit.abbreviation})`;
-                    const option = new Option(label, payload.unit.id, true, true);
-                    option.setAttribute('data-abbr', payload.unit.abbreviation || '');
-                    select.add(option);
-                    select.value = String(payload.unit.id);
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                if (type === 'unit' && payload.unit) {
+                    ensureOption(
+                        select,
+                        payload.unit.id,
+                        `${payload.unit.name} (${payload.unit.abbreviation})`,
+                        { 'data-abbr': payload.unit.abbreviation || '' },
+                    );
                 }
 
-                if (type === 'brand' && select && payload.brand) {
-                    const option = new Option(payload.brand.name, payload.brand.id, true, true);
-                    select.add(option);
-                    select.value = String(payload.brand.id);
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                if (type === 'brand' && payload.brand) {
+                    ensureOption(select, payload.brand.id, payload.brand.name);
                 }
 
                 const categorySelect = document.querySelector('[data-category-select]');
@@ -1812,6 +1836,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     errorBox.textContent = 'Unable to save. Please try again.';
                 }
             } finally {
+                form.dataset.submitting = '0';
                 submitBtn?.removeAttribute('disabled');
             }
         });
