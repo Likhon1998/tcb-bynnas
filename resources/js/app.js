@@ -1480,6 +1480,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const labelSimpleQty = section.dataset.labelSimpleQty || 'How many :unit in 1 :pack';
         const labelCartonCount = section.dataset.labelCartonCount || ':inner in 1 carton';
         const labelCartonQty = section.dataset.labelCartonQty || 'How many :unit in each :inner';
+        const labelPacketsCount = section.dataset.labelPacketsCount || 'How many packets in 1 carton';
+        const labelPacketsQty = section.dataset.labelPacketsQty || 'How many kg in each packet';
+        const labelBottlesCount = section.dataset.labelBottlesCount || 'How many bottles in 1 carton';
+        const labelBottlesQty = section.dataset.labelBottlesQty || 'How many liters in each bottle';
+        const notePacketsCount = section.dataset.notePacketsCount || 'Example: 20 rice packets in one carton.';
+        const notePacketsQty = section.dataset.notePacketsQty || 'Example: each packet is 1 kg.';
+        const noteBottlesCount = section.dataset.noteBottlesCount || 'Example: 12 oil bottles in one carton.';
+        const noteBottlesQty = section.dataset.noteBottlesQty || 'Example: each bottle is 1 liter.';
+        const cartonCountNote = section.querySelector('[data-carton-count-note]');
+        const cartonQtyNote = section.querySelector('[data-carton-qty-note]');
         const fallbackUnit = section.dataset.fallbackUnit || 'kg';
 
         const fillTemplate = (template, values) => {
@@ -1581,13 +1591,27 @@ document.addEventListener('DOMContentLoaded', () => {
             if (simpleQtyLabel) {
                 simpleQtyLabel.innerHTML = `${fillTemplate(labelSimpleQty, { unit, pack: packLabel })} <span class="text-red-500">*</span>`;
             }
+
+            const packing = cartonPacking();
+            const innerLabel = pieceNameInput?.selectedOptions?.[0]?.textContent?.trim()
+                || (packing === 'bottles' ? 'Bottle' : 'Packet');
             if (cartonCountLabel) {
-                const innerLabel = pieceNameInput?.selectedOptions?.[0]?.textContent?.trim() || inner;
-                cartonCountLabel.innerHTML = `${fillTemplate(labelCartonCount, { inner: innerLabel })} <span class="text-red-500">*</span>`;
+                const countText = packing === 'bottles'
+                    ? labelBottlesCount
+                    : (packing === 'packets' ? labelPacketsCount : fillTemplate(labelCartonCount, { inner: innerLabel }));
+                cartonCountLabel.innerHTML = `${countText} <span class="text-red-500">*</span>`;
             }
             if (cartonQtyLabel) {
-                const innerLabel = pieceNameInput?.selectedOptions?.[0]?.textContent?.trim() || inner;
-                cartonQtyLabel.innerHTML = `${fillTemplate(labelCartonQty, { unit, inner: innerLabel })} <span class="text-red-500">*</span>`;
+                const qtyText = packing === 'bottles'
+                    ? labelBottlesQty
+                    : (packing === 'packets' ? labelPacketsQty : fillTemplate(labelCartonQty, { unit, inner: innerLabel }));
+                cartonQtyLabel.innerHTML = `${qtyText} <span class="text-red-500">*</span>`;
+            }
+            if (cartonCountNote) {
+                cartonCountNote.textContent = packing === 'bottles' ? noteBottlesCount : notePacketsCount;
+            }
+            if (cartonQtyNote) {
+                cartonQtyNote.textContent = packing === 'bottles' ? noteBottlesQty : notePacketsQty;
             }
 
             if (!helper) return;
@@ -1596,7 +1620,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? fillTemplate(multiTemplate, {
                     pack: packLabel,
                     count: pieces,
-                    inner,
+                    inner: innerLabel,
                     qty: qty.toFixed(3),
                     unit,
                     total,
@@ -1643,11 +1667,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         packNameInput?.addEventListener('change', () => {
             if (isCartonPack()) {
-                // Default carton = whole until user picks packets or bottles inside.
-                if (cartonPackingInput && cartonPacking() === 'whole') {
-                    cartonPackingInput.value = 'whole';
+                // Default to packets-inside so rice cartons get two clear fields.
+                if (cartonPackingInput) {
+                    cartonPackingInput.value = 'packets';
                 }
-                if (piecesInput) piecesInput.value = '1';
+                if (piecesInput) piecesInput.value = '20';
+                if (qtyCarton) qtyCarton.value = qtyCarton.value || '1';
+                selectUnitByAbbr('kg');
+                syncPieceFromPacking();
             } else if (piecesInput) {
                 piecesInput.value = '1';
             }

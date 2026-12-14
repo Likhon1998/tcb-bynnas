@@ -25,10 +25,12 @@
     $packTotalValue = number_format(max(1, $packPiecesValue) * max(0.001, $packPerPieceValue), 3);
     $isCartonPack = strcasecmp((string) $packNameValue, 'Carton') === 0
         || in_array(mb_strtolower((string) $packNameValue), ['কার্টন', 'ctn'], true);
-    // whole = total kg/L in carton; packets = rice packets inside; bottles = oil bottles inside.
-    $defaultCartonPacking = 'whole';
-    if ($isCartonPack && $packPiecesValue > 1) {
-        $defaultCartonPacking = in_array($pieceNameValue, ['Bottle', __('Bottle')], true) ? 'bottles' : 'packets';
+    // packets = rice packets inside; bottles = oil bottles inside; whole = total kg/L only.
+    $defaultCartonPacking = 'packets';
+    if ($isCartonPack && $packPiecesValue > 1 && in_array($pieceNameValue, ['Bottle', __('Bottle')], true)) {
+        $defaultCartonPacking = 'bottles';
+    } elseif ($isCartonPack && $packPiecesValue <= 1 && blank($product->piece_name)) {
+        $defaultCartonPacking = 'whole';
     }
     $cartonPacking = old('carton_packing', $defaultCartonPacking);
     if (! in_array($cartonPacking, ['whole', 'packets', 'bottles'], true)) {
@@ -181,6 +183,14 @@
         data-label-simple-qty="{{ __('How many :unit in 1 :pack') }}"
         data-label-carton-count="{{ __(':inner in 1 carton') }}"
         data-label-carton-qty="{{ __('How many :unit in each :inner') }}"
+        data-label-packets-count="{{ __('How many packets in 1 carton') }}"
+        data-label-packets-qty="{{ __('How many kg in each packet') }}"
+        data-label-bottles-count="{{ __('How many bottles in 1 carton') }}"
+        data-label-bottles-qty="{{ __('How many liters in each bottle') }}"
+        data-note-packets-count="{{ __('Example: 20 rice packets in one carton.') }}"
+        data-note-packets-qty="{{ __('Example: each packet is 1 kg.') }}"
+        data-note-bottles-count="{{ __('Example: 12 oil bottles in one carton.') }}"
+        data-note-bottles-qty="{{ __('Example: each bottle is 1 liter.') }}"
         data-fallback-unit="kg"
     >
         <div class="form-section-head">
@@ -234,11 +244,11 @@
             <div data-carton-packing-wrap @class(['hidden' => ! $isCartonPack])>
                 <label for="carton_packing" class="ui-label">{{ __('How is the carton packed?') }}</label>
                 <select id="carton_packing" class="ui-input" data-carton-packing>
-                    <option value="whole" @selected($cartonPacking === 'whole')>{{ __('Whole carton — enter total kg/L') }}</option>
                     <option value="packets" @selected($cartonPacking === 'packets')>{{ __('Packets inside (like rice packets)') }}</option>
                     <option value="bottles" @selected($cartonPacking === 'bottles')>{{ __('Bottles inside (like oil bottles)') }}</option>
+                    <option value="whole" @selected($cartonPacking === 'whole')>{{ __('Whole carton — enter total kg/L') }}</option>
                 </select>
-                <p class="field-note">{{ __('Example: basmati rice packets in carton, or oil bottles in carton.') }}</p>
+                <p class="field-note">{{ __('Rice carton: packets then kg. Oil carton: bottles then liters.') }}</p>
             </div>
         </div>
 
@@ -260,7 +270,12 @@
         <div class="form-grid form-grid-2" data-carton-fields @class(['hidden' => ! $isCartonMode])>
             <div>
                 <label for="pieces_per_carton" class="ui-label" data-carton-count-label>
-                    {{ __(':inner in 1 carton', ['inner' => $pieceNameValue ?: __('Packet')]) }} <span class="text-red-500">*</span>
+                    @if ($cartonPacking === 'bottles')
+                        {{ __('How many bottles in 1 carton') }}
+                    @else
+                        {{ __('How many packets in 1 carton') }}
+                    @endif
+                    <span class="text-red-500">*</span>
                 </label>
                 <input
                     id="pieces_per_carton"
@@ -269,11 +284,13 @@
                     class="ui-input"
                     min="1"
                     step="1"
-                    value="{{ $isCartonMode ? $packPiecesValue : 1 }}"
+                    value="{{ $isCartonMode ? max($packPiecesValue, 2) : 1 }}"
                     data-pack-pieces
                     @if (! $isCartonMode) disabled @endif
                 >
-                <p class="field-note">{{ __('Example: 20 packets or 12 bottles in one carton.') }}</p>
+                <p class="field-note" data-carton-count-note>
+                    {{ $cartonPacking === 'bottles' ? __('Example: 12 oil bottles in one carton.') : __('Example: 20 rice packets in one carton.') }}
+                </p>
                 @error('pieces_per_carton')
                     <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                 @enderror
@@ -281,7 +298,11 @@
 
             <div>
                 <label for="base_qty_per_piece_carton" class="ui-label" data-carton-qty-label>
-                    {{ __('How many :unit in each :inner', ['unit' => $packUnitValue, 'inner' => $pieceNameValue ?: __('Packet')]) }}
+                    @if ($cartonPacking === 'bottles')
+                        {{ __('How many liters in each bottle') }}
+                    @else
+                        {{ __('How many kg in each packet') }}
+                    @endif
                     <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -294,7 +315,9 @@
                     value="{{ old('base_qty_per_piece', $product->base_qty_per_piece ?: 1) }}"
                     data-pack-base-qty-carton
                 >
-                <p class="field-note">{{ __('Example: each packet is 1 kg, each bottle is 1 L.') }}</p>
+                <p class="field-note" data-carton-qty-note>
+                    {{ $cartonPacking === 'bottles' ? __('Example: each bottle is 1 liter.') : __('Example: each packet is 1 kg.') }}
+                </p>
             </div>
         </div>
 
