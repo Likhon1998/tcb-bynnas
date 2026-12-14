@@ -25,9 +25,16 @@
     $packTotalValue = number_format(max(1, $packPiecesValue) * max(0.001, $packPerPieceValue), 3);
     $isCartonPack = strcasecmp((string) $packNameValue, 'Carton') === 0
         || in_array(mb_strtolower((string) $packNameValue), ['কার্টন', 'ctn'], true);
-    // Whole carton = 1 unit of stock in the carton (rice 20kg). Inner = bottles/packets inside (oil 12×1L).
-    $cartonPacking = old('carton_packing', ($isCartonPack && $packPiecesValue > 1) ? 'inner' : 'whole');
-    $isCartonMode = $isCartonPack && $cartonPacking === 'inner';
+    // whole = total kg/L in carton; packets = rice packets inside; bottles = oil bottles inside.
+    $defaultCartonPacking = 'whole';
+    if ($isCartonPack && $packPiecesValue > 1) {
+        $defaultCartonPacking = in_array($pieceNameValue, ['Bottle', __('Bottle')], true) ? 'bottles' : 'packets';
+    }
+    $cartonPacking = old('carton_packing', $defaultCartonPacking);
+    if (! in_array($cartonPacking, ['whole', 'packets', 'bottles'], true)) {
+        $cartonPacking = $cartonPacking === 'inner' ? 'packets' : 'whole';
+    }
+    $isCartonMode = $isCartonPack && in_array($cartonPacking, ['packets', 'bottles'], true);
     $packOptions = [
         'Bosta' => __('Bosta'),
         'Packet' => __('Packet'),
@@ -191,7 +198,7 @@
             <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Carton" data-inner="Packet" data-pieces="1" data-qty="20" data-unit="kg" data-carton-packing="whole">
                 {{ __('Rice carton 20kg') }}
             </button>
-            <button type="button" class="pack-preset" data-pack-preset data-mode="carton" data-pack="Carton" data-inner="Packet" data-pieces="20" data-qty="1" data-unit="kg" data-carton-packing="inner">
+            <button type="button" class="pack-preset" data-pack-preset data-mode="carton" data-pack="Carton" data-inner="Packet" data-pieces="20" data-qty="1" data-unit="kg" data-carton-packing="packets">
                 {{ __('Rice carton 20×1kg packets') }}
             </button>
             <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Packet" data-inner="Packet" data-pieces="1" data-qty="1" data-unit="kg">
@@ -200,7 +207,7 @@
             <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Bottle" data-inner="Bottle" data-pieces="1" data-qty="5" data-unit="L">
                 {{ __('Oil bottle 5L') }}
             </button>
-            <button type="button" class="pack-preset" data-pack-preset data-mode="carton" data-pack="Carton" data-inner="Bottle" data-pieces="12" data-qty="1" data-unit="L" data-carton-packing="inner">
+            <button type="button" class="pack-preset" data-pack-preset data-mode="carton" data-pack="Carton" data-inner="Bottle" data-pieces="12" data-qty="1" data-unit="L" data-carton-packing="bottles">
                 {{ __('Oil carton 12×1L') }}
             </button>
             <button type="button" class="pack-preset" data-pack-preset data-mode="simple" data-pack="Piece" data-inner="Piece" data-pieces="1" data-qty="1" data-unit="pc">
@@ -228,23 +235,26 @@
                 <label for="carton_packing" class="ui-label">{{ __('How is the carton packed?') }}</label>
                 <select id="carton_packing" class="ui-input" data-carton-packing>
                     <option value="whole" @selected($cartonPacking === 'whole')>{{ __('Whole carton — enter total kg/L') }}</option>
-                    <option value="inner" @selected($cartonPacking === 'inner')>{{ __('Has packets/bottles inside') }}</option>
+                    <option value="packets" @selected($cartonPacking === 'packets')>{{ __('Packets inside (like rice packets)') }}</option>
+                    <option value="bottles" @selected($cartonPacking === 'bottles')>{{ __('Bottles inside (like oil bottles)') }}</option>
                 </select>
-                <p class="field-note">{{ __('Rice/sugar carton = whole. Oil carton with bottles = inside.') }}</p>
+                <p class="field-note">{{ __('Example: basmati rice packets in carton, or oil bottles in carton.') }}</p>
             </div>
         </div>
 
-        <div data-carton-only @class(['hidden' => ! $isCartonMode])>
-            <div class="form-grid form-grid-2">
-                <div>
-                    <label for="piece_name" class="ui-label">{{ __('Inside carton') }}</label>
-                    <select id="piece_name" name="piece_name" class="ui-input" data-piece-name>
-                        <option value="Packet" @selected(in_array($pieceNameValue, ['Packet', __('Packet')], true))>{{ __('Packet') }}</option>
-                        <option value="Bottle" @selected(in_array($pieceNameValue, ['Bottle', __('Bottle')], true))>{{ __('Bottle') }}</option>
-                        <option value="Piece" @selected(in_array($pieceNameValue, ['Piece', __('Piece')], true))>{{ __('Piece') }}</option>
-                    </select>
-                </div>
-            </div>
+        <div data-carton-only class="hidden">
+            @php
+                $resolvedPiece = match ($cartonPacking) {
+                    'bottles' => 'Bottle',
+                    'packets' => 'Packet',
+                    default => in_array($pieceNameValue, ['Bottle', 'Packet', 'Piece'], true) ? $pieceNameValue : 'Packet',
+                };
+            @endphp
+            <select id="piece_name" name="piece_name" class="ui-input" data-piece-name aria-hidden="true" tabindex="-1">
+                <option value="Packet" @selected($resolvedPiece === 'Packet')>{{ __('Packet') }}</option>
+                <option value="Bottle" @selected($resolvedPiece === 'Bottle')>{{ __('Bottle') }}</option>
+                <option value="Piece" @selected($resolvedPiece === 'Piece')>{{ __('Piece') }}</option>
+            </select>
         </div>
 
         <div class="form-grid form-grid-2" data-carton-fields @class(['hidden' => ! $isCartonMode])>
