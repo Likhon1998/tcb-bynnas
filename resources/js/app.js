@@ -1469,6 +1469,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const simpleFields = section.querySelector('[data-simple-fields]');
         const cartonFields = section.querySelector('[data-carton-fields]');
         const cartonOnly = section.querySelector('[data-carton-only]');
+        const cartonPackingWrap = section.querySelector('[data-carton-packing-wrap]');
+        const cartonPackingInput = section.querySelector('[data-carton-packing]');
         const simpleQtyLabel = section.querySelector('[data-simple-qty-label]');
         const cartonCountLabel = section.querySelector('[data-carton-count-label]');
         const cartonQtyLabel = section.querySelector('[data-carton-qty-label]');
@@ -1489,10 +1491,12 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const currentPack = () => packNameInput?.value || 'Bosta';
-        const currentInner = () => pieceNameInput?.value || 'Bottle';
+        const currentInner = () => pieceNameInput?.value || 'Packet';
         const currentUnit = () => unitSelect?.selectedOptions?.[0]?.getAttribute('data-abbr')
             || fallbackUnit;
-        const isCartonMode = () => String(currentPack()).toLowerCase() === 'carton';
+        const isCartonPack = () => String(currentPack()).toLowerCase() === 'carton';
+        const cartonPacking = () => (cartonPackingInput?.value === 'inner' ? 'inner' : 'whole');
+        const isCartonMode = () => isCartonPack() && cartonPacking() === 'inner';
 
         const selectUnitByAbbr = (abbr) => {
             if (!unitSelect || !abbr) return;
@@ -1508,6 +1512,8 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const setMode = (carton) => {
+            const showPackingChoice = isCartonPack();
+            cartonPackingWrap?.classList.toggle('hidden', !showPackingChoice);
             simpleFields?.classList.toggle('hidden', carton);
             cartonFields?.classList.toggle('hidden', !carton);
             cartonOnly?.classList.toggle('hidden', !carton);
@@ -1591,18 +1597,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const applyPreset = (button) => {
             const mode = button.dataset.mode || 'simple';
             const pack = button.dataset.pack || 'Bosta';
-            const inner = button.dataset.inner || 'Bottle';
+            const inner = button.dataset.inner || 'Packet';
             const pieces = button.dataset.pieces || '1';
             const qty = button.dataset.qty || '1';
             const unit = button.dataset.unit || 'kg';
+            const packing = button.dataset.cartonPacking
+                || (mode === 'carton' ? 'inner' : 'whole');
 
             if (packNameInput) packNameInput.value = pack;
+            if (cartonPackingInput) cartonPackingInput.value = packing;
             if (pieceNameInput) pieceNameInput.value = inner;
             if (piecesInput) piecesInput.value = pieces;
             if (qtySimple) qtySimple.value = qty;
             if (qtyCarton) qtyCarton.value = qty;
             selectUnitByAbbr(unit);
-            setMode(mode === 'carton');
+            setMode(packing === 'inner' && String(pack).toLowerCase() === 'carton');
             section.querySelectorAll('[data-pack-preset]').forEach((item) => {
                 item.classList.toggle('is-active', item === button);
             });
@@ -1614,10 +1623,29 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         packNameInput?.addEventListener('change', () => {
-            if (isCartonMode()) {
-                if (piecesInput && Number(piecesInput.value || 1) <= 1) piecesInput.value = '12';
-                if (pieceNameInput && !pieceNameInput.value) pieceNameInput.value = 'Bottle';
-                if (qtyCarton && qtySimple) qtyCarton.value = qtySimple.value || '1';
+            if (isCartonPack()) {
+                // Default carton = whole (rice/sugar). Oil-style inner packs only when chosen.
+                if (cartonPackingInput && cartonPackingInput.value !== 'inner') {
+                    cartonPackingInput.value = 'whole';
+                }
+                if (piecesInput) piecesInput.value = '1';
+                if (pieceNameInput && !pieceNameInput.value) pieceNameInput.value = 'Packet';
+            } else if (piecesInput) {
+                piecesInput.value = '1';
+            }
+            updatePreview();
+        });
+        cartonPackingInput?.addEventListener('change', () => {
+            if (cartonPacking() === 'inner') {
+                if (piecesInput && Number(piecesInput.value || 1) <= 1) {
+                    piecesInput.value = currentUnit().toLowerCase() === 'kg' ? '20' : '12';
+                }
+                if (pieceNameInput) {
+                    pieceNameInput.value = currentUnit().toLowerCase() === 'kg' ? 'Packet' : 'Bottle';
+                }
+                if (qtyCarton && (!qtyCarton.value || qtyCarton.value === '0')) {
+                    qtyCarton.value = '1';
+                }
             } else if (piecesInput) {
                 piecesInput.value = '1';
             }
