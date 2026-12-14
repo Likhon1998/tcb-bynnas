@@ -320,17 +320,26 @@ class SaleController extends Controller
 
         $products = Product::query()->with(['unit', 'brand'])->where('is_active', true)->orderBy('name')->get();
         $priceMap = [];
+        $packPriceMap = [];
+        $piecePriceMap = [];
         $stockMap = [];
 
         foreach ($products as $product) {
             if ($forcedLocation) {
-                $priceMap[$product->id] = $this->pricingService->resolvedSellingPrice($forcedLocation, $product->id);
+                $resolved = $this->pricingService->resolvedSalePrices($forcedLocation, $product->id);
+                $priceMap[$product->id] = $resolved['base'];
+                $packPriceMap[$product->id] = $resolved['pack'];
+                $piecePriceMap[$product->id] = $resolved['piece'];
                 $stockMap[$product->id] = \App\Models\LocationInventory::query()
                     ->where('location_id', $forcedLocation)
                     ->where('product_id', $product->id)
                     ->value('quantity_on_hand') ?? '0';
-            } elseif ((float) $product->default_selling_price > 0) {
-                $priceMap[$product->id] = number_format((float) $product->default_selling_price, 2, '.', '');
+            } else {
+                if ((float) $product->default_selling_price > 0) {
+                    $priceMap[$product->id] = number_format((float) $product->default_selling_price, 2, '.', '');
+                }
+                $packPriceMap[$product->id] = $product->resolvedPackSellingPrice();
+                $piecePriceMap[$product->id] = $product->resolvedPieceSellingPrice();
             }
         }
 
@@ -351,6 +360,8 @@ class SaleController extends Controller
             'selectedType' => $request->string('transaction_type')->toString() ?: SaleTransactionType::Sale->value,
             'selectedDate' => $request->string('sale_date')->toString() ?: now()->toDateString(),
             'priceMap' => $priceMap,
+            'packPriceMap' => $packPriceMap,
+            'piecePriceMap' => $piecePriceMap,
             'stockMap' => $stockMap,
             'measureMap' => \App\Support\QuantityMeasure::frontendMap(),
         ];

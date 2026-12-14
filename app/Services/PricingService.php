@@ -193,6 +193,42 @@ class PricingService
     }
 
     /**
+     * @return array{base: ?string, pack: ?string, piece: ?string}
+     */
+    public function resolvedSalePrices(int $locationId, int $productId): array
+    {
+        $product = Product::query()->with('unit')->find($productId);
+        $base = $this->resolvedSellingPrice($locationId, $productId);
+
+        if (! $product) {
+            return ['base' => $base, 'pack' => null, 'piece' => null];
+        }
+
+        $pack = $product->default_pack_selling_price;
+        if ($pack !== null && bccomp((string) $pack, '0', 2) > 0) {
+            $pack = number_format((float) $pack, 2, '.', '');
+        } elseif ($base !== null) {
+            $pack = number_format((float) $base * $product->cartonToBaseFactor(), 2, '.', '');
+        } else {
+            $pack = null;
+        }
+
+        $pieces = max(1, (int) $product->pieces_per_carton);
+        $piece = null;
+        if ($pieces > 1 && $pack !== null) {
+            $piece = number_format(((float) $pack) / $pieces, 2, '.', '');
+        } elseif ($pieces > 1 && $base !== null) {
+            $piece = number_format((float) $base * max(0.001, (float) $product->base_qty_per_piece), 2, '.', '');
+        }
+
+        return [
+            'base' => $base,
+            'pack' => $pack,
+            'piece' => $piece,
+        ];
+    }
+
+    /**
      * Latest applicable selling price for a location/product (for new sales).
      * Does not fall back to a global catalog price across locations.
      */

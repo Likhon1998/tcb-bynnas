@@ -35,6 +35,7 @@ class ProductFactory extends Factory
             'image_path' => null,
             'default_cost' => fake()->randomFloat(2, 10, 500),
             'default_selling_price' => 0,
+            'default_pack_selling_price' => null,
             'reorder_level' => 10,
             'tracks_expiry' => false,
             'is_active' => true,

@@ -23,14 +23,35 @@ class StoreSaleRequest extends FormRequest
             $productId = (int) ($item['product_id'] ?? 0);
             $entryQty = $item['entry_qty'] ?? null;
             $entryUnit = $item['entry_unit'] ?? null;
+            $product = $productId
+                ? Product::query()->with('unit')->find($productId)
+                : null;
 
-            if ($productId && filled($entryQty) && filled($entryUnit)) {
-                $product = Product::query()->with('unit')->find($productId);
+            if ($product && filled($entryQty) && filled($entryUnit)) {
+                $measure = (string) $entryUnit;
                 $item['quantity'] = QuantityMeasure::toBaseQuantityForProduct(
                     $entryQty,
-                    (string) $entryUnit,
+                    $measure,
                     $product,
                 );
+
+                // Form unit_price is for the selected sell unit (kg / bottle / bosta).
+                // Store sale lines as price per base stock unit.
+                if (array_key_exists('unit_price', $item) && filled($item['unit_price'])) {
+                    $factor = QuantityMeasure::factor(
+                        $measure,
+                        $product->unit?->abbreviation,
+                        (float) $product->pieces_per_carton,
+                        (float) $product->base_qty_per_piece,
+                    );
+                    if ($factor > 0 && abs($factor - 1.0) > 0.0000001) {
+                        $item['unit_price'] = bcdiv(
+                            number_format((float) $item['unit_price'], 4, '.', ''),
+                            number_format($factor, 6, '.', ''),
+                            4,
+                        );
+                    }
+                }
             }
 
             return $item;

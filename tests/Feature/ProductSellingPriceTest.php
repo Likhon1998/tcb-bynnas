@@ -120,4 +120,60 @@ class ProductSellingPriceTest extends TestCase
         $this->assertSame('90.00', number_format((float) $sale->total_amount, 2, '.', ''));
         $this->assertSame(0, LocationProductPrice::query()->where('product_id', $product->id)->count());
     }
+
+    public function test_pack_selling_price_is_used_when_selling_whole_bosta(): void
+    {
+        $user = User::factory()->create();
+        $category = ProductCategory::factory()->create();
+        $unit = ProductUnit::factory()->create([
+            'name' => 'Kilogram',
+            'abbreviation' => 'kg',
+        ]);
+        $location = Location::factory()->create(['is_active' => true]);
+
+        $this->actingAs($user)->post(route('products.store'), [
+            'name' => 'Basmoti Chal',
+            'sku' => 'PRD-PACK-01',
+            'product_category_id' => $category->id,
+            'product_unit_id' => $unit->id,
+            'pack_name' => 'Bosta',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+            'default_selling_price' => 80,
+            'default_pack_selling_price' => 3500,
+            'reorder_level' => 5,
+            'tracks_expiry' => '0',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $product = Product::query()->where('sku', 'PRD-PACK-01')->firstOrFail();
+        $this->assertSame('3500.00', number_format((float) $product->default_pack_selling_price, 2, '.', ''));
+        $this->assertSame('3500.00', $product->resolvedPackSellingPrice());
+
+        app(StockAdjustmentService::class)->recordOpeningStock($location->id, [
+            ['product_id' => $product->id, 'quantity' => 100],
+        ], $user);
+
+        $response = $this->actingAs($user)->post(route('sales.store'), [
+            'location_id' => $location->id,
+            'sale_date' => now()->toDateString(),
+            'transaction_type' => SaleTransactionType::Sale->value,
+            'confirm' => '1',
+            'items' => [[
+                'product_id' => $product->id,
+                'entry_unit' => 'ctn',
+                'entry_qty' => 1,
+                'unit_price' => 3500,
+            ]],
+        ]);
+
+        $response->assertRedirect();
+
+        $sale = \App\Models\Sale::query()->latest('id')->firstOrFail();
+        $item = $sale->items()->firstOrFail();
+
+        $this->assertSame('50.000', number_format((float) $item->quantity, 3, '.', ''));
+        $this->assertSame('70.0000', number_format((float) $item->unit_price, 4, '.', ''));
+        $this->assertSame('3500.00', number_format((float) $sale->total_amount, 2, '.', ''));
+    }
 }

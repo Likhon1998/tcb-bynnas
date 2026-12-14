@@ -37,6 +37,7 @@ class UpdateProductRequest extends FormRequest
             'image' => ['nullable', 'image', 'max:2048'],
             'remove_image' => ['sometimes', 'boolean'],
             'default_selling_price' => ['required', 'numeric', 'min:0'],
+            'default_pack_selling_price' => ['nullable', 'numeric', 'min:0'],
             'reorder_level' => ['nullable', 'numeric', 'min:0'],
             'tracks_expiry' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],
@@ -55,6 +56,9 @@ class UpdateProductRequest extends FormRequest
             'default_selling_price' => $this->exists('default_selling_price')
                 ? $this->input('default_selling_price', 0)
                 : $this->route('product')?->default_selling_price,
+            'default_pack_selling_price' => $this->exists('default_pack_selling_price')
+                ? ($this->filled('default_pack_selling_price') ? $this->input('default_pack_selling_price') : null)
+                : $this->route('product')?->default_pack_selling_price,
             'is_active' => $this->boolean('is_active'),
             'tracks_expiry' => $this->boolean('tracks_expiry'),
             'remove_image' => $this->boolean('remove_image'),

@@ -369,25 +369,45 @@
         </div>
     </section>
 
-    <section class="form-section">
+    <section class="form-section" data-price-section>
         <div class="form-section-head">
             <span class="form-section-icon"><x-icon name="badge-dollar-sign" :size="13" /></span>
             <h2 class="form-section-title">{{ __('Selling price') }}</h2>
         </div>
-        <p class="form-section-hint">{{ __('Price per base unit. Sales use this price to calculate the daily sold amount.') }}</p>
+        <p class="form-section-hint">{{ __('Set per kg/L for loose sales, and whole pack price for bosta/packet/bottle/carton sales.') }}</p>
         <div class="form-grid form-grid-2">
-            <x-form.input
-                name="default_selling_price"
-                type="number"
-                :label="__('Selling price')"
-                :value="old('default_selling_price', (float) ($product->default_selling_price ?? 0) > 0 ? $product->default_selling_price : '')"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
-                inputmode="decimal"
-                required
-            />
+            <div>
+                <x-form.input
+                    name="default_selling_price"
+                    type="number"
+                    :label="__('Price per :unit', ['unit' => $packUnitValue])"
+                    :value="old('default_selling_price', (float) ($product->default_selling_price ?? 0) > 0 ? $product->default_selling_price : '')"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    inputmode="decimal"
+                    required
+                    data-base-selling-price
+                />
+                <p class="field-note">{{ __('Used when selling by kg or liter.') }}</p>
+            </div>
+            <div>
+                <x-form.input
+                    name="default_pack_selling_price"
+                    type="number"
+                    :label="__('Price per 1 :pack', ['pack' => $packOptions[$packNameValue] ?? $packNameValue])"
+                    :value="old('default_pack_selling_price', (float) ($product->default_pack_selling_price ?? 0) > 0 ? $product->default_pack_selling_price : '')"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    inputmode="decimal"
+                    data-pack-selling-price
+                    data-pack-price-label="{{ __('Price per 1 :pack', ['pack' => ':pack']) }}"
+                />
+                <p class="field-note">{{ __('Used when selling a whole bosta, packet, bottle, or carton.') }}</p>
+            </div>
         </div>
+        <p class="pack-preview-sub mt-2" data-price-preview></p>
     </section>
 
     <section class="form-section">

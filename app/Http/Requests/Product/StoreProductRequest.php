@@ -31,6 +31,7 @@ class StoreProductRequest extends FormRequest
             'image' => ['nullable', 'image', 'max:2048'],
             'default_cost' => ['nullable', 'numeric', 'min:0'],
             'default_selling_price' => ['required', 'numeric', 'min:0'],
+            'default_pack_selling_price' => ['nullable', 'numeric', 'min:0'],
             'reorder_level' => ['nullable', 'numeric', 'min:0'],
             'tracks_expiry' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],
@@ -50,6 +51,9 @@ class StoreProductRequest extends FormRequest
             'tracks_expiry' => $this->boolean('tracks_expiry'),
             'default_cost' => 0,
             'default_selling_price' => $this->input('default_selling_price', 0),
+            'default_pack_selling_price' => $this->filled('default_pack_selling_price')
+                ? $this->input('default_pack_selling_price')
+                : null,
             'reorder_level' => $this->input('reorder_level', 0) ?: 0,
             'product_brand_id' => $this->filled('product_brand_id') ? $this->input('product_brand_id') : null,
             'pack_name' => $packName,

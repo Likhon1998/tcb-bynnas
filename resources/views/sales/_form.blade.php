@@ -96,6 +96,8 @@
                                 <option
                                     value="{{ $product->id }}"
                                     data-price="{{ $priceMap[$product->id] ?? ((float) $product->default_selling_price > 0 ? number_format((float) $product->default_selling_price, 2, '.', '') : '') }}"
+                                    data-pack-price="{{ $packPriceMap[$product->id] ?? $product->resolvedPackSellingPrice() ?? '' }}"
+                                    data-piece-price="{{ $piecePriceMap[$product->id] ?? $product->resolvedPieceSellingPrice() ?? '' }}"
                                     data-unit="{{ $product->unit?->abbreviation }}"
                                     data-stock="{{ $stockMap[$product->id] ?? 0 }}"
                                     data-pieces-per-carton="{{ $product->pieces_per_carton ?: 1 }}"

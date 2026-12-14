@@ -30,6 +30,7 @@ class Product extends Model
         'image_path',
         'default_cost',
         'default_selling_price',
+        'default_pack_selling_price',
         'reorder_level',
         'tracks_expiry',
         'is_active',
@@ -40,6 +41,7 @@ class Product extends Model
         return [
             'default_cost' => 'decimal:2',
             'default_selling_price' => 'decimal:2',
+            'default_pack_selling_price' => 'decimal:2',
             'reorder_level' => 'decimal:3',
             'pieces_per_carton' => 'integer',
             'base_qty_per_piece' => 'decimal:3',
@@ -144,6 +146,49 @@ class Product extends Model
     public function cartonToBaseFactor(): float
     {
         return max(1, (int) $this->pieces_per_carton) * max(0.001, (float) $this->base_qty_per_piece);
+    }
+
+    /**
+     * Whole-pack sell price when set; otherwise base price × pack size.
+     */
+    public function resolvedPackSellingPrice(): ?string
+    {
+        $pack = $this->default_pack_selling_price;
+        if ($pack !== null && bccomp((string) $pack, '0', 2) > 0) {
+            return number_format((float) $pack, 2, '.', '');
+        }
+
+        $base = $this->default_selling_price;
+        if ($base === null || bccomp((string) $base, '0', 2) <= 0) {
+            return null;
+        }
+
+        $total = (float) $base * $this->cartonToBaseFactor();
+
+        return number_format($total, 2, '.', '');
+    }
+
+    /**
+     * Price for one inner piece (bottle/packet inside carton), derived from pack or base.
+     */
+    public function resolvedPieceSellingPrice(): ?string
+    {
+        $pieces = max(1, (int) $this->pieces_per_carton);
+        if ($pieces <= 1) {
+            return $this->resolvedPackSellingPrice();
+        }
+
+        $pack = $this->resolvedPackSellingPrice();
+        if ($pack !== null) {
+            return number_format(((float) $pack) / $pieces, 2, '.', '');
+        }
+
+        $base = $this->default_selling_price;
+        if ($base === null || bccomp((string) $base, '0', 2) <= 0) {
+            return null;
+        }
+
+        return number_format((float) $base * max(0.001, (float) $this->base_qty_per_piece), 2, '.', '');
     }
 
     public function packSummary(): string
