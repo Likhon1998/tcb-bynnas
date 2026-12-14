@@ -135,11 +135,28 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
+        $product->loadMissing(['category', 'unit', 'brand']);
+
+        $categories = ProductCategory::query()->where('is_active', true)->orderBy('name')->get();
+        if ($product->category && $categories->where('id', $product->product_category_id)->isEmpty()) {
+            $categories->prepend($product->category);
+        }
+
+        $units = ProductUnit::query()->where('is_active', true)->orderBy('name')->get();
+        if ($product->unit && $units->where('id', $product->product_unit_id)->isEmpty()) {
+            $units->prepend($product->unit);
+        }
+
+        $brands = ProductBrand::query()->where('is_active', true)->orderBy('name')->get();
+        if ($product->brand && $brands->where('id', $product->product_brand_id)->isEmpty()) {
+            $brands->prepend($product->brand);
+        }
+
         return view('products.edit', [
             'product' => $product,
-            'categories' => ProductCategory::query()->where('is_active', true)->orderBy('name')->get(),
-            'units' => ProductUnit::query()->where('is_active', true)->orderBy('name')->get(),
-            'brands' => ProductBrand::query()->where('is_active', true)->orderBy('name')->get(),
+            'categories' => $categories,
+            'units' => $units,
+            'brands' => $brands,
         ]);
     }
 

@@ -1,21 +1,30 @@
-<x-layouts.app :title="__('Review chalan')" :subtitle="__('Check the chalan photo and live product stock before approving')">
-    <div class="mx-auto max-w-5xl space-y-5">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Admin approval') }}</p>
-                <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Review') }} {{ $shipment->reference_number }}</h1>
-                <p class="mt-1 text-sm font-medium text-ink-muted">
-                    {{ $shipment->location?->name }} · {{ $shipment->shipment_date?->translatedFormat('d M Y') }}
-                    · {{ __('Entered by') }} {{ $shipment->creator?->name ?: '—' }}
+<x-layouts.app :title="__('Review chalan')" :subtitle="__('Check the photo, confirm quantities, then approve')">
+    <div class="chalan-approve" data-chalan-review>
+        <header class="chalan-approve-top">
+            <div class="min-w-0">
+                <div class="chalan-approve-status">
+                    <span>{{ __('Waiting for approval') }}</span>
+                    @if ($shipment->photos->isNotEmpty())
+                        <span class="chalan-approve-photo-ok">{{ __('Photo ready') }}</span>
+                    @else
+                        <span class="chalan-approve-photo-need">{{ __('No photo') }}</span>
+                    @endif
+                </div>
+                <h1 class="chalan-approve-title">{{ $shipment->reference_number }}</h1>
+                <p class="chalan-approve-meta">
+                    {{ $shipment->location?->name }}
+                    <span aria-hidden="true">·</span>
+                    {{ $shipment->shipment_date?->translatedFormat('d M Y') }}
+                    <span aria-hidden="true">·</span>
+                    {{ __('Entered by') }} {{ $shipment->creator?->name ?: '—' }}
                 </p>
             </div>
-            <x-button href="{{ route('shipments.show', $shipment) }}" variant="secondary">{{ __('Back') }}</x-button>
-        </div>
+            <x-button href="{{ route('shipments.show', $shipment) }}" variant="ghost" size="sm">{{ __('Details') }}</x-button>
+        </header>
 
-        <x-alert type="warning">
-            {{ __('Stock is not added when a chalan is saved. Check this chalan photo against the live product stock at :location, then approve to add the received quantities.', ['location' => $shipment->location?->name]) }}
-        </x-alert>
-
+        @error('confirm')
+            <x-alert type="danger">{{ $message }}</x-alert>
+        @enderror
         @error('chalan_photos')
             <x-alert type="danger">{{ $message }}</x-alert>
         @enderror
@@ -29,137 +38,164 @@
             <x-alert type="danger">{{ $message }}</x-alert>
         @enderror
 
-        <x-card>
-            <x-slot:header>
-                <div>
-                    <h2 class="text-base font-extrabold text-ink">{{ __('Chalan photo') }}</h2>
-                    <p class="text-xs font-medium text-ink-muted">{{ __('Compare the paper chalan with the products and quantities below.') }}</p>
+        <div class="chalan-approve-workspace">
+            <section class="chalan-approve-photo-pane">
+                <div class="chalan-approve-pane-head">
+                    <h2>{{ __('Chalan photo') }}</h2>
+                    <span>{{ $shipment->photos->count() }}</span>
                 </div>
-            </x-slot:header>
-            <div class="shipment-photo-review">
-                @include('shipments._photo-gallery')
+
+                <div class="chalan-approve-photo-body shipment-photo-review">
+                    @include('shipments._photo-gallery')
+                </div>
+
+                @if ($shipment->photos->isEmpty() || $shipment->photos->count() < 6)
+                    <form
+                        method="POST"
+                        action="{{ route('shipments.photos.store', $shipment) }}"
+                        enctype="multipart/form-data"
+                        class="chalan-approve-upload"
+                    >
+                        @csrf
+                        <input type="hidden" name="from" value="confirm">
+                        <label class="chalan-approve-file" for="chalan_photos_confirm">
+                            <x-icon name="upload" :size="14" />
+                            <span>{{ $shipment->photos->isEmpty() ? __('Upload chalan photo') : __('Add photo') }}</span>
+                            <input
+                                id="chalan_photos_confirm"
+                                type="file"
+                                name="chalan_photos[]"
+                                accept="image/jpeg,image/png,image/webp,image/*"
+                                multiple
+                                onchange="this.form.requestSubmit()"
+                            >
+                        </label>
+                    </form>
+                @endif
+            </section>
+
+            <form
+                method="POST"
+                action="{{ route('shipments.confirm.store', $shipment) }}"
+                id="chalan-approve-form"
+                class="chalan-approve-products-pane"
+            >
+                @csrf
+                <input type="hidden" name="checked_against_chalan" value="1">
+
+                <div class="chalan-approve-pane-head">
+                    <h2>{{ __('Products') }}</h2>
+                    <span class="chalan-approve-count">{{ $shipment->items->count() }}</span>
+                </div>
+
+                <div class="chalan-approve-lines">
+                    <div class="chalan-approve-cols" aria-hidden="true">
+                        <span>{{ __('Product') }}</span>
+                        <span>{{ __('Chalan') }}</span>
+                        <span>{{ __('Live') }}</span>
+                        <span>{{ __('Approve') }}</span>
+                        <span>{{ __('After') }}</span>
+                    </div>
+
+                    @foreach ($shipment->items as $index => $item)
+                        @php
+                            $live = (float) ($liveStock[$item->product_id] ?? 0);
+                            $approveQty = (float) old("items.$index.received_quantity", $item->received_quantity);
+                            $unit = $item->unit_name ?: $item->product?->unit?->abbreviation;
+                        @endphp
+                        <article class="chalan-approve-line" data-approve-line>
+                            <input type="hidden" name="items[{{ $index }}][id]" value="{{ $item->id }}">
+
+                            <div class="chalan-approve-line-product">
+                                @if ($item->product?->imageUrl())
+                                    <img
+                                        src="{{ $item->product->imageUrl() }}"
+                                        alt=""
+                                        class="chalan-approve-thumb"
+                                    >
+                                @endif
+                                <div class="min-w-0">
+                                    <p class="chalan-approve-name">{{ $item->product?->name }}</p>
+                                    <p class="chalan-approve-sku">{{ $item->product?->sku }}@if ($unit) · {{ $unit }}@endif</p>
+                                </div>
+                            </div>
+
+                            <div class="chalan-approve-cell" data-label="{{ __('Chalan') }}">
+                                <x-stock-qty :product="$item->product" :quantity="$item->received_quantity" />
+                            </div>
+                            <div class="chalan-approve-cell shipment-review-live" data-label="{{ __('Live') }}">
+                                <x-stock-qty :product="$item->product" :quantity="$live" />
+                            </div>
+                            <label class="chalan-approve-qty" data-label="{{ __('Approve') }}">
+                                <input
+                                    type="number"
+                                    step="0.001"
+                                    min="0"
+                                    name="items[{{ $index }}][received_quantity]"
+                                    value="{{ old("items.$index.received_quantity", $item->received_quantity) }}"
+                                    class="ui-input"
+                                    data-approve-qty
+                                    data-live="{{ number_format($live, 3, '.', '') }}"
+                                    required
+                                >
+                                @error("items.$index.received_quantity")
+                                    <p class="chalan-approve-err">{{ $message }}</p>
+                                @enderror
+                            </label>
+                            <div class="chalan-approve-cell chalan-approve-after" data-label="{{ __('After') }}">
+                                <strong data-after-stock>{{ number_format($live + $approveQty, 3) }}</strong>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </form>
+        </div>
+
+        <div class="chalan-approve-bar">
+            <p class="chalan-approve-bar-note">
+                {{ __('Approve adds stock once.') }}
+            </p>
+            <div class="chalan-approve-bar-actions">
+                <x-button type="button" variant="secondary" size="sm" data-send-back-open>
+                    {{ __('Send back') }}
+                </x-button>
+                <x-button type="submit" form="chalan-approve-form" size="sm">
+                    <x-icon name="circle-check" :size="14" />
+                    {{ __('Approve and add stock') }}
+                </x-button>
             </div>
-            @if ($shipment->photos->isEmpty())
-                <p class="mt-3 text-sm font-semibold text-accent-coral-ink">{{ __('Add the chalan photo before approving this shipment.') }}</p>
-                <x-button href="{{ route('shipments.show', $shipment) }}" variant="secondary" size="sm" class="mt-3">{{ __('Add chalan photo') }}</x-button>
-            @endif
-        </x-card>
+        </div>
 
-        <x-card :padding="false">
-            <x-slot:header>
-                <div class="px-5 pt-1">
-                    <h2 class="text-base font-extrabold text-ink">{{ __('Live product check') }}</h2>
-                    <p class="text-xs font-medium text-ink-muted">{{ __('Live stock is the current quantity at this location. Approval adds the approved quantity.') }}</p>
-                </div>
-            </x-slot:header>
-
-            <form method="POST" action="{{ route('shipments.confirm.store', $shipment) }}" class="space-y-5 px-4 pb-5 sm:px-5" data-chalan-review>
-                @csrf
-                <div class="overflow-x-auto table-stack rounded-2xl border border-sidebar-border">
-                    <table class="ui-table">
-                        <thead>
-                            <tr>
-                                <x-table.th>{{ __('Product') }}</x-table.th>
-                                <x-table.th>{{ __('Chalan qty') }}</x-table.th>
-                                <x-table.th>{{ __('Live stock') }}</x-table.th>
-                                <x-table.th>{{ __('Approve qty') }}</x-table.th>
-                                <x-table.th>{{ __('Stock after approval') }}</x-table.th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($shipment->items as $index => $item)
-                                @php
-                                    $live = (float) ($liveStock[$item->product_id] ?? 0);
-                                    $approveQty = (float) old("items.$index.received_quantity", $item->received_quantity);
-                                @endphp
-                                <tr>
-                                    <x-table.td>
-                                        <div class="flex items-start gap-2.5">
-                                            @if ($item->product?->imageUrl())
-                                                <img src="{{ $item->product->imageUrl() }}" alt="{{ $item->product->name }}" class="h-12 w-12 rounded-lg object-cover border border-sidebar-border">
-                                            @endif
-                                            <div>
-                                                <p class="font-bold text-ink">{{ $item->product?->name }}</p>
-                                                <p class="text-xs text-ink-muted">{{ $item->product?->sku }}</p>
-                                                <p class="mt-1 text-[11px] font-semibold text-accent-mint-ink">{{ $item->product?->packSummary() }}</p>
-                                                @if ($item->notes)
-                                                    <p class="mt-1 text-[11px] text-ink-muted">{{ $item->notes }}</p>
-                                                @endif
-                                            </div>
-                                        </div>
-                                        <input type="hidden" name="items[{{ $index }}][id]" value="{{ $item->id }}">
-                                    </x-table.td>
-                                    <x-table.td>
-                                        <x-stock-qty :product="$item->product" :quantity="$item->received_quantity" />
-                                        <p class="mt-1 text-[11px] font-medium text-ink-muted">
-                                            {{ __('Expected') }}:
-                                            {{ $item->expected_quantity !== null ? number_format((float) $item->expected_quantity, 3) : '—' }}
-                                        </p>
-                                    </x-table.td>
-                                    <x-table.td>
-                                        <div class="shipment-review-live">
-                                            <x-stock-qty :product="$item->product" :quantity="$live" />
-                                        </div>
-                                        <a href="{{ route('inventory.show', [$shipment->location_id, $item->product_id]) }}" class="mt-1 inline-block text-[11px] font-bold text-brand-600 hover:underline">{{ __('Open live stock') }}</a>
-                                    </x-table.td>
-                                    <x-table.td>
-                                        <input
-                                            type="number"
-                                            step="0.001"
-                                            min="0"
-                                            name="items[{{ $index }}][received_quantity]"
-                                            value="{{ old("items.$index.received_quantity", $item->received_quantity) }}"
-                                            class="ui-input"
-                                            data-approve-qty
-                                            data-live="{{ number_format($live, 3, '.', '') }}"
-                                            required
-                                        >
-                                        <p class="mt-1 text-[11px] font-medium text-ink-muted">{{ $item->unit_name ?: $item->product?->unit?->abbreviation ?: __('Final stock qty in base unit') }}</p>
-                                        @error("items.$index.received_quantity")
-                                            <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
-                                        @enderror
-                                    </x-table.td>
-                                    <x-table.td>
-                                        <p class="font-extrabold text-ink" data-after-stock>{{ number_format($live + $approveQty, 3) }}</p>
-                                        <p class="text-[11px] font-medium text-ink-muted">{{ $item->product?->unit?->abbreviation }}</p>
-                                    </x-table.td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-
-                <label class="shipment-review-check">
-                    <input type="checkbox" name="checked_against_chalan" value="1" class="mt-0.5" @checked(old('checked_against_chalan')) required>
-                    <span>{{ __('I checked this chalan photo against the live product stock.') }}</span>
-                </label>
-
-                <div class="flex flex-wrap justify-end gap-3 border-t border-sidebar-border pt-4">
-                    <x-button href="{{ route('shipments.show', $shipment) }}" variant="ghost">{{ __('Cancel') }}</x-button>
-                    <x-button type="submit" :disabled="$shipment->photos->isEmpty()">
-                        <x-icon name="circle-check" :size="16" />
-                        {{ __('Approve and add to inventory') }}
-                    </x-button>
-                </div>
-            </form>
-        </x-card>
-
-        <x-card>
-            <x-slot:header>
-                <div>
-                    <h2 class="text-base font-extrabold text-ink">{{ __('Send back for correction') }}</h2>
-                    <p class="text-xs font-medium text-ink-muted">{{ __('If the chalan or live product does not match, send it back. Stock stays unchanged.') }}</p>
-                </div>
-            </x-slot:header>
-            <form method="POST" action="{{ route('shipments.reject', $shipment) }}" class="space-y-3">
-                @csrf
-                <label class="block text-xs font-bold uppercase tracking-wide text-ink-soft" for="rejection_reason">{{ __('Reason') }}</label>
-                <textarea id="rejection_reason" name="rejection_reason" rows="3" class="ui-input" required maxlength="1000" placeholder="{{ __('What should be corrected?') }}">{{ old('rejection_reason') }}</textarea>
-                <div class="flex justify-end">
-                    <x-button type="submit" variant="danger">{{ __('Send back') }}</x-button>
-                </div>
-            </form>
-        </x-card>
+        <div
+            class="chalan-approve-modal"
+            id="chalan-send-back"
+            @if (! $errors->has('rejection_reason') && ! old('rejection_reason')) hidden @endif
+        >
+            <button type="button" class="chalan-approve-modal-backdrop" data-send-back-cancel aria-label="{{ __('Cancel') }}"></button>
+            <div class="chalan-approve-modal-panel" role="dialog" aria-modal="true" aria-labelledby="chalan-send-back-title">
+                <form method="POST" action="{{ route('shipments.reject', $shipment) }}" class="space-y-3">
+                    @csrf
+                    <div>
+                        <h2 id="chalan-send-back-title">{{ __('Send back for correction') }}</h2>
+                        <p>{{ __('Stock stays unchanged. Tell them what to fix.') }}</p>
+                    </div>
+                    <label class="block text-xs font-bold uppercase tracking-wide text-ink-soft" for="rejection_reason">{{ __('Reason') }}</label>
+                    <textarea
+                        id="rejection_reason"
+                        name="rejection_reason"
+                        rows="3"
+                        class="ui-input"
+                        required
+                        maxlength="1000"
+                        placeholder="{{ __('What should be corrected?') }}"
+                    >{{ old('rejection_reason') }}</textarea>
+                    <div class="flex flex-wrap justify-end gap-2">
+                        <x-button type="button" variant="ghost" size="sm" data-send-back-cancel>{{ __('Cancel') }}</x-button>
+                        <x-button type="submit" variant="danger" size="sm">{{ __('Send back') }}</x-button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -167,13 +203,29 @@
             const update = () => {
                 const live = Number(input.dataset.live || 0);
                 const qty = Number(input.value || 0);
-                const target = input.closest('tr')?.querySelector('[data-after-stock]');
+                const target = input.closest('[data-approve-line]')?.querySelector('[data-after-stock]');
                 if (target) {
                     target.textContent = (live + qty).toFixed(3);
                 }
             };
             input.addEventListener('input', update);
             update();
+        });
+
+        const sendBackPanel = document.getElementById('chalan-send-back');
+        document.querySelector('[data-send-back-open]')?.addEventListener('click', () => {
+            if (!sendBackPanel) {
+                return;
+            }
+            sendBackPanel.hidden = false;
+            sendBackPanel.querySelector('textarea')?.focus();
+        });
+        document.querySelectorAll('[data-send-back-cancel]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (sendBackPanel) {
+                    sendBackPanel.hidden = true;
+                }
+            });
         });
     </script>
 </x-layouts.app>

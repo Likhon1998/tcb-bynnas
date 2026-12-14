@@ -23,7 +23,8 @@
     $packPerPieceValue = (float) old('base_qty_per_piece', $product->base_qty_per_piece ?: 1);
     $packUnitValue = $product->unit?->abbreviation ?: 'kg';
     $packTotalValue = number_format(max(1, $packPiecesValue) * max(0.001, $packPerPieceValue), 3);
-    $isCartonMode = $packPiecesValue > 1 || in_array(mb_strtolower((string) $packNameValue), ['carton', 'কার্টন', 'ctn'], true);
+    $isCartonMode = strcasecmp((string) $packNameValue, 'Carton') === 0
+        || in_array(mb_strtolower((string) $packNameValue), ['কার্টন', 'ctn'], true);
     $packOptions = [
         'Bosta' => __('Bosta'),
         'Packet' => __('Packet'),
@@ -168,8 +169,8 @@
         data-simple-template="{{ __('1 :pack = :total :unit') }}"
         data-multi-template="{{ __('1 :pack = :count :inner × :qty :unit = :total :unit') }}"
         data-label-simple-qty="{{ __('How many :unit in 1 :pack') }}"
-        data-label-bottle-count="{{ __('Bottles in 1 carton') }}"
-        data-label-liter-per-bottle="{{ __('Liters in each bottle') }}"
+        data-label-carton-count="{{ __(':inner in 1 carton') }}"
+        data-label-carton-qty="{{ __('How many :unit in each :inner') }}"
         data-fallback-unit="kg"
     >
         <div class="form-section-head">
@@ -227,7 +228,7 @@
         <div class="form-grid form-grid-2" data-carton-fields @class(['hidden' => ! $isCartonMode])>
             <div>
                 <label for="pieces_per_carton" class="ui-label" data-carton-count-label>
-                    {{ __('Bottles in 1 carton') }} <span class="text-red-500">*</span>
+                    {{ __(':inner in 1 carton', ['inner' => $pieceNameValue ?: __('Bottle')]) }} <span class="text-red-500">*</span>
                 </label>
                 <input
                     id="pieces_per_carton"
@@ -248,7 +249,8 @@
 
             <div>
                 <label for="base_qty_per_piece_carton" class="ui-label" data-carton-qty-label>
-                    {{ __('Liters in each bottle') }} <span class="text-red-500">*</span>
+                    {{ __('How many :unit in each :inner', ['unit' => $packUnitValue, 'inner' => $pieceNameValue ?: __('Bottle')]) }}
+                    <span class="text-red-500">*</span>
                 </label>
                 <input
                     id="base_qty_per_piece_carton"

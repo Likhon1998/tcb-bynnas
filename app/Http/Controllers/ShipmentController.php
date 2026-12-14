@@ -161,6 +161,8 @@ class ShipmentController extends Controller
 
     public function update(UpdateShipmentRequest $request, Shipment $shipment): RedirectResponse
     {
+        $this->authorize('update', $shipment);
+
         $payload = $request->payload();
 
         try {
@@ -174,7 +176,7 @@ class ShipmentController extends Controller
                 array_values(array_filter((array) $request->file('chalan_photos', []))),
             );
         } catch (RuntimeException|InvalidArgumentException $exception) {
-            return back()->withInput()->withErrors(['items' => $exception->getMessage()]);
+            return back()->withInput()->withErrors(['shipment' => $exception->getMessage()]);
         }
 
         $message = $shipment->awaitsApproval()
@@ -222,7 +224,8 @@ class ShipmentController extends Controller
             );
         } catch (Throwable $exception) {
             return redirect()
-                ->route('shipments.show', $shipment)
+                ->route('shipments.confirm', $shipment)
+                ->withInput()
                 ->withErrors(['confirm' => $exception->getMessage()]);
         }
 
@@ -238,7 +241,10 @@ class ShipmentController extends Controller
         try {
             $this->shipmentService->reject($shipment, $request->user(), $request->string('rejection_reason')->toString());
         } catch (RuntimeException $exception) {
-            return back()->withErrors(['rejection_reason' => $exception->getMessage()]);
+            return redirect()
+                ->route('shipments.confirm', $shipment)
+                ->withInput()
+                ->withErrors(['rejection_reason' => $exception->getMessage()]);
         }
 
         return redirect()
@@ -291,8 +297,12 @@ class ShipmentController extends Controller
             $request->user(),
         );
 
+        $returnToConfirm = $request->input('from') === 'confirm'
+            && $request->user()?->can('confirm', $shipment)
+            && $shipment->fresh()->awaitsApproval();
+
         return redirect()
-            ->route('shipments.show', $shipment)
+            ->route($returnToConfirm ? 'shipments.confirm' : 'shipments.show', $shipment)
             ->with('status', __('Chalan photo saved.'));
     }
 

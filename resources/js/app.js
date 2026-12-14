@@ -702,6 +702,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         productRows?.querySelectorAll('[data-product-row]').forEach(bindProductRow);
 
+        root.closest('form')?.addEventListener('submit', () => {
+            productRows?.querySelectorAll('[data-product-row]').forEach((row) => syncReceiveQty(row));
+        });
+
         root.querySelector('[data-add-product-row]')?.addEventListener('click', () => {
             if (!productRows || !productTemplate) {
                 return;
@@ -1472,8 +1476,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const simpleTemplate = section.dataset.simpleTemplate || '1 :pack = :total :unit';
         const multiTemplate = section.dataset.multiTemplate || '1 :pack = :count :inner × :qty :unit = :total :unit';
         const labelSimpleQty = section.dataset.labelSimpleQty || 'How many :unit in 1 :pack';
-        const labelBottleCount = section.dataset.labelBottleCount || 'Bottles in 1 carton';
-        const labelLiterPerBottle = section.dataset.labelLiterPerBottle || 'Liters in each bottle';
+        const labelCartonCount = section.dataset.labelCartonCount || ':inner in 1 carton';
+        const labelCartonQty = section.dataset.labelCartonQty || 'How many :unit in each :inner';
         const fallbackUnit = section.dataset.fallbackUnit || 'kg';
 
         const fillTemplate = (template, values) => {
@@ -1558,10 +1562,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 simpleQtyLabel.innerHTML = `${fillTemplate(labelSimpleQty, { unit, pack: packLabel })} <span class="text-red-500">*</span>`;
             }
             if (cartonCountLabel) {
-                cartonCountLabel.innerHTML = `${labelBottleCount} <span class="text-red-500">*</span>`;
+                const innerLabel = pieceNameInput?.selectedOptions?.[0]?.textContent?.trim() || inner;
+                cartonCountLabel.innerHTML = `${fillTemplate(labelCartonCount, { inner: innerLabel })} <span class="text-red-500">*</span>`;
             }
             if (cartonQtyLabel) {
-                cartonQtyLabel.innerHTML = `${labelLiterPerBottle} <span class="text-red-500">*</span>`;
+                const innerLabel = pieceNameInput?.selectedOptions?.[0]?.textContent?.trim() || inner;
+                cartonQtyLabel.innerHTML = `${fillTemplate(labelCartonQty, { unit, inner: innerLabel })} <span class="text-red-500">*</span>`;
             }
 
             if (!helper) return;
@@ -1622,6 +1628,9 @@ document.addEventListener('DOMContentLoaded', () => {
         qtySimple?.addEventListener('input', updatePreview);
         qtyCarton?.addEventListener('input', updatePreview);
         unitSelect?.addEventListener('change', updatePreview);
+        section.closest('form')?.addEventListener('submit', () => {
+            updatePreview();
+        });
         updatePreview();
     });
 

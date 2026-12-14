@@ -1,101 +1,125 @@
-<div class="detail-preview">
-    <div class="detail-preview-stats">
-        <div class="stat-card stat-card-mint">
-            <p>{{ __('Products') }}</p>
-            <p>{{ number_format($shipment->items->count()) }}</p>
+<div class="detail-preview detail-preview-shipment">
+    <div class="detail-preview-summary">
+        <div>
+            <span>{{ __('Products') }}</span>
+            <strong>{{ number_format($shipment->items->count()) }}</strong>
         </div>
-        <div class="stat-card stat-card-lime">
-            <p>{{ $shipment->inventoryHasBeenPosted() ? __('Received qty') : __('Entered Qty') }}</p>
-            <p>{{ number_format((float) $shipment->total_quantity, 3) }}</p>
+        <div>
+            <span>{{ $shipment->inventoryHasBeenPosted() ? __('Received qty') : __('Entered Qty') }}</span>
+            <strong>{{ number_format((float) $shipment->total_quantity, 3) }}</strong>
         </div>
-        <div class="stat-card stat-card-lavender">
-            <p>{{ __('Expenses') }}</p>
-            <p>{{ number_format((float) $shipment->expenses_total, 2) }}</p>
+        <div>
+            <span>{{ __('Expenses') }}</span>
+            <strong>{{ number_format((float) $shipment->expenses_total, 2) }}</strong>
         </div>
-        <div class="stat-card stat-card-coral">
-            <p>{{ __('Landed total') }}</p>
-            <p>{{ number_format((float) $shipment->landedTotal(), 2) }}</p>
+        <div>
+            <span>{{ __('Landed total') }}</span>
+            <strong>{{ number_format((float) $shipment->landedTotal(), 2) }}</strong>
         </div>
     </div>
 
-    <div class="detail-preview-panel">
-        <div class="detail-preview-panel-head">
-            <h4>{{ $shipment->reference_number }}</h4>
-            <p>
-                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase {{ $shipment->status->badgeClasses() }}">{{ $shipment->status->label() }}</span>
-                · {{ $shipment->location?->name }} · {{ $shipment->shipment_date?->translatedFormat('d M Y') }}
-            </p>
-        </div>
-        <dl class="detail-preview-grid">
-            <div>
-                <dt>{{ __('Driver') }}</dt>
-                <dd>{{ $shipment->driver_name ?: $shipment->driver?->name ?: '—' }}</dd>
-            </div>
-            <div>
-                <dt>{{ __('Vehicle') }}</dt>
-                <dd>{{ $shipment->vehicle_registration ?: $shipment->vehicle?->plate_number ?: '—' }}</dd>
-            </div>
-            <div>
-                <dt>{{ __('Supplier') }}</dt>
-                <dd>{{ $shipment->supplier_name ?: '—' }}</dd>
-            </div>
-            <div>
-                <dt>{{ __('Responsible') }}</dt>
-                <dd class="whitespace-pre-wrap">{{ $shipment->responsible_person ?: '—' }}</dd>
-            </div>
-        </dl>
-    </div>
+    <section class="detail-preview-section">
+        <header class="detail-preview-section-head">
+            <h4>{{ __('Transport details') }}</h4>
+        </header>
+        <table class="detail-preview-kv">
+            <tbody>
+                <tr>
+                    <th>{{ __('Driver') }}</th>
+                    <td>{{ $shipment->driver_name ?: $shipment->driver?->name ?: '—' }}</td>
+                    <th>{{ __('Driver Mobile') }}</th>
+                    <td>{{ $shipment->driver_phone ?: $shipment->driver?->phone ?: '—' }}</td>
+                </tr>
+                <tr>
+                    <th>{{ __('Vehicle') }}</th>
+                    <td>{{ $shipment->vehicle_registration ?: $shipment->vehicle?->plate_number ?: '—' }}</td>
+                    <th>{{ __('Vehicle Type') }}</th>
+                    <td>{{ $shipment->vehicle_type ?: $shipment->vehicle?->type ?: '—' }}</td>
+                </tr>
+                <tr>
+                    <th>{{ __('Supplier') }}</th>
+                    <td>{{ $shipment->supplier_name ?: '—' }}</td>
+                    <th>{{ __('Arrival Time') }}</th>
+                    <td>{{ $shipment->arrival_time ? \Illuminate\Support\Str::of($shipment->arrival_time)->substr(0, 5) : '—' }}</td>
+                </tr>
+                <tr>
+                    <th>{{ __('Responsible persons') }}</th>
+                    <td colspan="3">{{ $shipment->responsible_person ?: '—' }}</td>
+                </tr>
+                @if ($shipment->notes)
+                    <tr>
+                        <th>{{ __('Notes') }}</th>
+                        <td colspan="3">{{ $shipment->notes }}</td>
+                    </tr>
+                @endif
+            </tbody>
+        </table>
+    </section>
 
-    <div class="detail-preview-panel">
-        <div class="detail-preview-panel-head">
+    <section class="detail-preview-section">
+        <header class="detail-preview-section-head">
             <h4>{{ __('Chalan photo') }}</h4>
+            @if ($shipment->photos->isNotEmpty())
+                <span>{{ $shipment->photos->count() }}</span>
+            @endif
+        </header>
+        <div class="detail-preview-photos">
+            @include('shipments._photo-gallery')
         </div>
-        @include('shipments._photo-gallery')
-    </div>
+    </section>
 
-    <div class="detail-preview-panel">
-        <div class="detail-preview-panel-head">
+    <section class="detail-preview-section">
+        <header class="detail-preview-section-head">
             <h4>{{ __('Products') }}</h4>
             <p>{{ $shipment->inventoryHasBeenPosted() ? __('Expected vs received') : __('Expected vs entered') }}</p>
-        </div>
-        <div class="overflow-x-auto table-stack">
-            <table class="ui-table">
+        </header>
+        <div class="overflow-x-auto">
+            <table class="detail-preview-data">
                 <thead>
                     <tr>
-                        <x-table.th>{{ __('Product') }}</x-table.th>
-                        <x-table.th>{{ __('Expected') }}</x-table.th>
-                        <x-table.th>{{ $shipment->inventoryHasBeenPosted() ? __('Received') : __('Entered Qty') }}</x-table.th>
+                        <th>{{ __('Product') }}</th>
+                        <th class="text-right">{{ __('Expected') }}</th>
+                        <th class="text-right">{{ $shipment->inventoryHasBeenPosted() ? __('Received') : __('Entered Qty') }}</th>
                         @if (! $shipment->inventoryHasBeenPosted())
-                            <x-table.th>{{ __('Live stock') }}</x-table.th>
+                            <th class="text-right">{{ __('Live stock') }}</th>
                         @endif
-                        <x-table.th>{{ __('Shortage') }}</x-table.th>
+                        <th class="text-right">{{ __('Shortage') }}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($shipment->items->take(12) as $item)
+                    @forelse ($shipment->items->take(12) as $item)
                         @php $shortage = $item->shortage(); @endphp
                         <tr>
-                            <x-table.td class="font-bold">{{ $item->product?->name }}</x-table.td>
-                            <x-table.td>{{ $item->expected_quantity !== null ? number_format((float) $item->expected_quantity, 3) : '—' }}</x-table.td>
-                            <x-table.td class="font-bold">{{ number_format((float) $item->received_quantity, 3) }}</x-table.td>
+                            <td>
+                                <strong>{{ $item->product?->name }}</strong>
+                                @if ($item->product?->sku)
+                                    <span>{{ $item->product->sku }}</span>
+                                @endif
+                            </td>
+                            <td class="text-right">{{ $item->expected_quantity !== null ? number_format((float) $item->expected_quantity, 3) : '—' }}</td>
+                            <td class="text-right is-strong">{{ number_format((float) $item->received_quantity, 3) }}</td>
                             @if (! $shipment->inventoryHasBeenPosted())
-                                <x-table.td>{{ number_format((float) (($liveStock ?? [])[$item->product_id] ?? 0), 3) }}</x-table.td>
+                                <td class="text-right">{{ number_format((float) (($liveStock ?? [])[$item->product_id] ?? 0), 3) }}</td>
                             @endif
-                            <x-table.td>
+                            <td class="text-right">
                                 @if ($shortage === null)
                                     —
                                 @elseif (bccomp($shortage, '0', 3) > 0)
-                                    <span class="font-bold text-accent-coral-ink">{{ number_format((float) $shortage, 3) }}</span>
+                                    <span class="is-warn">{{ number_format((float) $shortage, 3) }}</span>
                                 @else
                                     0.000
                                 @endif
-                            </x-table.td>
+                            </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="5" class="is-empty">{{ __('No products') }}</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
     <div class="detail-preview-actions">
         <a class="detail-preview-btn is-secondary" href="{{ route('shipments.print', $shipment) }}" target="_blank">{{ __('Print') }}</a>

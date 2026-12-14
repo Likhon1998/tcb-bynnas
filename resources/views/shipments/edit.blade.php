@@ -16,6 +16,10 @@
             </x-alert>
         @endif
 
+        @error('shipment')
+            <x-alert type="danger">{{ $message }}</x-alert>
+        @enderror
+
         <form method="POST" action="{{ route('shipments.update', $shipment) }}" enctype="multipart/form-data" class="shipment-doc">
             @csrf
             @method('PUT')

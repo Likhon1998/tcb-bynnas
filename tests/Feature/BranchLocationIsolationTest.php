@@ -60,12 +60,17 @@ class BranchLocationIsolationTest extends TestCase
             ->assertForbidden();
 
         $dashboard = $this->actingAs($manager)->get(route('dashboard'));
-        $dashboard->assertOk();
+        $dashboard->assertOk()
+            ->assertSee(__('Branch dashboard'))
+            ->assertSee('Branch Alpha')
+            ->assertSee(__('Quick actions'))
+            ->assertDontSee(__('Live operations across all locations'));
         $dashboardLocations = collect($dashboard->viewData('locations'));
         $this->assertCount(1, $dashboardLocations);
         $this->assertTrue($dashboardLocations->contains(fn ($row) => (int) ($row['id'] ?? $row['location_id'] ?? 0) === (int) $locationOne->id
             || (isset($row['name']) && $row['name'] === 'Branch Alpha')
             || (is_object($row) && (int) $row->id === (int) $locationOne->id)));
+        $this->assertTrue((bool) $dashboard->viewData('dashboard')['is_branch_view']);
 
         $this->actingAs($manager)->get(route('sales.show', $foreignSale))->assertForbidden();
 

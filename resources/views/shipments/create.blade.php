@@ -4,7 +4,7 @@
             <div class="page-toolbar-copy min-w-0">
                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{{ __('Shipments') }}</p>
                 <h1>{{ __('Create Shipment') }}</h1>
-                <p>{{ __('Fill chalan details, enter packs from the truck, and upload the chalan photo. Stock is added only after admin approval.') }}</p>
+                <p>{{ __('Fill chalan details and enter packs from the truck. Photo is optional. Stock is added only after admin approval.') }}</p>
             </div>
         </div>
 

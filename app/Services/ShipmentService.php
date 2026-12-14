@@ -144,10 +144,6 @@ class ShipmentService
 
             $shipment->load(['items.product', 'location', 'photos']);
 
-            if ($shipment->photos->isEmpty()) {
-                throw new RuntimeException('Add the chalan photo before approving this shipment.');
-            }
-
             if ($shipment->items->isEmpty()) {
                 throw new InvalidArgumentException('Add at least one product before confirming receipt.');
             }

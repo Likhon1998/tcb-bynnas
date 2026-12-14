@@ -9,7 +9,13 @@
         </div>
 
         @if ($errors->any())
-            <x-alert type="danger">{{ $errors->first() }}</x-alert>
+            <x-alert type="danger">
+                <ul class="list-disc space-y-1 pl-4">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </x-alert>
         @endif
 
         <x-card :padding="false">

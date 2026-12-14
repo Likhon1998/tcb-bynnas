@@ -31,9 +31,7 @@
         ])->values()->all();
     }
     $oldExpenses = $oldExpenses ?: [
-        ['title' => __('Delivery charge'), 'amount' => '', 'notes' => ''],
-        ['title' => __('Unloading labour'), 'amount' => '', 'notes' => ''],
-        ['title' => __('Other expense'), 'amount' => '', 'notes' => ''],
+        ['title' => '', 'amount' => '', 'notes' => ''],
     ];
 
     $productOptions = $products->map(fn ($product) => [
@@ -237,7 +235,7 @@
                                 <input
                                     type="number"
                                     step="1"
-                                    min="0"
+                                    min="0.001"
                                     name="items[{{ $index }}][entry_qty]"
                                     value="{{ $entryQty }}"
                                     class="ui-input receive-qty-input receive-control"
@@ -247,7 +245,7 @@
                                 >
                                 <input type="hidden" name="items[{{ $index }}][entry_unit]" value="ctn" data-receive-measure-key>
                                 <input type="hidden" name="items[{{ $index }}][expected_quantity]" value="{{ $item['expected_quantity'] ?? $item['received_quantity'] ?? '' }}" data-expected-qty>
-                                <input type="hidden" name="items[{{ $index }}][received_quantity]" value="{{ $item['received_quantity'] ?? '' }}" data-receive-base-qty required>
+                                    <input type="hidden" name="items[{{ $index }}][received_quantity]" value="{{ $item['received_quantity'] ?? '' }}" data-receive-base-qty>
                                 <input type="hidden" name="items[{{ $index }}][unit_cost]" value="{{ $item['unit_cost'] ?? '' }}" data-unit-cost>
                                 <input type="hidden" name="items[{{ $index }}][notes]" value="{{ $item['notes'] ?? '' }}">
                             </div>
@@ -373,10 +371,10 @@
                         {{ __('How many :pack arrived?', ['pack' => __('Pack')]) }}
                         <span class="text-red-500">*</span>
                     </label>
-                    <input type="number" step="1" min="0" name="items[__INDEX__][entry_qty]" class="ui-input receive-qty-input receive-control" data-receive-entry-qty placeholder="0" required>
+                    <input type="number" step="1" min="0.001" name="items[__INDEX__][entry_qty]" class="ui-input receive-qty-input receive-control" data-receive-entry-qty placeholder="0" required>
                     <input type="hidden" name="items[__INDEX__][entry_unit]" value="ctn" data-receive-measure-key>
                     <input type="hidden" name="items[__INDEX__][expected_quantity]" data-expected-qty>
-                    <input type="hidden" name="items[__INDEX__][received_quantity]" data-receive-base-qty required>
+                    <input type="hidden" name="items[__INDEX__][received_quantity]" data-receive-base-qty>
                     <input type="hidden" name="items[__INDEX__][unit_cost]" data-unit-cost>
                     <input type="hidden" name="items[__INDEX__][notes]" value="">
                 </div>

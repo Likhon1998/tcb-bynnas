@@ -15,6 +15,23 @@ class ProductBrandPackTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_duplicate_category_name_is_not_created_twice(): void
+    {
+        $user = User::factory()->create();
+        $existing = ProductCategory::factory()->create(['name' => 'Grocery']);
+
+        $this->actingAs($user)
+            ->postJson(route('product-categories.store'), [
+                'name' => 'grocery',
+                'is_active' => '1',
+            ])
+            ->assertOk()
+            ->assertJsonPath('category.id', $existing->id)
+            ->assertJsonPath('category.name', 'Grocery');
+
+        $this->assertDatabaseCount('product_categories', 1);
+    }
+
     public function test_duplicate_brand_name_is_not_created_twice(): void
     {
         $user = User::factory()->create();
@@ -151,14 +168,19 @@ class ProductBrandPackTest extends TestCase
             'product_category_id' => $category->id,
             'product_unit_id' => $unit->id,
             'pack_name' => 'Bosta',
-            'pieces_per_carton' => 1,
+            'piece_name' => 'Bottle',
+            'pieces_per_carton' => 12,
             'base_qty_per_piece' => 50,
+            'default_selling_price' => 80,
+            'tracks_expiry' => '0',
             'reorder_level' => 10,
             'is_active' => '1',
         ])->assertRedirect();
 
         $product = Product::query()->where('sku', 'PRD-RICE-BOSTA')->firstOrFail();
         $this->assertSame('Bosta', $product->pack_name);
+        $this->assertSame(1, (int) $product->pieces_per_carton);
+        $this->assertNull($product->piece_name);
         $this->assertSame(__('1 :pack = :total :unit', [
             'pack' => 'Bosta',
             'total' => '50.000',

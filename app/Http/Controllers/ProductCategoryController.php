@@ -37,8 +37,30 @@ class ProductCategoryController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $data['name'] = trim($data['name']);
         $data['is_active'] = $request->boolean('is_active', true);
         $data['sort_order'] = $data['sort_order'] ?? 0;
+        $wantsJson = $request->expectsJson() || $request->wantsJson() || $request->ajax();
+
+        $existing = ProductCategory::query()
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($data['name'])])
+            ->first();
+
+        if ($existing) {
+            if ($wantsJson) {
+                return response()->json([
+                    'message' => __('Category already exists.'),
+                    'category' => [
+                        'id' => $existing->id,
+                        'name' => $existing->name,
+                    ],
+                ]);
+            }
+
+            return back()
+                ->withInput()
+                ->withErrors(['name' => __('This category already exists.')]);
+        }
 
         $category = ProductCategory::query()->create($data);
 
@@ -50,7 +72,7 @@ class ProductCategoryController extends Controller
             request: $request,
         );
 
-        if ($request->expectsJson() || $request->wantsJson() || $request->ajax()) {
+        if ($wantsJson) {
             return response()->json([
                 'message' => __('Category created successfully.'),
                 'category' => [

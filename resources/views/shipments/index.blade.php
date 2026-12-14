@@ -121,8 +121,14 @@
 
                         @php
                             $canReview = auth()->user()?->canApproveChalan() && $shipment->awaitsApproval();
-                            $actionCols = 2 + ($shipment->canBeCorrected() ? 1 : 0) + ($canReview ? 1 : 0);
+                            $actionCols = 2 + ($shipment->canBeCorrected() ? 1 : 0);
                         @endphp
+                        @if ($canReview)
+                            <a href="{{ route('shipments.confirm', $shipment) }}" class="chalan-review-cta">
+                                <x-icon name="circle-check" :size="14" />
+                                {{ __('Review') }}
+                            </a>
+                        @endif
                         <div class="card-row-actions" data-cols="{{ $actionCols }}">
                             <x-detail-preview-trigger
                                 :url="route('shipments.show', [$shipment, 'modal' => 1])"
@@ -132,11 +138,6 @@
                             @if ($shipment->canBeCorrected())
                                 <a href="{{ route('shipments.edit', $shipment) }}" title="{{ __('Edit') }}">
                                     <x-icon name="pencil" :size="14" />
-                                </a>
-                            @endif
-                            @if ($canReview)
-                                <a href="{{ route('shipments.confirm', $shipment) }}" title="{{ __('Review and approve') }}">
-                                    <x-icon name="circle-check" :size="14" />
                                 </a>
                             @endif
                             <a href="{{ route('shipments.print', $shipment) }}" target="_blank" title="{{ __('Print') }}">
@@ -207,7 +208,10 @@
                                             <a href="{{ route('shipments.edit', $shipment) }}" class="table-action" title="{{ __('Edit') }}"><x-icon name="pencil" :size="14" /></a>
                                         @endif
                                         @if (auth()->user()?->canApproveChalan() && $shipment->awaitsApproval())
-                                            <a href="{{ route('shipments.confirm', $shipment) }}" class="table-action" title="{{ __('Review and approve') }}"><x-icon name="circle-check" :size="14" /></a>
+                                            <a href="{{ route('shipments.confirm', $shipment) }}" class="chalan-review-cta is-compact">
+                                                <x-icon name="circle-check" :size="14" />
+                                                {{ __('Review') }}
+                                            </a>
                                         @endif
                                         <a href="{{ route('shipments.print', $shipment) }}" class="table-action" target="_blank" title="{{ __('Print') }}"><x-icon name="printer" :size="14" /></a>
                                     </div>

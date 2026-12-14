@@ -46,10 +46,6 @@ class ConfirmShipmentRequest extends FormRequest
             if ($submittedIds->diff($ownedIds)->isNotEmpty() || $ownedIds->diff($submittedIds)->isNotEmpty()) {
                 $validator->errors()->add('items', __('Review every product on this chalan.'));
             }
-
-            if ($shipment->photos()->count() === 0) {
-                $validator->errors()->add('chalan_photos', __('Add the chalan photo before approving this shipment.'));
-            }
         });
     }
 

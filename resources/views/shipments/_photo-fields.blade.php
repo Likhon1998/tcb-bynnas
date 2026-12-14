@@ -8,7 +8,7 @@
         <span class="form-section-icon"><x-icon name="camera" :size="13" /></span>
         <div>
             <h4>{{ __('Chalan photo') }}</h4>
-            <p>{{ __('Upload a photo of the paper chalan. Admin checks this photo before stock is added.') }}</p>
+            <p>{{ __('Optional. Upload a photo of the paper chalan for reference.') }}</p>
         </div>
     </div>
 

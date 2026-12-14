@@ -30,7 +30,7 @@ class StoreProductRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'image' => ['nullable', 'image', 'max:2048'],
             'default_cost' => ['nullable', 'numeric', 'min:0'],
-            'default_selling_price' => ['nullable', 'numeric', 'min:0'],
+            'default_selling_price' => ['required', 'numeric', 'min:0'],
             'reorder_level' => ['nullable', 'numeric', 'min:0'],
             'tracks_expiry' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],
@@ -39,17 +39,26 @@ class StoreProductRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $packName = filled($this->input('pack_name'))
+            ? trim((string) $this->input('pack_name'))
+            : 'Bosta';
+        $isCarton = strcasecmp($packName, 'Carton') === 0;
+
         $this->merge([
             'sku' => strtoupper(trim((string) $this->input('sku'))),
             'is_active' => $this->boolean('is_active'),
             'tracks_expiry' => $this->boolean('tracks_expiry'),
             'default_cost' => 0,
-            'default_selling_price' => $this->filled('default_selling_price') ? $this->input('default_selling_price') : 0,
+            'default_selling_price' => $this->input('default_selling_price', 0),
             'reorder_level' => $this->input('reorder_level', 0) ?: 0,
             'product_brand_id' => $this->filled('product_brand_id') ? $this->input('product_brand_id') : null,
-            'pack_name' => filled($this->input('pack_name')) ? trim((string) $this->input('pack_name')) : 'Carton',
-            'piece_name' => filled($this->input('piece_name')) ? trim((string) $this->input('piece_name')) : null,
-            'pieces_per_carton' => $this->input('pieces_per_carton', 1) ?: 1,
+            'pack_name' => $packName,
+            'piece_name' => $isCarton && filled($this->input('piece_name'))
+                ? trim((string) $this->input('piece_name'))
+                : null,
+            'pieces_per_carton' => $isCarton
+                ? max(1, (int) ($this->input('pieces_per_carton') ?: 1))
+                : 1,
             'base_qty_per_piece' => $this->input('base_qty_per_piece', 1) ?: 1,
         ]);
     }

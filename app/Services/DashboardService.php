@@ -50,13 +50,28 @@ class DashboardService
             ->where('status', ShipmentStatus::Pending)
             ->count();
 
+        $rejectedShipments = (int) LocationAccess::constrain(Shipment::query(), $user)
+            ->where('status', ShipmentStatus::Rejected)
+            ->count();
+
+        $isAdminView = $user?->isSuperAdmin() ?? true;
+        $primaryLocation = $locations->first();
+
         return [
             'date' => $day,
+            'is_admin_view' => $isAdminView,
+            'is_branch_view' => ! $isAdminView,
+            'branch' => $primaryLocation ? [
+                'id' => $primaryLocation->id,
+                'name' => $primaryLocation->name,
+                'code' => $primaryLocation->code,
+            ] : null,
             'cards' => $this->centralCards($day, $user),
             'locations' => $locations->map(fn (Location $location) => $this->locationCard($location, $day))->all(),
             'low_stock' => $this->ledgerService->lowStockRows(LocationAccess::forceLocationId($user, null))->take(12),
             'charts' => $this->charts($locations, $user),
             'pending_shipments' => $pendingShipments,
+            'rejected_shipments' => $rejectedShipments,
             'alerts' => AppAlerts::for($user),
             'recent_shipments' => LocationAccess::constrain(
                 Shipment::query()->with(['location', 'driver', 'vehicle']), $user

@@ -132,12 +132,14 @@ class ShipmentManagementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('shipments.confirm', $shipment))
             ->assertOk()
-            ->assertSee(__('Live product check'))
+            ->assertSee(__('Products'))
             ->assertSee(__('Live stock'))
             ->assertSee(__('Chalan photo'))
+            ->assertSee(__('Approve and add stock'))
             ->assertSee('12.000');
 
         $this->actingAs($admin)
+            ->from(route('shipments.confirm', $shipment))
             ->post(route('shipments.confirm.store', $shipment), [
                 'items' => [
                     [
@@ -151,6 +153,7 @@ class ShipmentManagementTest extends TestCase
         $this->assertDatabaseCount('inventory_transactions', 0);
 
         $this->actingAs($admin)
+            ->from(route('shipments.confirm', $shipment))
             ->post(route('shipments.confirm.store', $shipment), [
                 'checked_against_chalan' => '1',
                 'items' => [
@@ -231,8 +234,9 @@ class ShipmentManagementTest extends TestCase
         $this->assertDatabaseCount('inventory_transactions', 0);
     }
 
-    public function test_approval_requires_chalan_photo(): void
+    public function test_admin_can_approve_without_chalan_photo(): void
     {
+        Storage::fake('public');
         [$admin, $location, $product] = $this->seedShipmentDeps();
 
         $this->actingAs($admin)->post(route('shipments.store'), [
@@ -247,6 +251,7 @@ class ShipmentManagementTest extends TestCase
         ])->assertRedirect();
 
         $shipment = Shipment::query()->firstOrFail();
+        $this->assertDatabaseCount('shipment_photos', 0);
 
         $this->actingAs($admin)
             ->from(route('shipments.confirm', $shipment))
@@ -259,10 +264,13 @@ class ShipmentManagementTest extends TestCase
                     ],
                 ],
             ])
-            ->assertSessionHasErrors('chalan_photos');
+            ->assertRedirect(route('shipments.show', $shipment))
+            ->assertSessionDoesntHaveErrors();
 
-        $this->assertSame(ShipmentStatus::Pending, $shipment->fresh()->status);
-        $this->assertDatabaseCount('inventory_transactions', 0);
+        $shipment->refresh();
+        $this->assertNotNull($shipment->inventory_posted_at);
+        $this->assertSame($admin->id, $shipment->confirmed_by);
+        $this->assertDatabaseCount('inventory_transactions', 1);
     }
 
     public function test_confirming_shipment_posts_received_quantity_once(): void
@@ -582,7 +590,33 @@ class ShipmentManagementTest extends TestCase
             ->get(route('shipments.create'))
             ->assertOk()
             ->assertSee(__('Chalan photo'))
-            ->assertSee(__('Upload chalan photo'));
+            ->assertSee(__('Upload chalan photo'))
+            ->assertSee(__('Optional. Upload a photo of the paper chalan for reference.'));
+    }
+
+    public function test_blank_expense_placeholders_are_not_saved(): void
+    {
+        [$user, $location, $product] = $this->seedShipmentDeps();
+
+        $this->actingAs($user)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'entry_qty' => 2,
+                    'entry_unit' => 'ctn',
+                ],
+            ],
+            'expenses' => [
+                ['title' => 'Delivery charge', 'amount' => '', 'notes' => ''],
+                ['title' => '', 'amount' => '', 'notes' => ''],
+            ],
+        ])->assertRedirect();
+
+        $shipment = Shipment::query()->firstOrFail();
+        $this->assertDatabaseCount('shipment_expenses', 0);
+        $this->assertSame(0, $shipment->expenses()->count());
     }
 
     public function test_shipment_can_store_chalan_photo(): void

@@ -84,6 +84,18 @@ class StoreShipmentRequest extends FormRequest
                     );
                 }
             }
+
+            $incomingPhotos = collect($this->file('chalan_photos', []))->filter()->count();
+            $existingPhotos = 0;
+            $shipment = $this->route('shipment');
+
+            if ($shipment instanceof \App\Models\Shipment) {
+                $existingPhotos = $shipment->photos()->count();
+            }
+
+            if ($existingPhotos + $incomingPhotos > 6) {
+                $validator->errors()->add('chalan_photos', __('A chalan can keep up to 6 photos.'));
+            }
         });
     }
 
@@ -109,7 +121,8 @@ class StoreShipmentRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'distinct', 'exists:products,id'],
             'items.*.expected_quantity' => ['nullable', 'numeric', 'min:0'],
-            'items.*.received_quantity' => ['required', 'numeric', 'min:0'],
+            'items.*.entry_qty' => ['nullable', 'numeric', 'gt:0'],
+            'items.*.received_quantity' => ['required', 'numeric', 'gt:0'],
             'items.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string', 'max:1000'],
             'items.*.expires_on' => ['nullable', 'date'],
@@ -153,7 +166,7 @@ class StoreShipmentRequest extends FormRequest
             )),
             'expenses' => array_values(array_filter(
                 $validated['expenses'] ?? [],
-                fn (array $row) => filled($row['title'] ?? null)
+                fn (array $row) => filled($row['title'] ?? null) && filled($row['amount'] ?? null)
             )),
         ];
     }
