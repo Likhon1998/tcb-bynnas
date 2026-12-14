@@ -54,8 +54,11 @@ final class QuantityMeasure
         $hasPackSize = abs($packFactor - 1.0) > 0.0005
             || ! in_array(mb_strtolower($pack), ['piece', 'pc', 'পিস'], true);
 
+        $packOptions = [];
+
         if ($hasInnerPieces) {
-            $options[] = [
+            // Oil carton / rice carton: people sell bottles or packets, not the whole carton.
+            $packOptions[] = [
                 'key' => 'piece',
                 'label' => __(':piece (:qty :unit)', [
                     'piece' => $piece,
@@ -64,19 +67,9 @@ final class QuantityMeasure
                 ]),
                 'factor' => $perPiece,
             ];
-            $options[] = [
-                'key' => 'ctn',
-                'label' => __(':pack (:count :inner × :qty :unit)', [
-                    'pack' => $pack,
-                    'count' => $pieces,
-                    'inner' => $piece,
-                    'qty' => $qtyLabel,
-                    'unit' => $unitLabel,
-                ]),
-                'factor' => $packFactor,
-            ];
         } elseif ($hasPackSize) {
-            $options[] = [
+            // Bosta / single packet / single bottle: sell by that pack first.
+            $packOptions[] = [
                 'key' => 'ctn',
                 'label' => __(':pack (:qty :unit)', [
                     'pack' => $pack,
@@ -87,7 +80,8 @@ final class QuantityMeasure
             ];
         }
 
-        return self::uniqueByKey($options);
+        // Preferred sell unit first, then loose kg/L.
+        return self::uniqueByKey([...$packOptions, ...$options]);
     }
 
     public static function family(?string $baseUnit): string

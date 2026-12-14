@@ -141,9 +141,9 @@ class ProductBrandPackTest extends TestCase
         $this->assertSame('5.000', QuantityMeasure::toBaseQuantityForProduct(1, 'piece', $oil));
 
         $keys = collect(QuantityMeasure::optionsForProduct($oil))->pluck('key')->all();
-        $this->assertContains('piece', $keys);
-        $this->assertContains('ctn', $keys);
+        $this->assertSame('piece', $keys[0]);
         $this->assertContains('kg', $keys);
+        $this->assertNotContains('ctn', $keys);
 
         $bosta = Product::factory()->create([
             'product_unit_id' => $unit->id,
@@ -152,7 +152,8 @@ class ProductBrandPackTest extends TestCase
             'base_qty_per_piece' => 50,
         ])->load('unit');
         $bostaKeys = collect(QuantityMeasure::optionsForProduct($bosta))->pluck('key')->all();
-        $this->assertContains('ctn', $bostaKeys);
+        $this->assertSame('ctn', $bostaKeys[0]);
+        $this->assertContains('kg', $bostaKeys);
         $this->assertNotContains('piece', $bostaKeys);
     }
 

@@ -913,27 +913,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const hasPackSize = Math.abs(packFactor - 1) > 0.0005
                 || !['piece', 'pc', 'পিস'].includes(packName.toLowerCase());
 
+            const packOptions = [];
             if (hasInnerPieces) {
+                // Carton with bottles/packets: sell by bottle/packet, not whole carton.
                 const qtyLabel = trimQty(perPiece);
-                options.push({
+                packOptions.push({
                     key: 'piece',
                     label: `${pieceName} (${qtyLabel} ${unit || 'unit'})`,
                     factor: perPiece,
                 });
-                options.push({
-                    key: 'ctn',
-                    label: `${packName} (${pieces} ${pieceName} × ${qtyLabel} ${unit || 'unit'})`,
-                    factor: packFactor,
-                });
             } else if (hasPackSize) {
-                options.push({
+                packOptions.push({
                     key: 'ctn',
                     label: `${packName} (${trimQty(packFactor)} ${unit || 'unit'})`,
                     factor: packFactor,
                 });
             }
 
-            return options;
+            return [...packOptions, ...options];
         };
 
         const syncBaseQty = (row) => {
@@ -954,7 +951,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const options = productOption
                 ? optionsForProduct(productOption)
                 : optionsForUnit('');
-            const current = preferredKey || measureSelect.value;
+            // false = force first option (bottle/packet/bosta preferred over kg/L)
+            const forceFirst = preferredKey === false;
+            const current = forceFirst ? null : (preferredKey || measureSelect.value);
             measureSelect.innerHTML = '';
             options.forEach((option) => {
                 const el = document.createElement('option');
@@ -965,6 +964,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             if (current && options.some((option) => option.key === current)) {
                 measureSelect.value = current;
+            } else if (options[0]) {
+                measureSelect.value = options[0].key;
             }
         };
 
@@ -1126,7 +1127,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (baseInput) {
                     baseInput.setAttribute('data-sale-base-unit', unit);
                 }
-                fillMeasures(row, selected);
+                fillMeasures(row, selected, false);
                 applyPriceForMeasure(row);
                 validateRowStock(row);
                 recalc();
@@ -1668,23 +1669,48 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
             const priceSection = document.querySelector('[data-price-section]');
-            const packPriceInput = priceSection?.querySelector('[data-pack-selling-price]');
-            const packPriceLabel = packPriceInput?.closest('div')?.querySelector('label');
-            const packPriceLabelTemplate = packPriceInput?.getAttribute('data-pack-price-label') || 'Price per 1 :pack';
-            if (packPriceLabel) {
-                const requiredMark = packPriceLabel.querySelector('.text-red-500')?.outerHTML || '';
-                packPriceLabel.innerHTML = `${fillTemplate(packPriceLabelTemplate, { pack: packLabel })}${requiredMark ? ` ${requiredMark}` : ''}`;
-            }
-            const pricePreview = priceSection?.querySelector('[data-price-preview]');
-            const basePrice = parseFloat(priceSection?.querySelector('[data-base-selling-price]')?.value || '0');
-            const packPrice = parseFloat(packPriceInput?.value || '0');
-            if (pricePreview) {
-                if (Number.isFinite(packPrice) && packPrice > 0) {
-                    pricePreview.textContent = `1 ${packLabel} = ৳ ${packPrice.toFixed(2)}`;
-                } else if (Number.isFinite(basePrice) && basePrice > 0) {
-                    pricePreview.textContent = `1 ${packLabel} ≈ ৳ ${(basePrice * pieces * qty).toFixed(2)} (${unit})`;
-                } else {
-                    pricePreview.textContent = '';
+            if (priceSection) {
+                const packing = isCartonPack() ? cartonPacking() : 'whole';
+                const sellUnit = packing === 'bottles'
+                    ? (pieceNameInput?.selectedOptions?.[0]?.textContent?.trim() || 'Bottle')
+                    : (packing === 'packets'
+                        ? (pieceNameInput?.selectedOptions?.[0]?.textContent?.trim() || 'Packet')
+                        : packLabel);
+                const packPriceInput = priceSection.querySelector('[data-pack-selling-price]');
+                const basePriceInput = priceSection.querySelector('[data-base-selling-price]');
+                const packPriceLabel = packPriceInput?.closest('div')?.querySelector('label');
+                const basePriceLabel = basePriceInput?.closest('div')?.querySelector('label');
+                const sellNote = priceSection.querySelector('[data-sell-price-note]');
+                const sellLabelTemplate = priceSection.dataset.labelSellPrice || 'Price per 1 :pack';
+                const baseLabelTemplate = priceSection.dataset.labelBasePrice || 'Price per :unit';
+
+                if (packPriceLabel) {
+                    packPriceLabel.innerHTML = `${fillTemplate(sellLabelTemplate, { pack: sellUnit })}`;
+                }
+                if (basePriceLabel) {
+                    const requiredMark = '<span class="text-red-500">*</span>';
+                    basePriceLabel.innerHTML = `${fillTemplate(baseLabelTemplate, { unit })} ${requiredMark}`;
+                }
+                if (sellNote) {
+                    sellNote.textContent = packing === 'bottles'
+                        ? (priceSection.dataset.noteSellBottle || '')
+                        : (packing === 'packets'
+                            ? (priceSection.dataset.noteSellPacket || '')
+                            : (priceSection.dataset.noteSellPack || ''));
+                }
+
+                const pricePreview = priceSection.querySelector('[data-price-preview]');
+                const basePrice = parseFloat(basePriceInput?.value || '0');
+                const packPrice = parseFloat(packPriceInput?.value || '0');
+                if (pricePreview) {
+                    if (Number.isFinite(packPrice) && packPrice > 0) {
+                        pricePreview.textContent = `1 ${sellUnit} = ৳ ${packPrice.toFixed(2)}`;
+                    } else if (Number.isFinite(basePrice) && basePrice > 0) {
+                        const factor = packing === 'bottles' || packing === 'packets' ? qty : (pieces * qty);
+                        pricePreview.textContent = `1 ${sellUnit} ≈ ৳ ${(basePrice * factor).toFixed(2)}`;
+                    } else {
+                        pricePreview.textContent = '';
+                    }
                 }
             }
         };

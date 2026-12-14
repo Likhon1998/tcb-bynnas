@@ -204,27 +204,15 @@ class PricingService
             return ['base' => $base, 'pack' => null, 'piece' => null];
         }
 
-        $pack = $product->default_pack_selling_price;
-        if ($pack !== null && bccomp((string) $pack, '0', 2) > 0) {
-            $pack = number_format((float) $pack, 2, '.', '');
-        } elseif ($base !== null) {
-            $pack = number_format((float) $base * $product->cartonToBaseFactor(), 2, '.', '');
-        } else {
-            $pack = null;
-        }
-
-        $pieces = max(1, (int) $product->pieces_per_carton);
-        $piece = null;
-        if ($pieces > 1 && $pack !== null) {
-            $piece = number_format(((float) $pack) / $pieces, 2, '.', '');
-        } elseif ($pieces > 1 && $base !== null) {
-            $piece = number_format((float) $base * max(0.001, (float) $product->base_qty_per_piece), 2, '.', '');
+        // Keep catalog pack/piece prices as the sell-unit amounts (bottle/packet/bosta).
+        if ($base !== null && bccomp((string) ($product->default_selling_price ?? 0), '0', 2) > 0) {
+            // Prefer location base when set; pack/piece still come from product catalog.
         }
 
         return [
             'base' => $base,
-            'pack' => $pack,
-            'piece' => $piece,
+            'pack' => $product->resolvedPackSellingPrice(),
+            'piece' => $product->resolvedPieceSellingPrice(),
         ];
     }
 

@@ -149,9 +149,11 @@ class Product extends Model
     }
 
     /**
-     * Whole-pack sell price when set; otherwise base price × pack size.
+     * Price for the unit people usually sell:
+     * - carton with bottles/packets → price of 1 bottle/packet (stored in default_pack_selling_price)
+     * - bosta/packet/bottle pack → price of 1 pack
      */
-    public function resolvedPackSellingPrice(): ?string
+    public function resolvedPrimarySellPrice(): ?string
     {
         $pack = $this->default_pack_selling_price;
         if ($pack !== null && bccomp((string) $pack, '0', 2) > 0) {
@@ -163,32 +165,50 @@ class Product extends Model
             return null;
         }
 
-        $total = (float) $base * $this->cartonToBaseFactor();
+        $pieces = max(1, (int) $this->pieces_per_carton);
+        $factor = $pieces > 1
+            ? max(0.001, (float) $this->base_qty_per_piece)
+            : $this->cartonToBaseFactor();
 
-        return number_format($total, 2, '.', '');
+        return number_format((float) $base * $factor, 2, '.', '');
     }
 
     /**
-     * Price for one inner piece (bottle/packet inside carton), derived from pack or base.
+     * Whole outer pack (carton/bosta) price.
+     */
+    public function resolvedPackSellingPrice(): ?string
+    {
+        $pieces = max(1, (int) $this->pieces_per_carton);
+        if ($pieces > 1) {
+            $piece = $this->resolvedPieceSellingPrice();
+            if ($piece === null) {
+                return null;
+            }
+
+            return number_format((float) $piece * $pieces, 2, '.', '');
+        }
+
+        return $this->resolvedPrimarySellPrice();
+    }
+
+    /**
+     * Price for one inner piece (bottle/packet inside carton).
      */
     public function resolvedPieceSellingPrice(): ?string
     {
         $pieces = max(1, (int) $this->pieces_per_carton);
         if ($pieces <= 1) {
-            return $this->resolvedPackSellingPrice();
+            return $this->resolvedPrimarySellPrice();
         }
 
-        $pack = $this->resolvedPackSellingPrice();
-        if ($pack !== null) {
-            return number_format(((float) $pack) / $pieces, 2, '.', '');
-        }
+        return $this->resolvedPrimarySellPrice();
+    }
 
-        $base = $this->default_selling_price;
-        if ($base === null || bccomp((string) $base, '0', 2) <= 0) {
-            return null;
-        }
+    public function primarySellUnitLabel(): string
+    {
+        $pieces = max(1, (int) $this->pieces_per_carton);
 
-        return number_format((float) $base * max(0.001, (float) $this->base_qty_per_piece), 2, '.', '');
+        return $pieces > 1 ? $this->pieceName() : $this->packName();
     }
 
     public function packSummary(): string

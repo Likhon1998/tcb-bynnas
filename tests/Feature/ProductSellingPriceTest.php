@@ -176,4 +176,54 @@ class ProductSellingPriceTest extends TestCase
         $this->assertSame('70.0000', number_format((float) $item->unit_price, 4, '.', ''));
         $this->assertSame('3500.00', number_format((float) $sale->total_amount, 2, '.', ''));
     }
+
+    public function test_oil_carton_sells_by_bottle_not_carton(): void
+    {
+        $user = User::factory()->create();
+        $unit = ProductUnit::factory()->create([
+            'name' => 'Liter',
+            'abbreviation' => 'L',
+        ]);
+        $location = Location::factory()->create(['is_active' => true]);
+        $product = Product::factory()->create([
+            'product_unit_id' => $unit->id,
+            'pack_name' => 'Carton',
+            'piece_name' => 'Bottle',
+            'pieces_per_carton' => 12,
+            'base_qty_per_piece' => 1,
+            'default_selling_price' => 120,
+            'default_pack_selling_price' => 150,
+        ]);
+
+        $options = \App\Support\QuantityMeasure::optionsForProduct($product);
+        $keys = collect($options)->pluck('key')->all();
+
+        $this->assertSame('piece', $keys[0]);
+        $this->assertContains('l', $keys);
+        $this->assertNotContains('ctn', $keys);
+        $this->assertSame('150.00', $product->resolvedPieceSellingPrice());
+
+        app(StockAdjustmentService::class)->recordOpeningStock($location->id, [
+            ['product_id' => $product->id, 'quantity' => 24],
+        ], $user);
+
+        $this->actingAs($user)->post(route('sales.store'), [
+            'location_id' => $location->id,
+            'sale_date' => now()->toDateString(),
+            'transaction_type' => SaleTransactionType::Sale->value,
+            'confirm' => '1',
+            'items' => [[
+                'product_id' => $product->id,
+                'entry_unit' => 'piece',
+                'entry_qty' => 2,
+                'unit_price' => 150,
+            ]],
+        ])->assertRedirect();
+
+        $sale = \App\Models\Sale::query()->latest('id')->firstOrFail();
+        $item = $sale->items()->firstOrFail();
+        $this->assertSame('2.000', number_format((float) $item->quantity, 3, '.', ''));
+        $this->assertSame('150.0000', number_format((float) $item->unit_price, 4, '.', ''));
+        $this->assertSame('300.00', number_format((float) $sale->total_amount, 2, '.', ''));
+    }
 }

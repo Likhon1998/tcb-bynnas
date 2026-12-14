@@ -369,13 +369,49 @@
         </div>
     </section>
 
-    <section class="form-section" data-price-section>
+    @php
+        $sellUnitLabel = $isCartonMode
+            ? ($cartonPacking === 'bottles' ? __('Bottle') : __('Packet'))
+            : ($packOptions[$packNameValue] ?? $packNameValue);
+    @endphp
+    <section
+        class="form-section"
+        data-price-section
+        data-label-base-price="{{ __('Price per :unit', ['unit' => ':unit']) }}"
+        data-label-sell-price="{{ __('Price per 1 :pack', ['pack' => ':pack']) }}"
+        data-note-base-price="{{ __('Optional — only if you also sell loose by kg/L.') }}"
+        data-note-sell-bottle="{{ __('Main sell price for oil — used when selling by bottle.') }}"
+        data-note-sell-packet="{{ __('Main sell price for rice/sugar packets.') }}"
+        data-note-sell-pack="{{ __('Main sell price for whole bosta/packet/bottle.') }}"
+    >
         <div class="form-section-head">
             <span class="form-section-icon"><x-icon name="badge-dollar-sign" :size="13" /></span>
             <h2 class="form-section-title">{{ __('Selling price') }}</h2>
         </div>
-        <p class="form-section-hint">{{ __('Set per kg/L for loose sales, and whole pack price for bosta/packet/bottle/carton sales.') }}</p>
+        <p class="form-section-hint">{{ __('Oil sells by bottle. Rice packet sells by packet. Bosta can sell by bosta. Loose kg/L is optional.') }}</p>
         <div class="form-grid form-grid-2">
+            <div>
+                <x-form.input
+                    name="default_pack_selling_price"
+                    type="number"
+                    :label="__('Price per 1 :pack', ['pack' => $sellUnitLabel])"
+                    :value="old('default_pack_selling_price', (float) ($product->default_pack_selling_price ?? 0) > 0 ? $product->default_pack_selling_price : '')"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    inputmode="decimal"
+                    data-pack-selling-price
+                />
+                <p class="field-note" data-sell-price-note>
+                    @if ($isCartonMode && $cartonPacking === 'bottles')
+                        {{ __('Main sell price for oil — used when selling by bottle.') }}
+                    @elseif ($isCartonMode)
+                        {{ __('Main sell price for rice/sugar packets.') }}
+                    @else
+                        {{ __('Main sell price for whole bosta/packet/bottle.') }}
+                    @endif
+                </p>
+            </div>
             <div>
                 <x-form.input
                     name="default_selling_price"
@@ -389,22 +425,7 @@
                     required
                     data-base-selling-price
                 />
-                <p class="field-note">{{ __('Used when selling by kg or liter.') }}</p>
-            </div>
-            <div>
-                <x-form.input
-                    name="default_pack_selling_price"
-                    type="number"
-                    :label="__('Price per 1 :pack', ['pack' => $packOptions[$packNameValue] ?? $packNameValue])"
-                    :value="old('default_pack_selling_price', (float) ($product->default_pack_selling_price ?? 0) > 0 ? $product->default_pack_selling_price : '')"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    inputmode="decimal"
-                    data-pack-selling-price
-                    data-pack-price-label="{{ __('Price per 1 :pack', ['pack' => ':pack']) }}"
-                />
-                <p class="field-note">{{ __('Used when selling a whole bosta, packet, bottle, or carton.') }}</p>
+                <p class="field-note" data-base-price-note>{{ __('Optional — only if you also sell loose by kg/L.') }}</p>
             </div>
         </div>
         <p class="pack-preview-sub mt-2" data-price-preview></p>
