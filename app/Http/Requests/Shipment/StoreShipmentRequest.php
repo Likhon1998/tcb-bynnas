@@ -4,7 +4,6 @@ namespace App\Http\Requests\Shipment;
 
 use App\Models\Product;
 use App\Support\LocationAccess;
-use App\Support\MobileNumber;
 use App\Support\QuantityMeasure;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,18 +16,32 @@ class StoreShipmentRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'driver_phone' => MobileNumber::normalize($this->input('driver_phone')),
-        ]);
+        if ($this->exists('driver_phone')) {
+            $phone = trim((string) $this->input('driver_phone', ''));
+            $this->merge([
+                'driver_phone' => $phone === '' ? null : $phone,
+            ]);
+        }
 
         $items = collect($this->input('items', []))->map(function ($item) {
             $productId = (int) ($item['product_id'] ?? 0);
+            $entryQty = $item['entry_qty'] ?? null;
+            $portionQty = $item['entry_portion_qty'] ?? null;
+            $hasPackEntry = filled($entryQty) || filled($portionQty);
 
-            if ($productId && array_key_exists('entry_qty', $item) && filled($item['entry_qty'])) {
+            if ($productId && $hasPackEntry) {
                 $product = Product::query()->with('unit')->find($productId);
-                $item['received_quantity'] = QuantityMeasure::toBaseQuantityForProduct(
-                    $item['entry_qty'],
-                    (string) ($item['entry_unit'] ?? 'ctn'),
+                $measure = (string) ($item['entry_unit'] ?? QuantityMeasure::receiveMeasureKey());
+
+                if (QuantityMeasure::isWholeCountMeasure($measure) && filled($entryQty)) {
+                    $entryQty = (int) round((float) $entryQty);
+                    $item['entry_qty'] = $entryQty;
+                }
+
+                $item['received_quantity'] = QuantityMeasure::toBaseQuantityWithPortion(
+                    $entryQty ?? 0,
+                    $measure,
+                    $portionQty,
                     $product,
                 );
 
@@ -109,7 +122,7 @@ class StoreShipmentRequest extends FormRequest
             'shipment_date' => ['required', 'date'],
             'arrival_time' => ['nullable', 'date_format:H:i'],
             'driver_name' => ['nullable', 'string', 'max:255'],
-            'driver_phone' => MobileNumber::rules(),
+            'driver_phone' => ['nullable', 'string', 'max:50'],
             'vehicle_registration' => ['nullable', 'string', 'max:64'],
             'vehicle_type' => ['nullable', 'string', 'max:64'],
             'responsible_person' => ['nullable', 'string', 'max:1000'],
@@ -121,7 +134,9 @@ class StoreShipmentRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'distinct', 'exists:products,id'],
             'items.*.expected_quantity' => ['nullable', 'numeric', 'min:0'],
-            'items.*.entry_qty' => ['nullable', 'numeric', 'gt:0'],
+            'items.*.entry_qty' => ['nullable', 'numeric', 'min:0'],
+            'items.*.entry_portion_qty' => ['nullable', 'numeric', 'min:0'],
+            'items.*.entry_unit' => ['nullable', 'string', 'max:30'],
             'items.*.received_quantity' => ['required', 'numeric', 'gt:0'],
             'items.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string', 'max:1000'],
@@ -146,7 +161,6 @@ class StoreShipmentRequest extends FormRequest
         return [
             'items.required' => 'Add at least one product to the shipment.',
             'items.*.product_id.distinct' => 'Each product may only appear once on a shipment.',
-            'driver_phone.regex' => MobileNumber::message(),
         ];
     }
 

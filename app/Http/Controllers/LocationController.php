@@ -6,6 +6,7 @@ use App\Http\Requests\Location\StoreLocationRequest;
 use App\Http\Requests\Location\UpdateLocationRequest;
 use App\Models\Location;
 use App\Services\ActivityLogger;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -45,7 +46,7 @@ class LocationController extends Controller
         return view('locations.create');
     }
 
-    public function store(StoreLocationRequest $request): RedirectResponse
+    public function store(StoreLocationRequest $request): RedirectResponse|JsonResponse
     {
         $location = Location::query()->create($request->locationAttributes());
 
@@ -58,6 +59,19 @@ class LocationController extends Controller
             properties: $location->only(['name', 'code', 'is_active']),
             request: $request,
         );
+
+        $wantsJson = $request->expectsJson() || $request->wantsJson() || $request->ajax();
+
+        if ($wantsJson) {
+            return response()->json([
+                'message' => __('Location created successfully.'),
+                'location' => [
+                    'id' => $location->id,
+                    'name' => $location->name,
+                    'code' => $location->code,
+                ],
+            ], 201);
+        }
 
         return redirect()
             ->route('locations.show', $location)

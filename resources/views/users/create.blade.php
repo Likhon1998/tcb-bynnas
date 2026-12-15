@@ -15,4 +15,8 @@
             </form>
         </x-card>
     </div>
+
+    @if (auth()->user()?->hasPermission('locations.manage'))
+        @include('locations._quick-modal')
+    @endif
 </x-layouts.app>

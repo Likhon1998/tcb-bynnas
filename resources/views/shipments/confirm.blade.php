@@ -126,7 +126,8 @@
                             <div class="chalan-approve-cell shipment-review-live" data-label="{{ __('Live') }}">
                                 <x-stock-qty :product="$item->product" :quantity="$live" />
                             </div>
-                            <label class="chalan-approve-qty" data-label="{{ __('Approve') }}">
+                            @php $afterQty = $live + $approveQty; @endphp
+                            <label class="chalan-approve-qty" data-label="{{ __('Approve (:unit)', ['unit' => $unit ?: __('unit')]) }}">
                                 <input
                                     type="number"
                                     step="0.001"
@@ -138,12 +139,20 @@
                                     data-live="{{ number_format($live, 3, '.', '') }}"
                                     required
                                 >
+                                <p class="chalan-approve-unit-hint">
+                                    {{ __('Enter stock in :unit (not pack count).', ['unit' => $unit ?: __('unit')]) }}
+                                    @if ($item->product)
+                                        · {{ $item->product->formatStockBreakdown($approveQty) }}
+                                    @endif
+                                </p>
                                 @error("items.$index.received_quantity")
                                     <p class="chalan-approve-err">{{ $message }}</p>
                                 @enderror
                             </label>
                             <div class="chalan-approve-cell chalan-approve-after" data-label="{{ __('After') }}">
-                                <strong data-after-stock>{{ number_format($live + $approveQty, 3) }}</strong>
+                                <strong data-after-stock>
+                                    {{ $item->product?->formatStockBreakdown($afterQty) ?: \App\Support\QuantityMeasure::formatPlain($afterQty) }}
+                                </strong>
                             </div>
                         </article>
                     @endforeach
@@ -204,9 +213,13 @@
                 const live = Number(input.dataset.live || 0);
                 const qty = Number(input.value || 0);
                 const target = input.closest('[data-approve-line]')?.querySelector('[data-after-stock]');
-                if (target) {
-                    target.textContent = (live + qty).toFixed(3);
+                if (!target) {
+                    return;
                 }
+                const total = live + (Number.isFinite(qty) ? qty : 0);
+                target.textContent = Number.isInteger(total)
+                    ? String(total)
+                    : String(Number(total.toFixed(3)));
             };
             input.addEventListener('input', update);
             update();

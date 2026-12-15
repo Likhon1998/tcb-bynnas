@@ -80,11 +80,13 @@
             </form>
         </x-card>
 
-        <div class="view-segment">
+        <div class="view-segment" role="tablist" aria-label="{{ __('Inventory views') }}">
             @foreach (['combined' => __('Combined'), 'location' => __('Location-wise'), 'product' => __('Product-wise')] as $key => $label)
                 <a
                     href="{{ route('inventory.index', array_filter(['view' => $key, 'location_id' => $filters['location_id'] ?: null, 'product_id' => $filters['product_id'] ?: null])) }}"
-                    class="inline-flex items-center rounded-xl px-2 py-2 text-center text-[11px] font-bold {{ $viewMode === $key ? 'bg-ink text-white' : 'border border-sidebar-border bg-white text-ink' }}"
+                    role="tab"
+                    aria-selected="{{ $viewMode === $key ? 'true' : 'false' }}"
+                    class="view-segment-tab {{ $viewMode === $key ? 'is-active' : '' }}"
                 >
                     {{ $label }}
                 </a>
@@ -92,44 +94,45 @@
         </div>
 
         @if ($viewMode === 'combined' && $matrix)
-            <x-card :padding="false">
+            <x-card :padding="false" class="inventory-matrix-card">
                 {{-- Mobile: product cards with per-location stock --}}
                 <div class="divide-y divide-[#e4ebe6] xl:hidden">
                     @forelse ($matrix['rows'] as $row)
-                        <article class="space-y-2 px-3 py-3">
+                        <article class="space-y-2.5 px-3 py-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
-                                    <p class="truncate text-[13px] font-extrabold text-ink">{{ $row['product']->name }}</p>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <p class="truncate text-[13px] font-extrabold text-ink">{{ $row['product']->name }}</p>
+                                        @if ($row['is_low'])
+                                            <span class="status-pill status-pill-inactive">{{ __('Low') }}</span>
+                                        @endif
+                                    </div>
                                     <p class="mt-0.5 truncate text-[11px] text-ink-muted">
                                         <span class="font-semibold text-ink-soft">{{ $row['product']->sku }}</span>
                                         <span class="px-1">·</span>
-                                        {{ $row['product']->unit?->abbreviation }}
+                                        {{ $row['product']->unitLabel() }}
                                     </p>
+                                    <p class="mt-1 text-[11px] font-medium text-ink-muted">{{ $row['product']->packSummary() }}</p>
                                 </div>
-                                <div class="min-w-0 shrink-0 text-right">
-                                    <p class="text-[10px] font-bold uppercase text-ink-soft">{{ __('Total') }}</p>
+                                <div class="min-w-[5.5rem] shrink-0 rounded-lg border border-[#d9e8de] bg-[#f3faf5] px-2 py-1.5 text-right">
+                                    <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Total') }}</p>
                                     <x-stock-qty :product="$row['product']" :quantity="$row['total']" class="items-end text-right" />
-                                    @if ($row['is_low'])
-                                        <span class="status-pill status-pill-inactive mt-1">{{ __('Low') }}</span>
-                                    @endif
                                 </div>
                             </div>
-                            <p class="text-[11px] font-medium text-ink-muted">{{ $row['product']->packSummary() }}</p>
                             <div class="grid grid-cols-2 gap-1.5">
                                 @foreach ($locations as $location)
+                                    @php $cellQty = (float) ($row['stocks'][$location->id] ?? 0); @endphp
                                     <button
                                         type="button"
-                                        class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5 text-left"
+                                        class="inventory-stock-cell {{ $cellQty <= 0 ? 'is-empty' : '' }}"
                                         data-detail-preview
                                         data-url="{{ route('inventory.show', [$location, $row['product'], 'modal' => 1]) }}"
                                         data-title="{{ $row['product']->name }}"
-                                        data-subtitle="{{ $location->name }} · {{ $row['product']->sku }} · {{ $row['product']->unit?->abbreviation }}"
+                                        data-subtitle="{{ $location->name }} · {{ $row['product']->sku }} · {{ $row['product']->unitLabel() }}"
                                         data-loading="{{ __('Loading…') }}"
                                     >
-                                        <p class="truncate text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ $location->code ?: $location->name }}</p>
-                                        <div class="mt-0.5">
-                                            <x-stock-qty :product="$row['product']" :quantity="$row['stocks'][$location->id]" class="!gap-0.5" />
-                                        </div>
+                                        <p class="inventory-stock-cell-loc">{{ $location->code ?: $location->name }}</p>
+                                        <x-stock-qty :product="$row['product']" :quantity="$cellQty" class="!gap-0.5" />
                                     </button>
                                 @endforeach
                             </div>
@@ -141,42 +144,54 @@
 
                 {{-- Desktop matrix --}}
                 <div class="hidden overflow-x-auto xl:block">
-                    <table class="ui-table">
+                    <table class="ui-table inventory-matrix-table">
                         <thead>
                             <tr>
-                                <x-table.th>{{ __('Product') }}</x-table.th>
+                                <x-table.th class="inventory-matrix-product-col">{{ __('Product') }}</x-table.th>
                                 @foreach ($locations as $location)
-                                    <x-table.th>{{ $location->code ?: $location->name }}</x-table.th>
+                                    <x-table.th class="text-center">
+                                        <span class="block">{{ $location->code ?: $location->name }}</span>
+                                        <span class="mt-0.5 block text-[10px] font-semibold normal-case tracking-normal text-ink-soft">{{ $location->name }}</span>
+                                    </x-table.th>
                                 @endforeach
-                                <x-table.th>{{ __('Total') }}</x-table.th>
+                                <x-table.th class="text-center">{{ __('Total') }}</x-table.th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($matrix['rows'] as $row)
                                 <tr>
-                                    <x-table.td>
-                                        <p class="font-bold text-ink">{{ $row['product']->name }}</p>
-                                        <p class="text-xs text-ink-muted">{{ $row['product']->sku }} · {{ $row['product']->packSummary() }}</p>
-                                        @if ($row['is_low'])
-                                            <span class="mt-1 inline-flex rounded-full bg-accent-coral px-2 py-0.5 text-[10px] font-bold uppercase text-accent-coral-ink">{{ __('Low') }}</span>
-                                        @endif
+                                    <x-table.td class="inventory-matrix-product-col">
+                                        <div class="cell-stack">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <span class="cell-title">{{ $row['product']->name }}</span>
+                                                @if ($row['is_low'])
+                                                    <span class="status-pill status-pill-inactive">{{ __('Low') }}</span>
+                                                @endif
+                                            </div>
+                                            <p class="cell-meta">
+                                                <span class="cell-code">{{ $row['product']->sku }}</span>
+                                                · {{ $row['product']->unitLabel() }}
+                                            </p>
+                                            <p class="inventory-pack-chip">{{ $row['product']->packSummary() }}</p>
+                                        </div>
                                     </x-table.td>
                                     @foreach ($locations as $location)
-                                        <x-table.td>
+                                        @php $cellQty = (float) ($row['stocks'][$location->id] ?? 0); @endphp
+                                        <x-table.td class="inventory-matrix-qty">
                                             <button
                                                 type="button"
-                                                class="text-left hover:opacity-80"
+                                                class="inventory-stock-btn {{ $cellQty <= 0 ? 'is-empty' : '' }}"
                                                 data-detail-preview
                                                 data-url="{{ route('inventory.show', [$location, $row['product'], 'modal' => 1]) }}"
                                                 data-title="{{ $row['product']->name }}"
-                                                data-subtitle="{{ $location->name }} · {{ $row['product']->sku }} · {{ $row['product']->unit?->abbreviation }}"
+                                                data-subtitle="{{ $location->name }} · {{ $row['product']->sku }} · {{ $row['product']->unitLabel() }}"
                                                 data-loading="{{ __('Loading…') }}"
                                             >
-                                                <x-stock-qty :product="$row['product']" :quantity="$row['stocks'][$location->id]" />
+                                                <x-stock-qty :product="$row['product']" :quantity="$cellQty" />
                                             </button>
                                         </x-table.td>
                                     @endforeach
-                                    <x-table.td>
+                                    <x-table.td class="inventory-matrix-qty inventory-matrix-total">
                                         <x-stock-qty :product="$row['product']" :quantity="$row['total']" />
                                     </x-table.td>
                                 </tr>
@@ -184,19 +199,11 @@
                                 <tr><td colspan="{{ $locations->count() + 2 }}" class="px-4 py-10 text-center text-sm text-ink-muted">{{ __('No products found.') }}</td></tr>
                             @endforelse
                         </tbody>
-                        @if ($matrix['rows']->isNotEmpty())
-                            <tfoot>
-                                <tr class="bg-surface">
-                                    <x-table.td class="font-extrabold">{{ __('Location totals') }}</x-table.td>
-                                    @foreach ($locations as $location)
-                                        <x-table.td class="font-bold">{{ number_format((float) $matrix['location_totals'][$location->id], 3) }}</x-table.td>
-                                    @endforeach
-                                    <x-table.td class="font-extrabold">{{ number_format((float) $matrix['grand_total'], 3) }}</x-table.td>
-                                </tr>
-                            </tfoot>
-                        @endif
                     </table>
                 </div>
+                @if ($matrix['rows']->isNotEmpty())
+                    <p class="inventory-matrix-note">{{ __('Totals are shown per product. Different units (kg, L, piece) are not added together.') }}</p>
+                @endif
             </x-card>
         @endif
 

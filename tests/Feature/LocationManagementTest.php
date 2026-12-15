@@ -165,4 +165,26 @@ class LocationManagementTest extends TestCase
 
         $this->assertSame(6, Location::query()->count());
     }
+
+    public function test_location_can_be_created_via_quick_json_request(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->postJson(route('locations.store'), [
+                'name' => 'Quick Depot',
+                'code' => 'LOC-QUICK',
+                'is_active' => '1',
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('location.name', 'Quick Depot')
+            ->assertJsonPath('location.code', 'LOC-QUICK');
+
+        $this->assertDatabaseHas('locations', [
+            'name' => 'Quick Depot',
+            'code' => 'LOC-QUICK',
+            'is_active' => 1,
+        ]);
+    }
 }

@@ -65,7 +65,7 @@
                                 <p class="font-bold">{{ $item->product?->name }}</p>
                                 <p class="text-xs text-ink-muted">{{ $item->product?->sku }}</p>
                             </x-table.td>
-                            <x-table.td>{{ number_format((float) $item->quantity, 3) }}</x-table.td>
+                            <x-table.td>{{ $item->product?->formatStockBreakdown($item->quantity) ?: \App\Support\QuantityMeasure::formatPlain($item->quantity) }}</x-table.td>
                             <x-table.td class="font-extrabold">{{ number_format((float) $item->unit_price, 2) }}</x-table.td>
                             <x-table.td>{{ number_format((float) $item->line_total, 2) }}</x-table.td>
                         </tr>

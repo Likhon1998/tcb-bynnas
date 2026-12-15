@@ -183,10 +183,17 @@ class PricingService
             return $price;
         }
 
-        $default = Product::query()->whereKey($productId)->value('default_selling_price');
+        $product = Product::query()->with('unit')->find($productId);
+        $default = $product?->default_selling_price;
 
         if ($default !== null && bccomp((string) $default, '0', 2) > 0) {
             return number_format((float) $default, 2, '.', '');
+        }
+
+        // Soap / piece items often store only pack/piece price (base stays 0).
+        $primary = $product?->resolvedPrimarySellPrice();
+        if ($primary !== null && bccomp($primary, '0', 2) > 0) {
+            return $primary;
         }
 
         return $price;

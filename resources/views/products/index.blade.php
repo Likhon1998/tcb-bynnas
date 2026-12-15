@@ -116,7 +116,10 @@
                             </div>
                             <div class="rounded-lg border border-[#e4ebe6] bg-[#f9fcfa] px-2.5 py-1.5">
                                 <p class="text-[9px] font-bold uppercase tracking-wide text-ink-soft">{{ __('Selling price') }}</p>
-                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ number_format((float) $product->default_selling_price, 2) }}</p>
+                                <p class="mt-0.5 text-[12px] font-bold text-ink">{{ $product->catalogSellPriceDisplay() }}</p>
+                                @if ($product->resolvedPrimarySellPrice() !== null)
+                                    <p class="mt-0.5 text-[11px] text-ink-muted">{{ __('Per 1 :pack', ['pack' => $product->primarySellUnitLabel()]) }}</p>
+                                @endif
                             </div>
                         </div>
 
@@ -208,7 +211,14 @@
                                     <p>{{ $product->unit?->abbreviation ?: '—' }}</p>
                                     <p class="cell-meta">{{ $product->packSummary() }}</p>
                                 </x-table.td>
-                                <x-table.td class="font-extrabold">{{ number_format((float) $product->default_selling_price, 2) }}</x-table.td>
+                                <x-table.td>
+                                    <div class="cell-stack">
+                                        <span class="font-extrabold">{{ $product->catalogSellPriceDisplay() }}</span>
+                                        @if ($product->resolvedPrimarySellPrice() !== null)
+                                            <p class="cell-meta">{{ __('Per 1 :pack', ['pack' => $product->primarySellUnitLabel()]) }}</p>
+                                        @endif
+                                    </div>
+                                </x-table.td>
                                 <x-table.td>
                                     <div class="cell-stack">
                                         <span class="metric-chip">

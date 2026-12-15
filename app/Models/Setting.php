@@ -40,4 +40,9 @@ class Setting extends Model
             static::putValue($key, $value);
         }
     }
+
+    public static function salesRequireApproval(): bool
+    {
+        return static::getValue('sales_require_approval', '0') === '1';
+    }
 }

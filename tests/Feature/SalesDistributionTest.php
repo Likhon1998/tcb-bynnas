@@ -188,9 +188,15 @@ class SalesDistributionTest extends TestCase
             'responsible_employee' => 'Rafi',
             'confirm' => '1',
             'items' => [
-                ['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 12],
+                [
+                    'product_id' => $product->id,
+                    'entry_unit' => 'kg',
+                    'entry_qty' => 2,
+                    'quantity' => 2,
+                    'unit_price' => 12,
+                ],
             ],
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $sale = Sale::query()->firstOrFail();
 

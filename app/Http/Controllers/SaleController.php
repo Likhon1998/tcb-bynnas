@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\SaleStatus;
 use App\Enums\SaleTransactionType;
+use App\Http\Requests\Sale\RejectSaleRequest;
 use App\Http\Requests\Sale\StoreSaleRequest;
 use App\Http\Requests\Sale\UpdateSaleRequest;
 use App\Models\DailyExpense;
@@ -11,6 +12,7 @@ use App\Models\Location;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\Setting;
 use App\Services\PricingService;
 use App\Services\SaleService;
 use App\Support\LocationAccess;
@@ -126,9 +128,11 @@ class SaleController extends Controller
             return back()->withInput()->withErrors(['items' => $exception->getMessage()]);
         }
 
-        $message = $sale->status === SaleStatus::Completed
-            ? __(':ref posted. Inventory reduced.', ['ref' => $sale->reference_number])
-            : __(':ref saved as draft.', ['ref' => $sale->reference_number]);
+        $message = match ($sale->status) {
+            SaleStatus::Completed => __(':ref posted. Inventory reduced.', ['ref' => $sale->reference_number]),
+            SaleStatus::Pending => __(':ref submitted for admin approval.', ['ref' => $sale->reference_number]),
+            default => __(':ref saved as draft.', ['ref' => $sale->reference_number]),
+        };
 
         return redirect()->route('sales.show', $sale)->with('status', $message);
     }
@@ -136,7 +140,7 @@ class SaleController extends Controller
     public function show(Request $request, Sale $sale): View
     {
         $this->authorize('view', $sale);
-        $sale->load(['location', 'creator', 'confirmer', 'canceller', 'workers', 'items.product.unit', 'inventoryTransactions']);
+        $sale->load(['location', 'creator', 'confirmer', 'canceller', 'rejector', 'workers', 'items.product.unit', 'inventoryTransactions']);
 
         if ($request->boolean('modal')) {
             return view('sales._detail-modal', ['sale' => $sale]);
@@ -173,9 +177,15 @@ class SaleController extends Controller
             return back()->withInput()->withErrors(['items' => $exception->getMessage()]);
         }
 
+        $message = match ($sale->status) {
+            SaleStatus::Completed => __(':ref updated.', ['ref' => $sale->reference_number]).($sale->inventoryHasBeenPosted() ? ' '.__('Stock movements were reversed and reposted.') : ''),
+            SaleStatus::Pending => __(':ref updated and waiting for admin approval.', ['ref' => $sale->reference_number]),
+            default => __(':ref updated.', ['ref' => $sale->reference_number]),
+        };
+
         return redirect()
             ->route('sales.show', $sale)
-            ->with('status', __(':ref updated.', ['ref' => $sale->reference_number]).($sale->inventoryHasBeenPosted() ? ' '.__('Stock movements were reversed and reposted.') : ''));
+            ->with('status', $message);
     }
 
     public function confirm(Request $request, Sale $sale): RedirectResponse
@@ -190,7 +200,22 @@ class SaleController extends Controller
 
         return redirect()
             ->route('sales.show', $sale)
-            ->with('status', __(':ref confirmed. Inventory reduced.', ['ref' => $sale->reference_number]));
+            ->with('status', __(':ref approved. Inventory reduced.', ['ref' => $sale->reference_number]));
+    }
+
+    public function reject(RejectSaleRequest $request, Sale $sale): RedirectResponse
+    {
+        $this->authorize('reject', $sale);
+
+        try {
+            $this->saleService->reject($sale, $request->user(), $request->string('rejection_reason')->toString());
+        } catch (RuntimeException|Throwable $exception) {
+            return back()->withErrors(['rejection_reason' => $exception->getMessage()]);
+        }
+
+        return redirect()
+            ->route('sales.show', $sale)
+            ->with('status', __(':ref sent back for correction.', ['ref' => $sale->reference_number]));
     }
 
     public function cancel(Request $request, Sale $sale): RedirectResponse
@@ -364,6 +389,8 @@ class SaleController extends Controller
             'piecePriceMap' => $piecePriceMap,
             'stockMap' => $stockMap,
             'measureMap' => \App\Support\QuantityMeasure::frontendMap(),
+            'salesRequireApproval' => Setting::salesRequireApproval(),
+            'actorMustAwaitApproval' => $this->saleService->mustAwaitApproval($request->user()),
         ];
     }
 

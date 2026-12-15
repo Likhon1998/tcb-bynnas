@@ -53,7 +53,10 @@
             </div>
             <div class="stat-card stat-card-coral">
                 <p class="text-sm font-bold opacity-80">{{ __('Selling price') }}</p>
-                <p class="mt-2 text-xl font-extrabold">{{ number_format((float) $product->default_selling_price, 2) }}</p>
+                <p class="mt-2 text-xl font-extrabold">{{ $product->catalogSellPriceDisplay() }}</p>
+                @if ($product->resolvedPrimarySellPrice() !== null)
+                    <p class="mt-1 text-xs font-medium opacity-80">{{ __('Per 1 :pack', ['pack' => $product->primarySellUnitLabel()]) }}</p>
+                @endif
             </div>
             <div class="stat-card stat-card-lavender">
                 <p class="text-sm font-bold opacity-80">{{ __('Total Stock') }}</p>

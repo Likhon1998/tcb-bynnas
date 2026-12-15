@@ -38,6 +38,9 @@ class Sale extends Model
         'cancelled_at',
         'cancelled_by',
         'notes',
+        'rejection_reason',
+        'rejected_by',
+        'rejected_at',
     ];
 
     protected function casts(): array
@@ -51,6 +54,7 @@ class Sale extends Model
             'total_amount' => 'decimal:2',
             'inventory_posted_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -81,11 +85,16 @@ class Sale extends Model
 
     public function revenueAmount(): string
     {
-        if (! $this->transaction_type?->isRevenue() || $this->status === SaleStatus::Cancelled) {
+        if (! $this->transaction_type?->isRevenue() || $this->status !== SaleStatus::Completed) {
             return '0.00';
         }
 
         return number_format((float) $this->total_amount, 2, '.', '');
+    }
+
+    public function awaitsApproval(): bool
+    {
+        return $this->status === SaleStatus::Pending && ! $this->inventoryHasBeenPosted();
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder
@@ -163,6 +172,11 @@ class Sale extends Model
     public function canceller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function rejector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
     }
 
     public function items(): HasMany

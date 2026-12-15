@@ -396,7 +396,7 @@
                                 @endif
                             </td>
                             <td>{{ $item->unit_name ?: $item->product?->unit?->abbreviation ?: '—' }}</td>
-                            <td class="num">{{ number_format((float) $item->quantity, 3) }}</td>
+                            <td class="num">{{ $item->product?->formatStockBreakdown($item->quantity) ?: \App\Support\QuantityMeasure::formatPlain($item->quantity) }}</td>
                             <td class="num">{{ number_format((float) $item->unit_price, 2) }}</td>
                             <td class="num"><strong>{{ number_format((float) $item->line_total, 2) }}</strong></td>
                         </tr>

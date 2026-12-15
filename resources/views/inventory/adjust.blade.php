@@ -1,9 +1,9 @@
 <x-layouts.app :title="__('Stock Adjustment')" :subtitle="__('Adjustments and damaged/lost postings create ledger entries')">
-    <div class="mx-auto max-w-4xl space-y-6">
+    <div class="mx-auto max-w-5xl space-y-6">
         <div>
             <p class="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">{{ __('Inventory') }}</p>
             <h1 class="mt-1 text-lg font-bold tracking-tight text-ink">{{ __('Stock Adjustment') }}</h1>
-            <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Use adjustment for corrections, or damaged/lost for write-offs. Negative stock is blocked unless authorized.') }}</p>
+            <p class="mt-1 text-sm font-medium text-ink-muted">{{ __('Enter pack counts (bosta/carton/bottle) plus optional leftover kg/L — same as chalan and sales.') }}</p>
         </div>
 
         <x-card>
@@ -37,27 +37,50 @@
                     @php
                         $oldItems = old('items', [[
                             'product_id' => request('product_id'),
+                            'entry_qty' => '',
+                            'entry_portion_qty' => '',
                             'quantity' => '',
                             'direction' => 'in',
                             'notes' => '',
                         ]]);
                     @endphp
                     @foreach ($oldItems as $index => $item)
-                        <div class="grid gap-3 rounded-2xl bg-surface p-3 lg:grid-cols-[1.3fr_0.6fr_0.7fr_1fr_auto]" data-line>
+                        @php $selectedProduct = $products->firstWhere('id', $item['product_id'] ?? null); @endphp
+                        <div class="grid gap-3 rounded-2xl bg-surface p-3 lg:grid-cols-[1.3fr_0.65fr_0.65fr_0.75fr_0.7fr_1fr_auto]" data-line>
                             <div>
                                 <label class="ui-label">{{ __('Product') }}</label>
-                                <select name="items[{{ $index }}][product_id]" class="ui-input" required>
+                                <select name="items[{{ $index }}][product_id]" class="ui-input" data-inventory-product required>
                                     <option value="">{{ __('Select product') }}</option>
                                     @foreach ($products as $product)
-                                        <option value="{{ $product->id }}" @selected((string) ($item['product_id'] ?? '') === (string) $product->id)>
-                                            {{ $product->name }}
+                                        <option
+                                            value="{{ $product->id }}"
+                                            data-unit="{{ $product->unit?->abbreviation }}"
+                                            data-pack-name="{{ $product->packName() }}"
+                                            data-piece-name="{{ $product->pieceName() }}"
+                                            data-pieces-per-carton="{{ $product->pieces_per_carton ?: 1 }}"
+                                            data-base-qty-per-piece="{{ $product->base_qty_per_piece ?: 1 }}"
+                                            data-pack-summary="{{ $product->packSummary() }}"
+                                            @selected((string) ($item['product_id'] ?? '') === (string) $product->id)
+                                        >
+                                            {{ $product->name }} ({{ $product->packSummary() }})
                                         </option>
                                     @endforeach
                                 </select>
+                                <p class="mt-1 text-[11px] font-medium text-ink-muted" data-inventory-pack-hint>{{ $selectedProduct?->packSummary() ?: ' ' }}</p>
                             </div>
                             <div>
-                                <label class="ui-label">{{ __('Qty') }}</label>
-                                <input type="number" step="0.001" min="0.001" name="items[{{ $index }}][quantity]" value="{{ $item['quantity'] ?? '' }}" class="ui-input" required>
+                                <label class="ui-label" data-inventory-pack-label>{{ $selectedProduct?->packName() ?: __('Pack') }}</label>
+                                <input type="number" step="1" min="0" inputmode="numeric" name="items[{{ $index }}][entry_qty]" value="{{ $item['entry_qty'] ?? '' }}" class="ui-input" data-inventory-entry-qty placeholder="0">
+                                <input type="hidden" name="items[{{ $index }}][entry_unit]" value="ctn">
+                            </div>
+                            <div>
+                                <label class="ui-label" data-inventory-portion-label>{{ __('Portion') }}@if ($selectedProduct?->unit?->abbreviation) ({{ $selectedProduct->unit->abbreviation }})@endif</label>
+                                <input type="number" step="0.001" min="0" inputmode="decimal" name="items[{{ $index }}][entry_portion_qty]" value="{{ $item['entry_portion_qty'] ?? '' }}" class="ui-input" data-inventory-portion-qty placeholder="0">
+                            </div>
+                            <div>
+                                <label class="ui-label">{{ __('Stock qty') }}</label>
+                                <input type="text" name="items[{{ $index }}][quantity]" value="{{ isset($item['quantity']) && $item['quantity'] !== '' ? \App\Support\QuantityMeasure::formatPlain($item['quantity']) : '' }}" class="ui-input bg-white font-bold" data-inventory-base-qty readonly required>
+                                <p class="mt-1 text-[11px] font-medium text-ink-muted" data-inventory-unit-hint>{{ $selectedProduct?->unit?->abbreviation ?: ' ' }}</p>
                             </div>
                             <div>
                                 <label class="ui-label">{{ __('Direction') }}</label>
@@ -90,19 +113,38 @@
     </div>
 
     <template id="inventory-adjust-line-template">
-        <div class="grid gap-3 rounded-2xl bg-surface p-3 lg:grid-cols-[1.3fr_0.6fr_0.7fr_1fr_auto]" data-line>
+        <div class="grid gap-3 rounded-2xl bg-surface p-3 lg:grid-cols-[1.3fr_0.65fr_0.65fr_0.75fr_0.7fr_1fr_auto]" data-line>
             <div>
                 <label class="ui-label">{{ __('Product') }}</label>
-                <select name="items[__INDEX__][product_id]" class="ui-input" required>
+                <select name="items[__INDEX__][product_id]" class="ui-input" data-inventory-product required>
                     <option value="">{{ __('Select product') }}</option>
                     @foreach ($products as $product)
-                        <option value="{{ $product->id }}">{{ $product->name }}</option>
+                        <option
+                            value="{{ $product->id }}"
+                            data-unit="{{ $product->unit?->abbreviation }}"
+                            data-pack-name="{{ $product->packName() }}"
+                            data-piece-name="{{ $product->pieceName() }}"
+                            data-pieces-per-carton="{{ $product->pieces_per_carton ?: 1 }}"
+                            data-base-qty-per-piece="{{ $product->base_qty_per_piece ?: 1 }}"
+                            data-pack-summary="{{ $product->packSummary() }}"
+                        >{{ $product->name }} ({{ $product->packSummary() }})</option>
                     @endforeach
                 </select>
+                <p class="mt-1 text-[11px] font-medium text-ink-muted" data-inventory-pack-hint> </p>
             </div>
             <div>
-                <label class="ui-label">{{ __('Qty') }}</label>
-                <input type="number" step="0.001" min="0.001" name="items[__INDEX__][quantity]" class="ui-input" required>
+                <label class="ui-label" data-inventory-pack-label>{{ __('Pack') }}</label>
+                <input type="number" step="1" min="0" inputmode="numeric" name="items[__INDEX__][entry_qty]" class="ui-input" data-inventory-entry-qty placeholder="0">
+                <input type="hidden" name="items[__INDEX__][entry_unit]" value="ctn">
+            </div>
+            <div>
+                <label class="ui-label" data-inventory-portion-label>{{ __('Portion') }}</label>
+                <input type="number" step="0.001" min="0" inputmode="decimal" name="items[__INDEX__][entry_portion_qty]" class="ui-input" data-inventory-portion-qty placeholder="0">
+            </div>
+            <div>
+                <label class="ui-label">{{ __('Stock qty') }}</label>
+                <input type="text" name="items[__INDEX__][quantity]" class="ui-input bg-white font-bold" data-inventory-base-qty readonly required>
+                <p class="mt-1 text-[11px] font-medium text-ink-muted" data-inventory-unit-hint> </p>
             </div>
             <div>
                 <label class="ui-label">{{ __('Direction') }}</label>

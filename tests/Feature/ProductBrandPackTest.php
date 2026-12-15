@@ -105,12 +105,12 @@ class ProductBrandPackTest extends TestCase
             'base_qty_per_piece' => 1,
         ]);
         $this->assertSame(__('1 :pack = :count :inner × :qty :unit = :total :unit', [
-            'pack' => 'Carton',
+            'pack' => __('Carton'),
             'count' => 6,
-            'inner' => 'Bottle',
-            'qty' => '1.000',
+            'inner' => __('Bottle'),
+            'qty' => '1',
             'unit' => 'kg',
-            'total' => '6.000',
+            'total' => '6',
         ]), $product->load('unit')->packSummary());
     }
 
@@ -183,14 +183,14 @@ class ProductBrandPackTest extends TestCase
         $this->assertSame(1, (int) $product->pieces_per_carton);
         $this->assertNull($product->piece_name);
         $this->assertSame(__('1 :pack = :total :unit', [
-            'pack' => 'Bosta',
-            'total' => '50.000',
+            'pack' => __('Bosta'),
+            'total' => '50',
             'unit' => 'kg',
         ]), $product->load('unit')->packSummary());
         $this->assertSame('50.000', QuantityMeasure::toBaseQuantityForProduct(1, 'ctn', $product));
 
         $label = collect(QuantityMeasure::optionsForProduct($product))->firstWhere('key', 'ctn')['label'] ?? '';
-        $this->assertStringContainsString('Bosta', $label);
+        $this->assertStringContainsString(__('Bosta'), $label);
 
         $bottle = Product::factory()->create([
             'product_unit_id' => ProductUnit::factory()->create(['abbreviation' => 'L'])->id,
@@ -200,9 +200,9 @@ class ProductBrandPackTest extends TestCase
         ])->load('unit');
 
         $this->assertSame(__('1 :pack = :total :unit', [
-            'pack' => 'Bottle',
-            'total' => '5.000',
-            'unit' => $bottle->unit?->abbreviation,
+            'pack' => __('Bottle'),
+            'total' => '5',
+            'unit' => $bottle->unitLabel(),
         ]), $bottle->packSummary());
     }
 
@@ -228,9 +228,18 @@ class ProductBrandPackTest extends TestCase
             'base_qty_per_piece' => 1,
         ])->load('unit');
 
-        $unit = $oil->unit?->abbreviation;
-        $this->assertSame('2 Carton + 3 Bottle · 27.000 '.$unit, $oil->formatStockBreakdown(27));
-        $this->assertSame('0.000 '.$unit, $oil->formatStockBreakdown(0));
+        $carton = __('Carton');
+        $bottleLabel = __('Bottle');
+        $bostaLabel = __('Bosta');
+        $pieceLabel = __('Piece');
+
+        $this->assertSame("2 {$carton} + 3 {$bottleLabel} · 27 L", $oil->formatStockBreakdown(27));
+        $this->assertSame([
+            'primary' => "2 {$carton} + 3 {$bottleLabel}",
+            'secondary' => '27 L',
+            'is_empty' => false,
+        ], $oil->stockDisplay(27));
+        $this->assertSame('0 L', $oil->formatStockBreakdown(0));
         $this->assertSame(2, $oil->stockBreakdown(27)['packs']);
         $this->assertSame(3, $oil->stockBreakdown(27)['pieces']);
 
@@ -241,7 +250,7 @@ class ProductBrandPackTest extends TestCase
             'base_qty_per_piece' => 5,
         ])->load('unit');
 
-        $this->assertSame('4 Bottle · 20.000 '.$bottle->unit?->abbreviation, $bottle->formatStockBreakdown(20));
+        $this->assertSame("4 {$bottleLabel} · 20 L", $bottle->formatStockBreakdown(20));
 
         $kg = ProductUnit::factory()->create(['abbreviation' => 'kg']);
         $bosta = Product::factory()->create([
@@ -251,7 +260,63 @@ class ProductBrandPackTest extends TestCase
             'base_qty_per_piece' => 50,
         ])->load('unit');
 
-        $this->assertSame('2 Bosta + 20.000 '.$bosta->unit?->abbreviation.' · 120.000 '.$bosta->unit?->abbreviation, $bosta->formatStockBreakdown(120));
-        $this->assertSame('0.000 '.$bosta->unit?->abbreviation, $bosta->formatStockBreakdown(0));
+        $this->assertSame("2 {$bostaLabel} + 20 kg · 120 kg", $bosta->formatStockBreakdown(120));
+        $this->assertSame([
+            'primary' => "2 {$bostaLabel} + 20 kg",
+            'secondary' => '120 kg',
+            'is_empty' => false,
+        ], $bosta->stockDisplay(120));
+        $this->assertSame('0 kg', $bosta->formatStockBreakdown(0));
+        $this->assertSame("166 {$bostaLabel} · 8300 kg", $bosta->formatStockBreakdown(8300));
+
+        $pis = ProductUnit::factory()->create(['abbreviation' => 'pis']);
+        $soap = Product::factory()->create([
+            'product_unit_id' => $pis->id,
+            'pack_name' => 'Carton',
+            'piece_name' => 'Piece',
+            'pieces_per_carton' => 109,
+            'base_qty_per_piece' => 1,
+        ])->load('unit');
+        $this->assertSame("0 {$pieceLabel}", $soap->formatStockBreakdown(0));
+        $this->assertSame("1 {$carton} + 11 {$pieceLabel} · 120 {$pieceLabel}", $soap->formatStockBreakdown(120));
+    }
+
+    public function test_soap_piece_summary_does_not_equate_a_piece_to_itself(): void
+    {
+        $pc = ProductUnit::factory()->create(['abbreviation' => 'pc']);
+        $soap = Product::factory()->create([
+            'product_unit_id' => $pc->id,
+            'pack_name' => 'Piece',
+            'piece_name' => null,
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 1,
+        ])->load('unit');
+
+        $this->assertTrue($soap->countsAsSinglePiece());
+        $this->assertSame(__('1 :pack', ['pack' => __('Piece')]), $soap->packSummary());
+
+        $pis = ProductUnit::factory()->create(['abbreviation' => 'pis']);
+        $soapPis = Product::factory()->create([
+            'product_unit_id' => $pis->id,
+            'pack_name' => 'Piece',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 1,
+        ])->load('unit');
+        $this->assertTrue($soapPis->countsAsSinglePiece());
+        $this->assertSame(__('1 :pack', ['pack' => __('Piece')]), $soapPis->packSummary());
+
+        $carton = Product::factory()->create([
+            'product_unit_id' => $pc->id,
+            'pack_name' => 'Carton',
+            'piece_name' => 'Piece',
+            'pieces_per_carton' => 24,
+            'base_qty_per_piece' => 1,
+        ])->load('unit');
+
+        $this->assertSame(__('1 :pack = :count :inner', [
+            'pack' => __('Carton'),
+            'count' => 24,
+            'inner' => __('Piece'),
+        ]), $carton->packSummary());
     }
 }

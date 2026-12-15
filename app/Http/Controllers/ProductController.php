@@ -109,8 +109,9 @@ class ProductController extends Controller
                 return [
                     'location' => $location,
                     'quantity_on_hand' => $inventory?->quantity_on_hand ?? 0,
-                    'selling_price' => $price?->selling_price
-                        ?? (((float) $product->default_selling_price > 0) ? $product->default_selling_price : null),
+                    'selling_price' => (($price?->selling_price !== null && bccomp((string) $price->selling_price, '0', 2) > 0)
+                        ? $price->selling_price
+                        : $product->resolvedPrimarySellPrice()),
                     'cost_price' => $price?->cost_price,
                     'has_stock_record' => (bool) $inventory,
                 ];

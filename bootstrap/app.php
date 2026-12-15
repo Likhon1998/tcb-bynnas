@@ -21,8 +21,28 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) {
+            $message = __('This page expired. Your entries were kept — please submit again.');
+
             if ($request->expectsJson()) {
-                return response()->json(['message' => __('Your session expired. Please sign in again.')], 419);
+                return response()->json([
+                    'message' => $message,
+                    'reload' => true,
+                ], 419);
+            }
+
+            // Session still alive but CSRF token rotated (long form / multi-tab).
+            if ($request->user()) {
+                return redirect()
+                    ->back()
+                    ->withInput($request->except([
+                        '_token',
+                        'password',
+                        'password_confirmation',
+                        'current_password',
+                        'chalan_photos',
+                        'image',
+                    ]))
+                    ->with('warning', $message);
             }
 
             return redirect()

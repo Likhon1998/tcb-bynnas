@@ -10,7 +10,10 @@
         </div>
         <div class="stat-card stat-card-coral">
             <p>{{ __('Selling price') }}</p>
-            <p>{{ number_format((float) $product->default_selling_price, 2) }}</p>
+            <p>{{ $product->catalogSellPriceDisplay() }}</p>
+            @if ($product->resolvedPrimarySellPrice() !== null)
+                <p class="text-xs font-medium opacity-80">{{ __('Per 1 :pack', ['pack' => $product->primarySellUnitLabel()]) }}</p>
+            @endif
         </div>
         <div class="stat-card stat-card-lavender">
             <p>{{ __('Total stock') }}</p>

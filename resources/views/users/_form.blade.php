@@ -22,15 +22,23 @@
     </x-form.select>
 
     <div>
-        <label for="location_id" class="ui-label">
-            {{ __('Assigned location') }}
-            <span class="text-red-500" data-location-required-mark @if ($isOwnerRole) hidden @endif>*</span>
-        </label>
+        <div class="field-label-row">
+            <label for="location_id" class="ui-label mb-0">
+                {{ __('Assigned location') }}
+                <span class="text-red-500" data-location-required-mark @if ($isOwnerRole) hidden @endif>*</span>
+            </label>
+            @if (auth()->user()?->hasPermission('locations.manage'))
+                <button type="button" class="field-add-btn" data-modal-open="quick-location-modal" title="{{ __('Add location') }}">
+                    <x-icon name="plus" :size="13" />
+                </button>
+            @endif
+        </div>
         <select
             id="location_id"
             name="location_id"
             class="ui-input {{ $errors->has('location_id') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20' : '' }}"
             data-user-location-select
+            data-location-select
             @if (! $isOwnerRole && $activeLocations->isNotEmpty()) required @endif
         >
             <option value="">{{ __('Select location') }}</option>
@@ -43,20 +51,21 @@
         @error('location_id')
             <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
         @enderror
-        @if ($activeLocations->isEmpty())
-            <p class="mt-1.5 text-xs font-medium text-red-600">
-                {{ __('No locations in the system yet.') }}
+        <p class="mt-1.5 text-xs font-medium text-red-600" data-location-empty-hint @if ($activeLocations->isNotEmpty()) hidden @endif>
+            {{ __('No locations in the system yet.') }}
+            @if (auth()->user()?->hasPermission('locations.manage'))
+                {{ __('Use + to add one here.') }}
+            @else
                 <a href="{{ route('locations.create') }}" class="font-bold text-brand-600 hover:text-brand-700">{{ __('Add a location') }}</a>
                 {{ __('first, then assign it here.') }}
-            </p>
-        @else
-            <p class="mt-1 text-[11px] font-medium text-ink-muted" data-location-help-staff @if ($isOwnerRole) hidden @endif>
-                {{ __('Pick the place this person works. They will only see that location after login.') }}
-            </p>
-            <p class="mt-1 text-[11px] font-medium text-ink-muted" data-location-help-owner @if (! $isOwnerRole) hidden @endif>
-                {{ __('Owner/admin can leave this empty to access all locations.') }}
-            </p>
-        @endif
+            @endif
+        </p>
+        <p class="mt-1 text-[11px] font-medium text-ink-muted" data-location-help-staff @if ($isOwnerRole || $activeLocations->isEmpty()) hidden @endif>
+            {{ __('Pick the place this person works. They will only see that location after login.') }}
+        </p>
+        <p class="mt-1 text-[11px] font-medium text-ink-muted" data-location-help-owner @if (! $isOwnerRole || $activeLocations->isEmpty()) hidden @endif>
+            {{ __('Owner/admin can leave this empty to access all locations.') }}
+        </p>
     </div>
 
     <x-form.input name="password" :label="isset($user) ? __('New password (optional)') : __('Password')" type="password" :required="! isset($user)" />

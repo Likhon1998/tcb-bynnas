@@ -720,6 +720,39 @@ class ShipmentManagementTest extends TestCase
         $this->assertSame(ShipmentStatus::Pending, $shipment->status);
     }
 
+    public function test_chalan_accepts_bosta_plus_portion_kg(): void
+    {
+        Storage::fake('public');
+        [$user, $location, $product] = $this->seedShipmentDeps();
+        $product->update([
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+            'pack_name' => 'Bosta',
+        ]);
+
+        $this->actingAs($user)->post(route('shipments.store'), [
+            'location_id' => $location->id,
+            'shipment_date' => now()->toDateString(),
+            'driver_name' => 'Karim Driver',
+            'vehicle_registration' => 'DHAKA-PACK-02',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'entry_qty' => 5,
+                    'entry_portion_qty' => 20,
+                    'entry_unit' => 'ctn',
+                    'received_quantity' => 1,
+                ],
+            ],
+            'chalan_photos' => [
+                UploadedFile::fake()->image('chalan.jpg'),
+            ],
+        ])->assertRedirect();
+
+        $shipment = Shipment::query()->latest('id')->firstOrFail();
+        $this->assertEquals('270.000', (string) $shipment->items()->first()->received_quantity);
+    }
+
     public function test_later_chalan_photo_requires_a_file(): void
     {
         [$user, $location, $product] = $this->seedShipmentDeps();

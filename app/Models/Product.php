@@ -121,14 +121,14 @@ class Product extends Model
     {
         $name = trim((string) ($this->pack_name ?? ''));
 
-        return $name !== '' ? $name : __('Carton');
+        return $name !== '' ? __($name) : __('Pack');
     }
 
     public function pieceName(): string
     {
         $name = trim((string) ($this->piece_name ?? ''));
         if ($name !== '') {
-            return $name;
+            return __($name);
         }
 
         $unit = strtolower((string) ($this->unit?->abbreviation ?? ''));
@@ -141,6 +141,27 @@ class Product extends Model
         }
 
         return __('Piece');
+    }
+
+    /** Short unit label for stock UI (pis/pc → Piece / পিস). */
+    public function unitLabel(): string
+    {
+        $abbr = trim((string) ($this->unit?->abbreviation ?? ''));
+        if ($abbr === '') {
+            return __('unit');
+        }
+
+        if (\App\Support\QuantityMeasure::isCountUnit($abbr)) {
+            return __('Piece');
+        }
+
+        $family = \App\Support\QuantityMeasure::family($abbr);
+
+        return match ($family) {
+            'kg' => 'kg',
+            'l' => 'L',
+            default => $abbr,
+        };
     }
 
     public function cartonToBaseFactor(): float
@@ -192,38 +213,66 @@ class Product extends Model
     }
 
     /**
-     * Price for one inner piece (bottle/packet inside carton).
+     * Price for one inner piece (bottle/packet inside carton),
+     * or the primary sell pack when the product has no inner pieces.
      */
     public function resolvedPieceSellingPrice(): ?string
     {
-        $pieces = max(1, (int) $this->pieces_per_carton);
-        if ($pieces <= 1) {
-            return $this->resolvedPrimarySellPrice();
-        }
-
         return $this->resolvedPrimarySellPrice();
     }
 
     public function primarySellUnitLabel(): string
     {
         $pieces = max(1, (int) $this->pieces_per_carton);
+        $label = $pieces > 1 ? $this->pieceName() : $this->packName();
 
-        return $pieces > 1 ? $this->pieceName() : $this->packName();
+        return __($label);
+    }
+
+    /** Catalog list/detail display: pack/piece price first, never a blank 0.00 when only pack price is set. */
+    public function catalogSellPriceDisplay(): string
+    {
+        $price = $this->resolvedPrimarySellPrice();
+
+        return $price !== null ? number_format((float) $price, 2) : '—';
+    }
+
+    /** Soap and other counted goods: one piece is already one stock unit. */
+    public function countsAsSinglePiece(): bool
+    {
+        if (! \App\Support\QuantityMeasure::isCountUnit($this->unit?->abbreviation)) {
+            return false;
+        }
+
+        return abs((float) $this->base_qty_per_piece - 1.0) < 0.0005;
     }
 
     public function packSummary(): string
     {
-        $unit = $this->unit?->abbreviation ?: __('unit');
+        $unit = $this->unitLabel();
         $pieces = max(1, (int) $this->pieces_per_carton);
-        $perPiece = number_format((float) $this->base_qty_per_piece, 3);
-        $perPack = number_format($this->cartonToBaseFactor(), 3);
+        $perPiece = \App\Support\QuantityMeasure::formatPlain($this->base_qty_per_piece);
+        $perPack = \App\Support\QuantityMeasure::formatPlain($this->cartonToBaseFactor());
         $pack = $this->packName();
+        $packKey = mb_strtolower(trim((string) ($this->pack_name ?: $pack)));
+
+        if ($pieces === 1 && $this->countsAsSinglePiece() && in_array($packKey, ['piece', 'pc', 'pcs', 'pis', 'পিস'], true)) {
+            return __('1 :pack', ['pack' => $pack]);
+        }
 
         if ($pieces === 1) {
             return __('1 :pack = :total :unit', [
                 'pack' => $pack,
                 'total' => $perPack,
                 'unit' => $unit,
+            ]);
+        }
+
+        if ($this->countsAsSinglePiece()) {
+            return __('1 :pack = :count :inner', [
+                'pack' => $pack,
+                'count' => $pieces,
+                'inner' => $this->pieceName(),
             ]);
         }
 
@@ -235,6 +284,31 @@ class Product extends Model
             'unit' => $unit,
             'total' => $perPack,
         ]);
+    }
+
+    /**
+     * Reverse a base qty into outer-pack count + leftover base (for chalan / opening entry).
+     *
+     * @return array{packs: int, portion: string, portion_raw: string}
+     */
+    public function packEntryFromBase(float|int|string $baseQuantity): array
+    {
+        $base = number_format(max(0, (float) $baseQuantity), 3, '.', '');
+        $packFactor = number_format($this->cartonToBaseFactor(), 3, '.', '');
+        $packs = 0;
+        $portion = $base;
+
+        if (bccomp($packFactor, '0', 3) > 0) {
+            $packs = (int) floor((float) bcdiv($base, $packFactor, 3));
+            $used = bcmul((string) $packs, $packFactor, 3);
+            $portion = bcsub($base, $used, 3);
+        }
+
+        return [
+            'packs' => $packs,
+            'portion' => \App\Support\QuantityMeasure::formatPlain($portion),
+            'portion_raw' => $portion,
+        ];
     }
 
     /**
@@ -254,7 +328,7 @@ class Product extends Model
      */
     public function stockBreakdown(float|int|string $baseQuantity): array
     {
-        $unit = $this->unit?->abbreviation ?: __('unit');
+        $unit = $this->unitLabel();
         $base = number_format(max(0, (float) $baseQuantity), 3, '.', '');
         $piecesPerPack = max(1, (int) $this->pieces_per_carton);
         $pieceFactor = max(0.001, (float) $this->base_qty_per_piece);
@@ -279,8 +353,9 @@ class Product extends Model
             $leftover = bcsub($leftover, $usedByPieces, 3);
         }
 
+        $packKey = mb_strtolower(trim((string) ($this->pack_name ?: $packName)));
         $meaningfulPack = abs($packFactor - 1.0) > 0.0005
-            || ! in_array(mb_strtolower($packName), ['piece', 'pc', 'পিস'], true);
+            || ! in_array($packKey, ['piece', 'pc', 'pcs', 'pis', 'পিস'], true);
 
         return [
             'packs' => $packs,
@@ -295,13 +370,21 @@ class Product extends Model
         ];
     }
 
-    public function formatStockBreakdown(float|int|string $baseQuantity): string
+    /**
+     * @return array{primary: string, secondary: ?string, is_empty: bool}
+     */
+    public function stockDisplay(float|int|string $baseQuantity): array
     {
         $b = $this->stockBreakdown($baseQuantity);
-        $baseLabel = number_format((float) $b['base'], 3).' '.$b['unit'];
+        $baseLabel = \App\Support\QuantityMeasure::formatPlain($b['base']).' '.$b['unit'];
+        $isEmpty = bccomp($b['base'], '0', 3) === 0;
 
-        if (bccomp($b['base'], '0', 3) === 0) {
-            return $baseLabel;
+        if ($isEmpty) {
+            return [
+                'primary' => '0 '.$b['unit'],
+                'secondary' => null,
+                'is_empty' => true,
+            ];
         }
 
         $parts = [];
@@ -315,20 +398,35 @@ class Product extends Model
         }
 
         if (bccomp($b['leftover'], '0', 3) > 0) {
-            $parts[] = number_format((float) $b['leftover'], 3).' '.$b['unit'];
+            $parts[] = \App\Support\QuantityMeasure::formatPlain($b['leftover']).' '.$b['unit'];
         }
 
         if ($parts === []) {
-            return $baseLabel;
+            return [
+                'primary' => $baseLabel,
+                'secondary' => null,
+                'is_empty' => false,
+            ];
         }
 
         $primary = implode(' + ', $parts);
 
-        if ($primary === $baseLabel) {
-            return $primary;
+        return [
+            'primary' => $primary,
+            'secondary' => $primary === $baseLabel ? null : $baseLabel,
+            'is_empty' => false,
+        ];
+    }
+
+    public function formatStockBreakdown(float|int|string $baseQuantity): string
+    {
+        $display = $this->stockDisplay($baseQuantity);
+
+        if ($display['secondary'] === null) {
+            return $display['primary'];
         }
 
-        return $primary.' · '.$baseLabel;
+        return $display['primary'].' · '.$display['secondary'];
     }
 
     public function inventories(): HasMany

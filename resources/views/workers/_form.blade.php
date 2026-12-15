@@ -18,14 +18,35 @@
         :value="old('phone', $worker->phone)"
         :placeholder="__('e.g. 01712-345678')"
     />
-    <x-form.select name="location_id" :label="__('Primary Location')" required>
-        <option value="">{{ __('Select location') }}</option>
-        @foreach ($locations as $location)
-            <option value="{{ $location->id }}" @selected((string) old('location_id', $worker->location_id) === (string) $location->id)>
-                {{ $location->name }}
-            </option>
-        @endforeach
-    </x-form.select>
+    <div>
+        <div class="field-label-row">
+            <label for="worker_location_id" class="ui-label mb-0">
+                {{ __('Primary Location') }} <span class="text-red-500">*</span>
+            </label>
+            @if (auth()->user()?->hasPermission('locations.manage'))
+                <button type="button" class="field-add-btn" data-modal-open="quick-location-modal" title="{{ __('Add location') }}">
+                    <x-icon name="plus" :size="13" />
+                </button>
+            @endif
+        </div>
+        <select
+            id="worker_location_id"
+            name="location_id"
+            class="ui-input {{ $errors->has('location_id') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20' : '' }}"
+            data-location-select
+            required
+        >
+            <option value="">{{ __('Select location') }}</option>
+            @foreach ($locations as $location)
+                <option value="{{ $location->id }}" @selected((string) old('location_id', $worker->location_id) === (string) $location->id)>
+                    {{ $location->name }}@if($location->code) ({{ $location->code }})@endif
+                </option>
+            @endforeach
+        </select>
+        @error('location_id')
+            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
     <x-form.input name="position" :label="__('Worker Type')" :value="old('position', $worker->position)" :placeholder="__('e.g. Loader, Store Keeper')" />
     <x-form.input name="daily_wage" :label="__('Daily Wage (optional)')" type="number" step="0.01" min="0" :value="old('daily_wage', $worker->daily_wage)" />
     <x-form.input name="joined_at" :label="__('Joined Date')" type="date" :value="old('joined_at', $worker->joined_at?->format('Y-m-d'))" />

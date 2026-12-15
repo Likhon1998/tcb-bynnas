@@ -17,6 +17,10 @@
                     <input type="checkbox" name="allow_negative_stock" value="1" class="rounded border-sidebar-border" @checked(old('allow_negative_stock', $settings['allow_negative_stock']))>
                     {{ __('Allow negative stock (emergency override — keep off for normal operations)') }}
                 </label>
+                <label class="flex items-center gap-2 text-sm font-semibold text-ink md:col-span-2">
+                    <input type="checkbox" name="sales_require_approval" value="1" class="rounded border-sidebar-border" @checked(old('sales_require_approval', $settings['sales_require_approval']))>
+                    {{ __('Sales require admin approval (managers submit; admin approves before stock is reduced)') }}
+                </label>
                 <div class="md:col-span-2">
                     <x-button type="submit">{{ __('Save general settings') }}</x-button>
                 </div>

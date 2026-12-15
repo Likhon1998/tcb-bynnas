@@ -6,6 +6,7 @@ use App\Enums\SaleStatus;
 use App\Enums\SaleTransactionType;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Worker;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,25 @@ class SaleService
         return DB::transaction(function () use ($header, $items, $actor, $confirm) {
             $sale = $this->persistNew($header, $items, $actor);
 
+            if ($this->mustAwaitApproval($actor)) {
+                $sale->update([
+                    'status' => SaleStatus::Pending,
+                    'rejection_reason' => null,
+                    'rejected_by' => null,
+                    'rejected_at' => null,
+                ]);
+
+                $this->activityLogger->log(
+                    action: 'sale.pending',
+                    description: "Submitted {$sale->reference_number} for approval",
+                    subject: $sale,
+                    user: $actor,
+                    locationId: $sale->location_id,
+                );
+
+                return $sale->fresh(['items.product.unit', 'location']);
+            }
+
             if ($confirm) {
                 return $this->confirm($sale, $actor);
             }
@@ -52,6 +72,7 @@ class SaleService
             }
 
             $wasPosted = $sale->inventoryHasBeenPosted() && $sale->status === SaleStatus::Completed;
+            $awaitApproval = $this->mustAwaitApproval($actor);
 
             if ($wasPosted) {
                 $this->reverseInventory($sale, $actor, 'Edit reversal');
@@ -61,6 +82,10 @@ class SaleService
             $type = $this->resolveType($header['transaction_type'] ?? $sale->transaction_type);
 
             $workerIds = $this->normalizeWorkerIds($header['worker_ids'] ?? [], (int) ($header['location_id'] ?? $sale->location_id));
+
+            $nextStatus = $awaitApproval
+                ? SaleStatus::Pending
+                : SaleStatus::Draft;
 
             $sale->update([
                 'location_id' => $header['location_id'] ?? $sale->location_id,
@@ -75,7 +100,10 @@ class SaleService
                 'notes' => $header['notes'] ?? null,
                 'inventory_posted_at' => null,
                 'confirmed_by' => null,
-                'status' => SaleStatus::Draft,
+                'rejection_reason' => null,
+                'rejected_by' => null,
+                'rejected_at' => null,
+                'status' => $nextStatus,
             ]);
 
             $sale->items()->delete();
@@ -93,7 +121,7 @@ class SaleService
                 locationId: $sale->location_id,
             );
 
-            if ($wasPosted || ! empty($header['confirm'])) {
+            if (! $awaitApproval && ($wasPosted || ! empty($header['confirm']))) {
                 return $this->confirm($sale->fresh(), $actor);
             }
 
@@ -110,8 +138,20 @@ class SaleService
                 throw new RuntimeException('Cancelled transactions cannot be confirmed.');
             }
 
+            if ($sale->status === SaleStatus::Rejected) {
+                throw new RuntimeException('Rejected sales must be edited and resubmitted first.');
+            }
+
             if ($sale->inventoryHasBeenPosted() && $sale->status === SaleStatus::Completed) {
                 throw new RuntimeException('This transaction has already been posted to inventory.');
+            }
+
+            if (
+                Setting::salesRequireApproval()
+                && $sale->status === SaleStatus::Pending
+                && ! $actor->canApproveChalan()
+            ) {
+                throw new RuntimeException('Only admin can approve pending sales.');
             }
 
             $sale->load(['items.product', 'location']);
@@ -139,6 +179,9 @@ class SaleService
                 'confirmed_by' => $actor->id,
                 'cancelled_at' => null,
                 'cancelled_by' => null,
+                'rejection_reason' => null,
+                'rejected_by' => null,
+                'rejected_at' => null,
             ]);
 
             $this->activityLogger->log(
@@ -155,6 +198,44 @@ class SaleService
 
             return $sale->fresh(['items.product.unit', 'location', 'confirmer']);
         });
+    }
+
+    public function reject(Sale $sale, User $actor, string $reason): Sale
+    {
+        return DB::transaction(function () use ($sale, $actor, $reason) {
+            $sale = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
+
+            if (! $actor->canApproveChalan()) {
+                throw new RuntimeException('Only admin can reject sales.');
+            }
+
+            if ($sale->status !== SaleStatus::Pending || $sale->inventoryHasBeenPosted()) {
+                throw new RuntimeException('Only pending sales waiting for approval can be rejected.');
+            }
+
+            $sale->update([
+                'status' => SaleStatus::Rejected,
+                'rejection_reason' => trim($reason),
+                'rejected_by' => $actor->id,
+                'rejected_at' => now(),
+            ]);
+
+            $this->activityLogger->log(
+                action: 'sale.rejected',
+                description: "Rejected {$sale->reference_number}",
+                subject: $sale,
+                user: $actor,
+                locationId: $sale->location_id,
+                properties: ['rejection_reason' => trim($reason)],
+            );
+
+            return $sale->fresh(['items.product.unit', 'location', 'rejector']);
+        });
+    }
+
+    public function mustAwaitApproval(User $actor): bool
+    {
+        return Setting::salesRequireApproval() && ! $actor->canApproveChalan();
     }
 
     public function cancel(Sale $sale, User $actor): Sale

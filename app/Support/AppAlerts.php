@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\SaleStatus;
 use App\Enums\ShipmentStatus;
 use App\Models\InventoryLot;
+use App\Models\Sale;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Services\InventoryLedgerService;
@@ -38,6 +40,23 @@ class AppAlerts
                     'body' => __(':count chalan(s) waiting. Review photo and live stock before approving.', ['count' => $pending]),
                     'url' => route('shipments.index', ['status' => 'pending']),
                     'count' => $pending,
+                ];
+            }
+        }
+
+        if ($user->canApproveChalan() || $user->hasPermission('sales.manage')) {
+            $pendingSales = (int) LocationAccess::constrain(Sale::query(), $user)
+                ->where('status', SaleStatus::Pending)
+                ->count();
+
+            if ($pendingSales > 0) {
+                $alerts[] = [
+                    'key' => 'pending_sales',
+                    'type' => 'warning',
+                    'title' => __('Sales waiting for approval'),
+                    'body' => __(':count sale(s) waiting for admin approval before stock is reduced.', ['count' => $pendingSales]),
+                    'url' => route('sales.index', ['status' => 'pending']),
+                    'count' => $pendingSales,
                 ];
             }
         }

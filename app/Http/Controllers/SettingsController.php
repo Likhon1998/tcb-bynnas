@@ -26,6 +26,7 @@ class SettingsController extends Controller
                 'company_name' => Setting::getValue('company_name', config('app.name')),
                 'timezone' => Setting::getValue('timezone', config('app.timezone')),
                 'allow_negative_stock' => Setting::getValue('allow_negative_stock', '0') === '1',
+                'sales_require_approval' => Setting::salesRequireApproval(),
             ],
             'roles' => $roles,
             'permissionGroups' => $permissions,
@@ -38,18 +39,21 @@ class SettingsController extends Controller
             'company_name' => ['required', 'string', 'max:255'],
             'timezone' => ['required', 'timezone'],
             'allow_negative_stock' => ['sometimes', 'boolean'],
+            'sales_require_approval' => ['sometimes', 'boolean'],
         ]);
 
         $old = [
             'company_name' => Setting::getValue('company_name'),
             'timezone' => Setting::getValue('timezone'),
             'allow_negative_stock' => Setting::getValue('allow_negative_stock'),
+            'sales_require_approval' => Setting::getValue('sales_require_approval'),
         ];
 
         Setting::putMany([
             'company_name' => $data['company_name'],
             'timezone' => $data['timezone'],
             'allow_negative_stock' => $request->boolean('allow_negative_stock'),
+            'sales_require_approval' => $request->boolean('sales_require_approval'),
         ]);
 
         $this->activityLogger->log(
@@ -58,7 +62,10 @@ class SettingsController extends Controller
             user: $request->user(),
             module: 'Settings',
             old: $old,
-            new: $data + ['allow_negative_stock' => $request->boolean('allow_negative_stock')],
+            new: $data + [
+                'allow_negative_stock' => $request->boolean('allow_negative_stock'),
+                'sales_require_approval' => $request->boolean('sales_require_approval'),
+            ],
         );
 
         return back()->with('status', __('General settings saved.'));

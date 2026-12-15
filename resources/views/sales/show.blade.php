@@ -18,34 +18,62 @@
                 <x-button href="{{ route('sales.index') }}" variant="secondary">{{ __('All') }}</x-button>
                 <x-button href="{{ route('sales.print', $sale) }}" variant="secondary" target="_blank"><x-icon name="printer" :size="16" /> {{ __('Print') }}</x-button>
                 <x-button href="{{ route('sales.export.pdf', $sale) }}" variant="secondary" target="_blank">{{ __('PDF') }}</x-button>
-                @if ($sale->status !== \App\Enums\SaleStatus::Cancelled)
+                @can('update', $sale)
                     <x-button href="{{ route('sales.edit', $sale) }}" variant="secondary"><x-icon name="pencil" :size="16" /> {{ __('Edit') }}</x-button>
-                @endif
-                @if ($sale->status === \App\Enums\SaleStatus::Draft)
+                @endcan
+                @can('confirm', $sale)
                     <form method="POST" action="{{ route('sales.confirm', $sale) }}">@csrf
-                        <x-button type="submit"><x-icon name="circle-check" :size="16" /> {{ __('Confirm') }}</x-button>
+                        <x-button type="submit">
+                            <x-icon name="circle-check" :size="16" />
+                            {{ $sale->status === \App\Enums\SaleStatus::Pending ? __('Approve') : __('Confirm') }}
+                        </x-button>
                     </form>
-                @endif
-                @if ($sale->status !== \App\Enums\SaleStatus::Cancelled)
+                @endcan
+                @can('reject', $sale)
+                    <details class="relative">
+                        <summary class="list-none">
+                            <x-button type="button" variant="secondary">{{ __('Reject') }}</x-button>
+                        </summary>
+                        <form method="POST" action="{{ route('sales.reject', $sale) }}" class="absolute right-0 z-10 mt-2 w-72 rounded-xl border border-[#e4ebe6] bg-white p-3 shadow-lg">
+                            @csrf
+                            <label class="ui-label" for="rejection_reason">{{ __('Reason') }}</label>
+                            <textarea id="rejection_reason" name="rejection_reason" rows="3" class="ui-input" required placeholder="{{ __('Why is this sale being sent back?') }}"></textarea>
+                            <div class="mt-2 flex justify-end">
+                                <x-button type="submit" variant="danger" size="sm">{{ __('Send back') }}</x-button>
+                            </div>
+                        </form>
+                    </details>
+                @endcan
+                @can('cancel', $sale)
                     <form method="POST" action="{{ route('sales.cancel', $sale) }}" onsubmit="return confirm('{{ __('Cancel this transaction and restore stock if posted?') }}')">@csrf
                         <x-button type="submit" variant="danger">{{ __('Cancel') }}</x-button>
                     </form>
-                @endif
+                @endcan
             </div>
         </div>
 
         @error('confirm') <x-alert type="danger">{{ $message }}</x-alert> @enderror
         @error('cancel') <x-alert type="danger">{{ $message }}</x-alert> @enderror
         @error('edit') <x-alert type="danger">{{ $message }}</x-alert> @enderror
+        @error('rejection_reason') <x-alert type="danger">{{ $message }}</x-alert> @enderror
 
-        <x-alert type="info">
-            {{ __('Sale amount uses the unit price saved on each line.') }}
-            @if ($sale->inventoryHasBeenPosted())
-                {{ __('Inventory has been posted for this transaction.') }}
-            @else
-                {{ __('Inventory is not posted yet (draft).') }}
-            @endif
-        </x-alert>
+        @if ($sale->status === \App\Enums\SaleStatus::Pending)
+            <x-alert type="warning">{{ __('Waiting for admin approval. Stock is not reduced yet.') }}</x-alert>
+        @elseif ($sale->status === \App\Enums\SaleStatus::Rejected)
+            <x-alert type="danger">
+                {{ __('Rejected') }}{{ $sale->rejection_reason ? ': '.$sale->rejection_reason : '.' }}
+                {{ __('Edit and resubmit for approval.') }}
+            </x-alert>
+        @else
+            <x-alert type="info">
+                {{ __('Sale amount uses the unit price saved on each line.') }}
+                @if ($sale->inventoryHasBeenPosted())
+                    {{ __('Inventory has been posted for this transaction.') }}
+                @else
+                    {{ __('Inventory is not posted yet (draft).') }}
+                @endif
+            </x-alert>
+        @endif
 
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div class="stat-card stat-card-mint"><p class="text-sm font-bold opacity-80">{{ __('Lines') }}</p><p class="mt-2 text-xl font-bold">{{ number_format($sale->items->count()) }}</p></div>
@@ -74,7 +102,7 @@
                                     <p class="text-xs text-ink-muted">{{ $item->product?->sku }}</p>
                                 </x-table.td>
                                 <x-table.td>{{ $item->unit_name ?: $item->product?->unit?->abbreviation ?: '—' }}</x-table.td>
-                                <x-table.td>{{ number_format((float) $item->quantity, 3) }}</x-table.td>
+                                <x-table.td>{{ $item->product?->formatStockBreakdown($item->quantity) ?: \App\Support\QuantityMeasure::formatPlain($item->quantity) }}</x-table.td>
                                 <x-table.td class="font-extrabold">{{ number_format((float) $item->unit_price, 2) }}</x-table.td>
                                 <x-table.td>{{ number_format((float) $item->line_total, 2) }}</x-table.td>
                             </tr>

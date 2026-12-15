@@ -3,13 +3,53 @@
     $locationLocked = $isEdit && $sale->inventoryHasBeenPosted();
     $oldItems = old('items');
     if ($oldItems === null && $isEdit) {
-        $oldItems = $sale->items->map(fn ($item) => [
-            'product_id' => $item->product_id,
-            'quantity' => $item->quantity,
-            'unit_price' => $item->unit_price,
-        ])->values()->all();
+        $oldItems = $sale->items->map(function ($item) use ($products) {
+            $product = $products->firstWhere('id', $item->product_id);
+            $entryUnit = 'unit';
+            $entryQty = $item->quantity;
+            $entryPortion = '';
+            $unitPrice = $item->unit_price;
+
+            if ($product) {
+                $measureOptions = \App\Support\QuantityMeasure::optionsForProduct($product);
+                $preferred = $measureOptions[0] ?? null;
+                $entryUnit = $preferred['key'] ?? ($product->unit?->abbreviation ?: 'unit');
+                $factor = (float) ($preferred['factor'] ?? 1);
+
+                if (\App\Support\QuantityMeasure::isWholeCountMeasure($entryUnit)) {
+                    $breakdown = $product->stockBreakdown($item->quantity);
+                    if ($entryUnit === 'piece' && $breakdown['has_piece']) {
+                        $piecesPer = max(1, (int) $product->pieces_per_carton);
+                        $entryQty = ($breakdown['packs'] * $piecesPer) + $breakdown['pieces'];
+                    } else {
+                        $entryQty = $breakdown['packs'];
+                    }
+                    $entryPortion = bccomp($breakdown['leftover'], '0', 3) > 0
+                        ? \App\Support\QuantityMeasure::formatPlain($breakdown['leftover'])
+                        : '';
+                    if ($factor > 0) {
+                        $unitPrice = bcmul(
+                            number_format((float) $item->unit_price, 4, '.', ''),
+                            number_format($factor, 6, '.', ''),
+                            2,
+                        );
+                    }
+                } else {
+                    $entryQty = \App\Support\QuantityMeasure::formatPlain($item->quantity);
+                }
+            }
+
+            return [
+                'product_id' => $item->product_id,
+                'entry_unit' => $entryUnit,
+                'entry_qty' => $entryQty,
+                'entry_portion_qty' => $entryPortion,
+                'quantity' => $item->quantity,
+                'unit_price' => $unitPrice,
+            ];
+        })->values()->all();
     }
-    $oldItems = $oldItems ?: [['product_id' => '', 'quantity' => 1, 'unit_price' => '']];
+    $oldItems = $oldItems ?: [['product_id' => '', 'entry_qty' => 1, 'entry_portion_qty' => '', 'quantity' => 1, 'unit_price' => '']];
 @endphp
 
 <div
@@ -80,6 +120,12 @@
                 @php
                     $selectedProduct = $products->firstWhere('id', $item['product_id'] ?? null);
                     $selectedStock = $item['product_id'] ?? null ? ($stockMap[$item['product_id']] ?? '0') : '';
+                    $measureOptions = \App\Support\QuantityMeasure::optionsForProduct($selectedProduct);
+                    $selectedMeasure = old("items.$index.entry_unit", $item['entry_unit'] ?? ($measureOptions[0]['key'] ?? 'unit'));
+                    $isPackMeasure = \App\Support\QuantityMeasure::isWholeCountMeasure((string) $selectedMeasure);
+                    $stockLabel = $selectedProduct && $selectedStock !== ''
+                        ? $selectedProduct->formatStockBreakdown($selectedStock)
+                        : ($selectedStock !== '' ? \App\Support\QuantityMeasure::formatPlain($selectedStock) : '');
                 @endphp
                 <div class="sale-line" data-sale-line>
                     <div class="sale-line-field">
@@ -100,6 +146,7 @@
                                     data-piece-price="{{ $piecePriceMap[$product->id] ?? $product->resolvedPieceSellingPrice() ?? '' }}"
                                     data-unit="{{ $product->unit?->abbreviation }}"
                                     data-stock="{{ $stockMap[$product->id] ?? 0 }}"
+                                    data-stock-label="{{ $product->formatStockBreakdown($stockMap[$product->id] ?? 0) }}"
                                     data-pieces-per-carton="{{ $product->pieces_per_carton ?: 1 }}"
                                     data-base-qty-per-piece="{{ $product->base_qty_per_piece ?: 1 }}"
                                     data-pack-name="{{ $product->packName() }}"
@@ -114,7 +161,7 @@
                                     @if ($outOfStock)
                                         — {{ __('Out of stock') }}
                                     @else
-                                        — {{ __('Available stock') }}: {{ number_format($optionStock, 3) }} {{ $product->unit?->abbreviation }}
+                                        — {{ __('Available stock') }}: {{ $product->formatStockBreakdown($optionStock) }}
                                         @if (! empty($optionPrice))
                                             — {{ number_format((float) $optionPrice, 2) }}/{{ $product->unit?->abbreviation }}
                                         @endif
@@ -127,10 +174,6 @@
                     <div class="sale-line-field">
                         <label class="sale-line-label">{{ __('Sell as') }}</label>
                         <select name="items[{{ $index }}][entry_unit]" class="ui-input" data-sale-measure>
-                            @php
-                                $measureOptions = \App\Support\QuantityMeasure::optionsForProduct($selectedProduct);
-                                $selectedMeasure = old("items.$index.entry_unit", $item['entry_unit'] ?? ($measureOptions[0]['key'] ?? 'unit'));
-                            @endphp
                             @foreach ($measureOptions as $option)
                                 <option value="{{ $option['key'] }}" data-factor="{{ $option['factor'] }}" @selected($selectedMeasure === $option['key'])>
                                     {{ __($option['label']) }}
@@ -140,27 +183,41 @@
                         <p class="sale-line-meta">&nbsp;</p>
                     </div>
                     <div class="sale-line-field">
-                        <label class="sale-line-label">{{ __('Qty') }}</label>
+                        <label class="sale-line-label" data-sale-qty-label>{{ __('Qty') }}</label>
+                        <input
+                            type="number"
+                            step="{{ $isPackMeasure ? '1' : '0.001' }}"
+                            min="{{ $isPackMeasure ? '0' : '0.001' }}"
+                            inputmode="{{ $isPackMeasure ? 'numeric' : 'decimal' }}"
+                            name="items[{{ $index }}][entry_qty]"
+                            value="{{ $item['entry_qty'] ?? 1 }}"
+                            class="ui-input"
+                            data-sale-entry-qty
+                            {{ $isPackMeasure ? '' : 'required' }}
+                        >
+                        <p class="sale-line-meta" data-sale-qty-meta>&nbsp;</p>
+                    </div>
+                    <div class="sale-line-field" data-sale-portion-wrap @if (! $isPackMeasure) hidden @endif>
+                        <label class="sale-line-label" data-sale-portion-label>{{ __('Portion') }}</label>
                         <input
                             type="number"
                             step="0.001"
-                            min="0.001"
-                            name="items[{{ $index }}][entry_qty]"
-                            value="{{ $item['entry_qty'] ?? $item['quantity'] ?? 1 }}"
+                            min="0"
+                            inputmode="decimal"
+                            name="items[{{ $index }}][entry_portion_qty]"
+                            value="{{ $item['entry_portion_qty'] ?? '' }}"
                             class="ui-input"
-                            data-sale-entry-qty
-                            required
+                            data-sale-portion-qty
+                            placeholder="0"
                         >
-                        <p class="sale-line-meta">&nbsp;</p>
+                        <p class="sale-line-meta" data-sale-portion-meta>{{ __('Optional leftover') }}</p>
                     </div>
                     <div class="sale-line-field">
                         <label class="sale-line-label">{{ __('Stock qty') }}</label>
                         <input
-                            type="number"
-                            step="0.001"
-                            min="0.001"
+                            type="text"
                             name="items[{{ $index }}][quantity]"
-                            value="{{ $item['quantity'] ?? 1 }}"
+                            value="{{ isset($item['quantity']) ? \App\Support\QuantityMeasure::formatPlain($item['quantity']) : '' }}"
                             class="ui-input bg-white font-bold"
                             data-sale-qty
                             data-sale-base-unit="{{ $selectedProduct?->unit?->abbreviation ?? '' }}"
@@ -171,7 +228,7 @@
                     </div>
                     <div class="sale-line-field">
                         <label class="sale-line-label">{{ __('Available stock') }}</label>
-                        <input type="text" class="ui-input bg-white font-bold text-brand-700" data-sale-stock readonly value="{{ $selectedStock !== '' ? number_format((float) $selectedStock, 3) : '' }}">
+                        <input type="text" class="ui-input bg-white font-bold text-brand-700" data-sale-stock readonly value="{{ $stockLabel }}">
                         <p class="sale-line-meta">{{ __('Must be greater than 0 to sell') }}</p>
                     </div>
                     <div class="sale-line-field">
@@ -202,14 +259,20 @@
 
     <x-form.textarea name="notes" :label="__('Notes')" :value="old('notes', $sale->notes ?? '')" rows="2" />
 
-    <label class="flex items-center gap-2 text-sm font-semibold text-ink">
-        <input
-            type="checkbox"
-            name="confirm"
-            value="1"
-            @checked(old('confirm', ! $isEdit || ($sale->inventoryHasBeenPosted() ?? false)))
-            class="rounded border-sidebar-border"
-        >
-        {{ __('Post inventory with this sale (all lines together; blocked if stock is short)') }}
-    </label>
+    @if ($actorMustAwaitApproval ?? false)
+        <div class="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm font-semibold text-sky-950">
+            {{ __('This sale will wait for admin approval. Stock is reduced only after approval.') }}
+        </div>
+    @else
+        <label class="flex items-center gap-2 text-sm font-semibold text-ink">
+            <input
+                type="checkbox"
+                name="confirm"
+                value="1"
+                @checked(old('confirm', ! $isEdit || ($sale->inventoryHasBeenPosted() ?? false)))
+                class="rounded border-sidebar-border"
+            >
+            {{ __('Post inventory with this sale (all lines together; blocked if stock is short)') }}
+        </label>
+    @endif
 </div>

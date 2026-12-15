@@ -23,19 +23,28 @@ class StoreSaleRequest extends FormRequest
             $productId = (int) ($item['product_id'] ?? 0);
             $entryQty = $item['entry_qty'] ?? null;
             $entryUnit = $item['entry_unit'] ?? null;
+            $portionQty = $item['entry_portion_qty'] ?? null;
             $product = $productId
                 ? Product::query()->with('unit')->find($productId)
                 : null;
 
-            if ($product && filled($entryQty) && filled($entryUnit)) {
+            if ($product && filled($entryUnit) && (filled($entryQty) || filled($portionQty))) {
                 $measure = (string) $entryUnit;
-                $item['quantity'] = QuantityMeasure::toBaseQuantityForProduct(
-                    $entryQty,
+
+                if (QuantityMeasure::isWholeCountMeasure($measure) && filled($entryQty)) {
+                    $entryQty = (int) round((float) $entryQty);
+                    $item['entry_qty'] = $entryQty;
+                }
+
+                $item['quantity'] = QuantityMeasure::toBaseQuantityWithPortion(
+                    $entryQty ?? 0,
                     $measure,
+                    $portionQty,
                     $product,
                 );
 
                 // Form unit_price is for the selected sell unit (kg / bottle / bosta).
+                // Portion (loose kg/L) is billed at the same rate per base unit.
                 // Store sale lines as price per base stock unit.
                 if (array_key_exists('unit_price', $item) && filled($item['unit_price'])) {
                     $factor = QuantityMeasure::factor(
@@ -44,9 +53,25 @@ class StoreSaleRequest extends FormRequest
                         (float) $product->pieces_per_carton,
                         (float) $product->base_qty_per_piece,
                     );
-                    if ($factor > 0 && abs($factor - 1.0) > 0.0000001) {
+                    $formPrice = number_format((float) $item['unit_price'], 4, '.', '');
+                    $portion = number_format(max(0, (float) ($portionQty ?? 0)), 3, '.', '');
+                    $hasPortion = QuantityMeasure::isWholeCountMeasure($measure)
+                        && bccomp($portion, '0', 3) > 0;
+
+                    if ($hasPortion && $factor > 0) {
+                        $packQty = (string) max(0, (int) round((float) ($entryQty ?? 0)));
+                        $packTotal = bcmul($packQty, $formPrice, 4);
+                        $perBase = bcdiv($formPrice, number_format($factor, 6, '.', ''), 6);
+                        $portionTotal = bcmul($portion, $perBase, 4);
+                        $lineTotal = bcadd($packTotal, $portionTotal, 4);
+                        $qty = $item['quantity'];
+
+                        $item['unit_price'] = bccomp($qty, '0', 3) > 0
+                            ? bcdiv($lineTotal, $qty, 4)
+                            : $perBase;
+                    } elseif ($factor > 0 && abs($factor - 1.0) > 0.0000001) {
                         $item['unit_price'] = bcdiv(
-                            number_format((float) $item['unit_price'], 4, '.', ''),
+                            $formPrice,
                             number_format($factor, 6, '.', ''),
                             4,
                         );
@@ -80,7 +105,8 @@ class StoreSaleRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'distinct', 'exists:products,id'],
             'items.*.entry_unit' => ['nullable', 'string', 'max:30'],
-            'items.*.entry_qty' => ['nullable', 'numeric', 'gt:0'],
+            'items.*.entry_qty' => ['nullable', 'numeric', 'min:0'],
+            'items.*.entry_portion_qty' => ['nullable', 'numeric', 'min:0'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
             'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
         ];
@@ -105,6 +131,20 @@ class StoreSaleRequest extends FormRequest
 
                 if ($validCount !== $workerIds->count()) {
                     $validator->errors()->add('worker_ids', 'Select workers from the chosen location only.');
+                }
+            }
+
+            foreach ($this->input('items', []) as $index => $item) {
+                $entryQty = (float) ($item['entry_qty'] ?? 0);
+                $portionQty = (float) ($item['entry_portion_qty'] ?? 0);
+                $measure = (string) ($item['entry_unit'] ?? '');
+
+                if (QuantityMeasure::isWholeCountMeasure($measure)) {
+                    if ($entryQty <= 0 && $portionQty <= 0) {
+                        $validator->errors()->add("items.$index.entry_qty", __('Enter pack quantity and/or portion.'));
+                    }
+                } elseif ($entryQty <= 0) {
+                    $validator->errors()->add("items.$index.entry_qty", __('Enter a quantity greater than 0.'));
                 }
             }
         });

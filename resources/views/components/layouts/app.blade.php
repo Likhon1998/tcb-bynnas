@@ -9,6 +9,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="csrf-refresh-url" content="{{ route('csrf.token') }}">
     <meta name="theme-color" content="#00471b">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,6 +50,9 @@
             selectLocationFirst: @json(__('Select a location first. Products without stock at that location cannot be sold.')),
             perPack: @json(__('Per')),
             perStockUnit: @json(__('Per stock unit')),
+            portion: @json(__('Portion')),
+            optionalLeftover: @json(__('Optional leftover')),
+            qty: @json(__('Qty')),
         };
     </script>
     <script>
@@ -68,6 +72,14 @@
             ])
 
             <main class="app-page-body">
+                @if (session('warning'))
+                    <div class="mb-3">
+                        <x-alert type="warning" :dismissible="true">
+                            {{ session('warning') }}
+                        </x-alert>
+                    </div>
+                @endif
+
                 @if (session('status'))
                     <div class="mb-3">
                         <x-alert type="success" :dismissible="true">

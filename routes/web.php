@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AppAlertController;
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\CsrfTokenController;
 use App\Http\Controllers\DailyExpenseController;
 use App\Http\Controllers\DailySummaryController;
 use App\Http\Controllers\DashboardController;
@@ -27,6 +28,8 @@ use App\Http\Controllers\WorkerController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
+
+Route::get('/csrf-token', CsrfTokenController::class)->name('csrf.token');
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/alerts/read', [AppAlertController::class, 'markRead'])
@@ -142,6 +145,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('sales/{sale}/edit', [SaleController::class, 'edit'])->name('sales.edit');
         Route::put('sales/{sale}', [SaleController::class, 'update'])->name('sales.update');
         Route::post('sales/{sale}/confirm', [SaleController::class, 'confirm'])->name('sales.confirm');
+        Route::post('sales/{sale}/reject', [SaleController::class, 'reject'])->name('sales.reject');
         Route::post('sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
         Route::get('sales/{sale}/print', [SaleController::class, 'print'])->name('sales.print');
         Route::get('sales/{sale}/pdf', [SaleController::class, 'exportPdf'])->name('sales.export.pdf');

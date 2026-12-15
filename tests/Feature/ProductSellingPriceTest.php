@@ -226,4 +226,131 @@ class ProductSellingPriceTest extends TestCase
         $this->assertSame('150.0000', number_format((float) $item->unit_price, 4, '.', ''));
         $this->assertSame('300.00', number_format((float) $sale->total_amount, 2, '.', ''));
     }
+
+    public function test_whole_bosta_count_converts_without_decimal_drift(): void
+    {
+        $user = User::factory()->create();
+        $unit = ProductUnit::factory()->create([
+            'name' => 'Kilogram',
+            'abbreviation' => 'kg',
+        ]);
+        $location = Location::factory()->create(['is_active' => true]);
+        $product = Product::factory()->create([
+            'product_unit_id' => $unit->id,
+            'pack_name' => 'Bosta',
+            'piece_name' => 'Bosta',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+            'default_selling_price' => 70,
+            'default_pack_selling_price' => 3500,
+        ]);
+
+        app(StockAdjustmentService::class)->recordOpeningStock($location->id, [
+            ['product_id' => $product->id, 'quantity' => 10000],
+        ], $user);
+
+        $this->actingAs($user)->post(route('sales.store'), [
+            'location_id' => $location->id,
+            'sale_date' => now()->toDateString(),
+            'transaction_type' => SaleTransactionType::Sale->value,
+            'confirm' => '1',
+            'items' => [[
+                'product_id' => $product->id,
+                'entry_unit' => 'ctn',
+                'entry_qty' => 166,
+                'unit_price' => 3500,
+            ]],
+        ])->assertRedirect();
+
+        $sale = \App\Models\Sale::query()->latest('id')->firstOrFail();
+        $item = $sale->items()->firstOrFail();
+
+        $this->assertSame('8300.000', number_format((float) $item->quantity, 3, '.', ''));
+        $loaded = $product->fresh()->load('unit');
+        $this->assertSame('166 '.__('Bosta').' · 8300 kg', $loaded->formatStockBreakdown($item->quantity));
+        $this->assertSame('166 '.__('Bosta'), $loaded->stockDisplay($item->quantity)['primary']);
+        $this->assertSame('581000.00', number_format((float) $sale->total_amount, 2, '.', ''));
+    }
+
+    public function test_piece_product_catalog_list_shows_pack_selling_price(): void
+    {
+        $user = User::factory()->create();
+        $category = ProductCategory::factory()->create(['name' => 'soap']);
+        $unit = ProductUnit::factory()->create([
+            'name' => 'Piece',
+            'abbreviation' => 'pis',
+        ]);
+
+        $product = Product::factory()->create([
+            'name' => 'VIM BAR',
+            'sku' => 'PRD-VIM-BAR',
+            'product_category_id' => $category->id,
+            'product_unit_id' => $unit->id,
+            'pack_name' => 'Carton',
+            'piece_name' => 'Piece',
+            'pieces_per_carton' => 109,
+            'base_qty_per_piece' => 1,
+            'default_selling_price' => 0,
+            'default_pack_selling_price' => 25,
+            'is_active' => true,
+        ])->load('unit');
+
+        $this->assertSame('25.00', $product->resolvedPrimarySellPrice());
+        $this->assertSame('25.00', $product->catalogSellPriceDisplay());
+        $this->assertSame('25.00', app(PricingService::class)->resolvedSellingPrice(
+            Location::factory()->create(['is_active' => true])->id,
+            $product->id,
+        ));
+
+        $this->actingAs($user)
+            ->get(route('products.index'))
+            ->assertOk()
+            ->assertSee('VIM BAR')
+            ->assertSee('25.00')
+            ->assertDontSee('>0.00</', false);
+    }
+
+    public function test_sale_accepts_bosta_plus_portion_kg(): void
+    {
+        $user = User::factory()->create();
+        $unit = ProductUnit::factory()->create([
+            'name' => 'Kilogram',
+            'abbreviation' => 'kg',
+        ]);
+        $location = Location::factory()->create(['is_active' => true]);
+        $product = Product::factory()->create([
+            'product_unit_id' => $unit->id,
+            'pack_name' => 'Bosta',
+            'piece_name' => 'Bosta',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+            'default_selling_price' => 70,
+            'default_pack_selling_price' => 3500,
+        ]);
+
+        app(StockAdjustmentService::class)->recordOpeningStock($location->id, [
+            ['product_id' => $product->id, 'quantity' => 500],
+        ], $user);
+
+        $this->actingAs($user)->post(route('sales.store'), [
+            'location_id' => $location->id,
+            'sale_date' => now()->toDateString(),
+            'transaction_type' => SaleTransactionType::Sale->value,
+            'confirm' => '1',
+            'items' => [[
+                'product_id' => $product->id,
+                'entry_unit' => 'ctn',
+                'entry_qty' => 5,
+                'entry_portion_qty' => 20,
+                'unit_price' => 3500,
+            ]],
+        ])->assertRedirect();
+
+        $sale = \App\Models\Sale::query()->latest('id')->firstOrFail();
+        $item = $sale->items()->firstOrFail();
+
+        $this->assertSame('270.000', number_format((float) $item->quantity, 3, '.', ''));
+        $this->assertSame('5 '.__('Bosta').' + 20 kg · 270 kg', $product->fresh()->load('unit')->formatStockBreakdown($item->quantity));
+        $this->assertSame('18900.00', number_format((float) $sale->total_amount, 2, '.', ''));
+    }
 }

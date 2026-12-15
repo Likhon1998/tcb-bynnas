@@ -280,6 +280,40 @@ class InventoryManagementTest extends TestCase
             ->assertViewIs('inventory.ledger');
     }
 
+    public function test_opening_stock_accepts_bosta_pack_and_portion(): void
+    {
+        $user = User::factory()->create();
+        $location = Location::factory()->create(['name' => 'Depot']);
+        $unit = \App\Models\ProductUnit::factory()->create([
+            'name' => 'Kilogram',
+            'abbreviation' => 'kg',
+        ]);
+        $product = Product::factory()->create([
+            'name' => 'Atta',
+            'product_unit_id' => $unit->id,
+            'pack_name' => 'Bosta',
+            'pieces_per_carton' => 1,
+            'base_qty_per_piece' => 50,
+        ]);
+
+        $this->actingAs($user)->post(route('inventory.opening.store'), [
+            'location_id' => $location->id,
+            'adjustment_date' => now()->toDateString(),
+            'items' => [[
+                'product_id' => $product->id,
+                'entry_unit' => 'ctn',
+                'entry_qty' => 5,
+                'entry_portion_qty' => 20,
+            ]],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('location_inventories', [
+            'location_id' => $location->id,
+            'product_id' => $product->id,
+            'quantity_on_hand' => 270,
+        ]);
+    }
+
     public function test_stock_adjustment_http_creates_ledger_entry(): void
     {
         $user = User::factory()->create();

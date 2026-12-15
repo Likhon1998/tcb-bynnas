@@ -52,7 +52,7 @@
     class="shipment-form-body"
     data-shipment-form
     data-products='@json($productOptions)'
-    data-pack-qty-label="{{ __('How many :pack arrived?') }}"
+    data-pack-qty-label="{{ __(':pack') }}"
 >
     {{-- Step 1: Chalan header --}}
     <section class="shipment-block" data-step="1">
@@ -109,14 +109,10 @@
                 <x-form.input
                     name="driver_phone"
                     type="tel"
-                    inputmode="numeric"
                     autocomplete="tel"
-                    maxlength="11"
-                    pattern="01[3-9][0-9]{8}"
-                    data-mobile-input
                     :label="__('Driver Mobile')"
                     :value="old('driver_phone', $shipment->driver_phone ?? '')"
-                    :placeholder="__('01XXXXXXXXX')"
+                    :placeholder="__('Phone / contact number')"
                 />
                 <x-form.input
                     name="vehicle_registration"
@@ -167,15 +163,17 @@
             @foreach ($oldItems as $index => $item)
                 @php
                     $selectedProduct = $products->firstWhere('id', $item['product_id'] ?? null);
-                    $packFactor = $selectedProduct
-                        ? max(1, (int) $selectedProduct->pieces_per_carton) * max(0.001, (float) $selectedProduct->base_qty_per_piece)
-                        : 1;
-                    $entryQty = $item['entry_qty'] ?? (
-                        isset($item['received_quantity']) && $packFactor > 0
-                            ? round(((float) $item['received_quantity']) / $packFactor, 3)
+                    $packEntry = $selectedProduct && isset($item['received_quantity']) && ! isset($item['entry_qty'])
+                        ? $selectedProduct->packEntryFromBase($item['received_quantity'])
+                        : null;
+                    $entryQty = $item['entry_qty'] ?? ($packEntry['packs'] ?? '');
+                    $entryPortion = $item['entry_portion_qty'] ?? (
+                        $packEntry && bccomp($packEntry['portion_raw'], '0', 3) > 0
+                            ? $packEntry['portion']
                             : ''
                     );
                     $packLabel = $selectedProduct?->packName() ?: __('Pack');
+                    $unitLabel = $selectedProduct?->unit?->abbreviation ?: __('unit');
                 @endphp
                 <article class="receive-row" data-product-row>
                     <div class="receive-row-index" aria-hidden="true">{{ $index + 1 }}</div>
@@ -203,6 +201,9 @@
                                         </option>
                                     @endforeach
                                 </select>
+                                <p class="receive-field-meta receive-pack-hint" data-pack-summary-display>
+                                    {{ $selectedProduct?->packSummary() ?: __('Select a product') }}
+                                </p>
                                 @error("items.$index.product_id")
                                     <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                 @enderror
@@ -222,6 +223,7 @@
                                     data-expiry-input
                                     @if ($selectedProduct?->tracks_expiry) required @endif
                                 >
+                                <p class="receive-field-meta" aria-hidden="true"></p>
                                 @error("items.$index.expires_on")
                                     <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                 @enderror
@@ -229,39 +231,57 @@
 
                             <div class="receive-field receive-field-qty">
                                 <label class="ui-label" data-pack-qty-label>
-                                    {{ __('How many :pack arrived?', ['pack' => $packLabel]) }}
+                                    {{ __(':pack', ['pack' => $packLabel]) }}
                                     <span class="text-red-500">*</span>
                                 </label>
                                 <input
                                     type="number"
                                     step="1"
-                                    min="0.001"
+                                    min="0"
+                                    inputmode="numeric"
                                     name="items[{{ $index }}][entry_qty]"
                                     value="{{ $entryQty }}"
                                     class="ui-input receive-qty-input receive-control"
                                     data-receive-entry-qty
                                     placeholder="0"
-                                    required
                                 >
+                                <p class="receive-field-meta" aria-hidden="true"></p>
                                 <input type="hidden" name="items[{{ $index }}][entry_unit]" value="ctn" data-receive-measure-key>
                                 <input type="hidden" name="items[{{ $index }}][expected_quantity]" value="{{ $item['expected_quantity'] ?? $item['received_quantity'] ?? '' }}" data-expected-qty>
-                                    <input type="hidden" name="items[{{ $index }}][received_quantity]" value="{{ $item['received_quantity'] ?? '' }}" data-receive-base-qty>
+                                <input type="hidden" name="items[{{ $index }}][received_quantity]" value="{{ $item['received_quantity'] ?? '' }}" data-receive-base-qty>
                                 <input type="hidden" name="items[{{ $index }}][unit_cost]" value="{{ $item['unit_cost'] ?? '' }}" data-unit-cost>
                                 <input type="hidden" name="items[{{ $index }}][notes]" value="{{ $item['notes'] ?? '' }}">
+                            </div>
+
+                            <div class="receive-field receive-field-portion">
+                                <label class="ui-label" data-receive-portion-label>
+                                    {{ __('Portion (:unit)', ['unit' => $unitLabel]) }}
+                                </label>
+                                <input
+                                    type="number"
+                                    step="0.001"
+                                    min="0"
+                                    inputmode="decimal"
+                                    name="items[{{ $index }}][entry_portion_qty]"
+                                    value="{{ $entryPortion }}"
+                                    class="ui-input receive-control"
+                                    data-receive-portion-qty
+                                    placeholder="0"
+                                    title="{{ __('Optional leftover') }}"
+                                >
+                                <p class="receive-field-meta" aria-hidden="true"></p>
                             </div>
 
                             <div class="receive-field receive-field-result">
                                 <label class="ui-label">{{ __('Stock will add') }}</label>
                                 @include('shipments._receive-result', [
                                     'entryQty' => $entryQty,
+                                    'entryPortion' => $entryPortion,
                                     'selectedProduct' => $selectedProduct,
                                 ])
+                                <p class="receive-field-meta" aria-hidden="true"></p>
                             </div>
                         </div>
-
-                        <p class="receive-pack-hint" data-pack-summary-display>
-                            {{ $selectedProduct?->packSummary() ?: __('Select a product') }}
-                        </p>
                     </div>
 
                     <button type="button" class="receive-row-remove" data-remove-product-row title="{{ __('Remove') }}">
@@ -361,29 +381,37 @@
                             </option>
                         @endforeach
                     </select>
+                    <p class="receive-field-meta receive-pack-hint" data-pack-summary-display>{{ __('Select a product') }}</p>
                 </div>
                 <div class="receive-field receive-field-expiry" data-expiry-field style="display:none">
                     <label class="ui-label">{{ __('Expiry date') }} <span class="text-red-500">*</span></label>
                     <input type="date" name="items[__INDEX__][expires_on]" class="ui-input receive-control" data-expiry-input>
+                    <p class="receive-field-meta" aria-hidden="true"></p>
                 </div>
                 <div class="receive-field receive-field-qty">
                     <label class="ui-label" data-pack-qty-label>
-                        {{ __('How many :pack arrived?', ['pack' => __('Pack')]) }}
+                        {{ __(':pack', ['pack' => __('Pack')]) }}
                         <span class="text-red-500">*</span>
                     </label>
-                    <input type="number" step="1" min="0.001" name="items[__INDEX__][entry_qty]" class="ui-input receive-qty-input receive-control" data-receive-entry-qty placeholder="0" required>
+                    <input type="number" step="1" min="0" inputmode="numeric" name="items[__INDEX__][entry_qty]" class="ui-input receive-qty-input receive-control" data-receive-entry-qty placeholder="0">
+                    <p class="receive-field-meta" aria-hidden="true"></p>
                     <input type="hidden" name="items[__INDEX__][entry_unit]" value="ctn" data-receive-measure-key>
                     <input type="hidden" name="items[__INDEX__][expected_quantity]" data-expected-qty>
                     <input type="hidden" name="items[__INDEX__][received_quantity]" data-receive-base-qty>
                     <input type="hidden" name="items[__INDEX__][unit_cost]" data-unit-cost>
                     <input type="hidden" name="items[__INDEX__][notes]" value="">
                 </div>
+                <div class="receive-field receive-field-portion">
+                    <label class="ui-label" data-receive-portion-label>{{ __('Portion') }}</label>
+                    <input type="number" step="0.001" min="0" inputmode="decimal" name="items[__INDEX__][entry_portion_qty]" class="ui-input receive-control" data-receive-portion-qty placeholder="0" title="{{ __('Optional leftover') }}">
+                    <p class="receive-field-meta" aria-hidden="true"></p>
+                </div>
                 <div class="receive-field receive-field-result">
                     <label class="ui-label">{{ __('Stock will add') }}</label>
                     @include('shipments._receive-result')
+                    <p class="receive-field-meta" aria-hidden="true"></p>
                 </div>
             </div>
-            <p class="receive-pack-hint" data-pack-summary-display>{{ __('Select a product') }}</p>
         </div>
         <button type="button" class="receive-row-remove" data-remove-product-row title="{{ __('Remove') }}">
             <x-icon name="trash-2" :size="15" />

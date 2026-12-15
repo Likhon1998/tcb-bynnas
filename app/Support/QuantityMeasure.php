@@ -112,15 +112,22 @@ final class QuantityMeasure
 
         return match ($measureKey) {
             'g', 'ml' => 0.001,
-            'kg', 'l', 'bottle_1' => 1.0,
-            'bottle_0.5' => 0.5,
-            'bottle_2' => 2.0,
-            'bottle_2.5' => 2.5,
-            'bottle_5' => 5.0,
+            'kg', 'l' => 1.0,
             'piece', 'pc', 'pcs' => $perPiece,
             'ctn', 'carton' => $pieces * $perPiece,
             default => 1.0,
         };
+    }
+
+    /** Outer pack key used when receiving chalan / posting opening stock. */
+    public static function receiveMeasureKey(): string
+    {
+        return 'ctn';
+    }
+
+    public static function isWholeCountMeasure(string $measureKey): bool
+    {
+        return in_array(self::normalize($measureKey), ['ctn', 'carton', 'piece', 'pc', 'pcs'], true);
     }
 
     public static function toBaseQuantity(
@@ -130,11 +137,19 @@ final class QuantityMeasure
         ?float $piecesPerCarton = null,
         ?float $baseQtyPerPiece = null,
     ): string {
-        $qty = (float) $entryQty;
         $factor = self::factor($measureKey, $baseUnit, $piecesPerCarton, $baseQtyPerPiece);
-        $base = $qty * $factor;
+        $factorStr = number_format($factor, 6, '.', '');
 
-        return number_format($base, 3, '.', '');
+        // Pack / piece counts are whole numbers — avoid float drift (e.g. 166 bosta).
+        if (self::isWholeCountMeasure($measureKey)) {
+            $qty = (string) max(0, (int) round((float) $entryQty));
+
+            return bcmul($qty, $factorStr, 3);
+        }
+
+        $qty = number_format(max(0, (float) $entryQty), 3, '.', '');
+
+        return bcmul($qty, $factorStr, 3);
     }
 
     public static function toBaseQuantityForProduct(float|int|string $entryQty, string $measureKey, ?Product $product): string
@@ -148,9 +163,44 @@ final class QuantityMeasure
         );
     }
 
+    /**
+     * Pack/piece entry plus optional loose portion in the product base unit (kg/L).
+     */
+    public static function toBaseQuantityWithPortion(
+        float|int|string $entryQty,
+        string $measureKey,
+        float|int|string|null $portionQty,
+        ?Product $product,
+    ): string {
+        $base = self::toBaseQuantityForProduct($entryQty, $measureKey, $product);
+        $portion = number_format(max(0, (float) ($portionQty ?? 0)), 3, '.', '');
+
+        if (bccomp($portion, '0', 3) <= 0 || ! self::isWholeCountMeasure($measureKey)) {
+            return $base;
+        }
+
+        return bcadd($base, $portion, 3);
+    }
+
+    /** Trim trailing zeros: 20.000 → 20, 20.500 → 20.5 */
+    public static function formatPlain(float|int|string $qty, int $decimals = 3): string
+    {
+        $formatted = number_format((float) $qty, $decimals, '.', '');
+
+        return rtrim(rtrim($formatted, '0'), '.') ?: '0';
+    }
+
     public static function normalize(?string $unit): string
     {
         return strtolower(trim((string) $unit));
+    }
+
+    /** Piece, pc, pis and the same idea in Bangla — a counted item, not a weight. */
+    public static function isCountUnit(?string $unit): bool
+    {
+        return in_array(self::normalize($unit), [
+            'pc', 'pcs', 'pis', 'pics', 'piece', 'pieces', 'picses', 'পিস',
+        ], true);
     }
 
     /**
