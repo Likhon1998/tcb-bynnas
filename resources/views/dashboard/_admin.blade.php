@@ -9,15 +9,6 @@
             <p class="text-[11px] font-medium text-ink-muted">{{ __('Live operations across all locations') }}</p>
         </div>
 
-        @foreach (($dashboard['alerts'] ?? []) as $alert)
-            <x-alert :type="$alert['type']">
-                <strong class="font-extrabold">{{ $alert['title'] }}</strong>
-                <span class="mx-1">·</span>
-                {{ $alert['body'] }}
-                <a href="{{ $alert['url'] }}" class="ml-1 font-extrabold underline">{{ __('Open') }}</a>
-            </x-alert>
-        @endforeach
-
         <section class="dash-sales-today" aria-label="{{ __("Today's net after expenses") }}">
             <div class="dash-sales-today-main">
                 <p class="dash-sales-today-kicker">{{ __('Today') }} · {{ \Carbon\Carbon::parse($dashboard['date'])->translatedFormat('d M Y') }}</p>

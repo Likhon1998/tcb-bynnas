@@ -41,10 +41,11 @@
     $isCartonMode = $isCartonPack && in_array($cartonPacking, ['packets', 'bottles', 'pieces'], true);
     $unitIsCount = \App\Support\QuantityMeasure::isCountUnit($packUnitValue);
     $isPiecePack = in_array($packNameValue, ['Piece', __('Piece')], true)
-        || in_array(mb_strtolower((string) $packNameValue), ['piece', 'pc', 'পিস'], true);
-    // Soap and other counted items: 1 piece is already 1 piece. Don't ask "1 piece = piece".
-    $isSimplePieceCount = ! $isCartonMode && $isPiecePack && $unitIsCount;
-    $isPieceCartonCount = $isCartonMode && $cartonPacking === 'pieces' && $unitIsCount;
+        || in_array(mb_strtolower((string) $packNameValue), ['piece', 'pc', 'pcs', 'pis', 'পিস'], true);
+    // Soap and other counted items: pack type Piece means 1 sell unit = 1 stock unit.
+    // Hide the tautology "1 piece = piece" even before base unit is chosen.
+    $isSimplePieceCount = ! $isCartonMode && $isPiecePack;
+    $isPieceCartonCount = $isCartonMode && $cartonPacking === 'pieces';
     $packOptions = [
         'Bosta' => __('Bosta'),
         'Packet' => __('Packet'),
@@ -391,11 +392,13 @@
                     </div>
                 </div>
 
-                <div data-simple-fields @class(['hidden' => $isCartonMode])>
+                <div data-simple-fields @class(['hidden' => $isCartonMode || $isSimplePieceCount])>
                     <div data-simple-qty-wrap>
                         <label for="base_qty_per_piece_simple" class="ui-label" data-simple-qty-label>
-                            {{ __('1 :pack = :unit', ['pack' => $packOptions[$packNameValue] ?? $packNameValue, 'unit' => $packUnitValue]) }}
-                            <span class="text-red-500">*</span>
+                            @unless ($isSimplePieceCount)
+                                {{ __('1 :pack = :unit', ['pack' => $packOptions[$packNameValue] ?? $packNameValue, 'unit' => $packUnitValue]) }}
+                                <span class="text-red-500">*</span>
+                            @endunless
                         </label>
                         <input
                             id="base_qty_per_piece_simple"

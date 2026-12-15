@@ -60,7 +60,10 @@ class LocationController extends Controller
             request: $request,
         );
 
-        $wantsJson = $request->expectsJson() || $request->wantsJson() || $request->ajax();
+        $wantsJson = $request->expectsJson()
+            || $request->wantsJson()
+            || $request->ajax()
+            || $request->boolean('_wants_json');
 
         if ($wantsJson) {
             return response()->json([

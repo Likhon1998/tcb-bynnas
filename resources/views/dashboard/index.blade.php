@@ -72,15 +72,6 @@
 @endphp
 
 <x-layouts.app :title="__('Dashboard')" :subtitle="$pageSubtitle">
-    @foreach (($dashboard['alerts'] ?? []) as $alert)
-        <x-alert :type="$alert['type']" class="mb-2.5">
-            <strong class="font-extrabold">{{ $alert['title'] }}</strong>
-            <span class="mx-1">·</span>
-            {{ $alert['body'] }}
-            <a href="{{ $alert['url'] }}" class="ml-1 font-extrabold underline">{{ __('Open') }}</a>
-        </x-alert>
-    @endforeach
-
     @if ($isBranchView)
         @include('dashboard._manager')
     @else

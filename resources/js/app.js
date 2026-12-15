@@ -1950,7 +1950,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     || (target === 'l' && ['l', 'lt', 'ltr'].includes(value))
                     || (target === 'pc' && ['pc', 'pcs', 'pis', 'pics', 'piece', 'pieces', 'picses', 'পিস'].includes(value));
             });
-            if (option) {
+            if (option && String(unitSelect.value) !== String(option.value)) {
                 unitSelect.value = option.value;
                 unitSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
@@ -2000,9 +2000,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const packingNow = cartonPacking();
             const unitNow = currentUnit();
             const packNow = String(currentPack()).toLowerCase();
+            const isPiecePackName = ['piece', 'pc', 'pcs', 'pis', 'পিস'].includes(packNow);
             const countUnit = isCountUnit(unitNow);
-            const simplePieceCount = !carton && packNow === 'piece' && countUnit;
-            const pieceCartonCount = carton && packingNow === 'pieces' && countUnit;
+            // Soap / shop piece: hide "1 piece = piece" whenever pack type is Piece.
+            const simplePieceCount = !carton && isPiecePackName;
+            // Inside-carton "pieces" (soap etc.): each piece is 1 stock unit — no "1 piece = piece".
+            const pieceCartonCount = carton && packingNow === 'pieces';
 
             if (pieceCartonCount && qtyCarton) {
                 qtyCarton.value = '1';
@@ -2033,11 +2036,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const qtyLabel = Number.isInteger(qty) ? String(qty) : String(Number(qty.toFixed(3)));
 
             sizeSlot?.classList.toggle('hidden', simplePieceCount);
+            if (simpleQtyLabel) {
+                if (simplePieceCount) {
+                    simpleQtyLabel.textContent = '';
+                } else {
+                    simpleQtyLabel.innerHTML = `${fillTemplate(labelSimpleQty, { unit, pack: packLabel })} <span class="text-red-500">*</span>`;
+                }
+            }
             if (previewSub) {
                 previewSub.textContent = simplePieceCount ? noteSimplePiece : defaultPreviewSub;
-            }
-            if (simpleQtyLabel && !simplePieceCount) {
-                simpleQtyLabel.innerHTML = `${fillTemplate(labelSimpleQty, { unit, pack: packLabel })} <span class="text-red-500">*</span>`;
             }
 
             const packing = cartonPacking();
@@ -2414,13 +2421,29 @@ document.addEventListener('DOMContentLoaded', () => {
                     target.add(option);
                 } else {
                     option.text = label;
+                    option.selected = true;
                     Object.entries(attrs).forEach(([key, attrValue]) => {
                         option.setAttribute(key, attrValue);
                     });
                 }
 
                 target.value = id;
+                if (target.value !== id) {
+                    option.selected = true;
+                    target.selectedIndex = option.index;
+                }
+                target.dispatchEvent(new Event('input', { bubbles: true }));
                 target.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+
+            const fillTargets = (selector, value, label, attrs = {}) => {
+                const nodes = new Set(
+                    [
+                        select,
+                        ...(selector ? document.querySelectorAll(selector) : []),
+                    ].filter(Boolean),
+                );
+                nodes.forEach((target) => ensureOption(target, value, label, attrs));
             };
 
             form.dataset.submitting = '1';
@@ -2453,13 +2476,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
+                const targetSelector = form.getAttribute('data-target-select') || '';
+
                 if (type === 'category' && payload.category) {
-                    ensureOption(select, payload.category.id, payload.category.name);
+                    fillTargets(targetSelector, payload.category.id, payload.category.name);
                 }
 
                 if (type === 'unit' && payload.unit) {
-                    ensureOption(
-                        select,
+                    fillTargets(
+                        targetSelector,
                         payload.unit.id,
                         `${payload.unit.name} (${payload.unit.abbreviation})`,
                         { 'data-abbr': payload.unit.abbreviation || '' },
@@ -2467,23 +2492,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (type === 'brand' && payload.brand) {
-                    ensureOption(select, payload.brand.id, payload.brand.name);
+                    fillTargets(targetSelector, payload.brand.id, payload.brand.name);
                 }
 
                 if (type === 'location' && payload.location) {
                     const locationLabel = payload.location.code
                         ? `${payload.location.name} (${payload.location.code})`
                         : payload.location.name;
-                    const locationTargets = new Set(
-                        [
-                            select,
-                            ...document.querySelectorAll('[data-location-select], [data-user-location-select]'),
-                        ].filter(Boolean),
+                    fillTargets(
+                        targetSelector || '[data-location-select], [data-user-location-select]',
+                        payload.location.id,
+                        locationLabel,
                     );
-
-                    locationTargets.forEach((target) => {
-                        ensureOption(target, payload.location.id, locationLabel);
-                    });
 
                     document.querySelectorAll('[data-location-empty-hint]').forEach((hint) => {
                         hint.hidden = true;
