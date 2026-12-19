@@ -2,10 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\ProductUnit;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class ProductionSeeder extends Seeder
@@ -27,6 +29,24 @@ class ProductionSeeder extends Seeder
                 'is_active' => true,
             ]
         );
+
+        foreach ([
+            ['name' => 'কিলোগ্রাম', 'abbreviation' => 'kg', 'aliases' => ['kg']],
+            ['name' => 'লিটার', 'abbreviation' => 'L', 'aliases' => ['l', 'lt', 'ltr']],
+            ['name' => 'পিস', 'abbreviation' => 'pc', 'aliases' => ['pc', 'pcs', 'pis', 'piece', 'pieces']],
+        ] as $unit) {
+            $exists = ProductUnit::query()
+                ->whereIn(DB::raw('LOWER(abbreviation)'), $unit['aliases'])
+                ->exists();
+
+            if (! $exists) {
+                ProductUnit::query()->create([
+                    'name' => $unit['name'],
+                    'abbreviation' => $unit['abbreviation'],
+                    'is_active' => true,
+                ]);
+            }
+        }
 
         Setting::putMany([
             'company_name' => 'TCB Inventory',
