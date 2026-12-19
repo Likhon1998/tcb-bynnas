@@ -20,23 +20,27 @@ return new class extends Migration
         });
 
         // Allow same worker at different locations on the same day; prevent duplicates per location/shift.
+        // MySQL needs an index starting with worker_id for its foreign key, so add the new one before dropping the old.
         Schema::table('worker_attendances', function (Blueprint $table) {
-            $table->dropUnique(['worker_id', 'attendance_date']);
             $table->unique(
                 ['worker_id', 'location_id', 'attendance_date', 'shift_code'],
                 'worker_attendance_shift_unique'
             );
+        });
+
+        Schema::table('worker_attendances', function (Blueprint $table) {
+            $table->dropUnique(['worker_id', 'attendance_date']);
         });
     }
 
     public function down(): void
     {
         Schema::table('worker_attendances', function (Blueprint $table) {
-            $table->dropUnique('worker_attendance_shift_unique');
+            $table->unique(['worker_id', 'attendance_date']);
         });
 
         Schema::table('worker_attendances', function (Blueprint $table) {
-            $table->unique(['worker_id', 'attendance_date']);
+            $table->dropUnique('worker_attendance_shift_unique');
             $table->dropColumn(['work_type', 'responsibility', 'working_hours', 'shift_code']);
         });
 
