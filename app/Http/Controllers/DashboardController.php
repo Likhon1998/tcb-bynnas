@@ -14,7 +14,11 @@ class DashboardController extends Controller
 
     public function __invoke(Request $request): View
     {
-        $dashboard = $this->dashboardService->build($request->user());
+        $validated = $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+        ]);
+
+        $dashboard = $this->dashboardService->build($request->user(), $validated['date'] ?? null);
 
         return view('dashboard.index', [
             'dashboard' => $dashboard,

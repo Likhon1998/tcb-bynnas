@@ -1,4 +1,4 @@
-﻿<x-layouts.app :title="__('Sales & Distribution')" :subtitle="__('Independent location sales and product distribution')">
+<x-layouts.app :title="__('Sales & Distribution')" :subtitle="__('Independent location sales and product distribution')">
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
@@ -59,7 +59,7 @@
                 <h2 class="text-[13px] font-extrabold text-ink">{{ __('Sold amount by day') }}</h2>
                 <p class="text-[11px] font-medium text-ink-muted">{{ __('Completed sales totals for each date.') }}</p>
             </div>
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($dailySales as $day)
                     <article class="flex items-center justify-between gap-2 px-3 py-2.5">
                         <div>
@@ -72,7 +72,7 @@
                     <div class="px-4 py-6 text-center text-[13px] text-ink-muted">{{ __('No completed sales amounts for this period.') }}</div>
                 @endforelse
             </div>
-            <div class="hidden overflow-x-auto xl:block">
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>
@@ -97,7 +97,7 @@
         </x-card>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($sales as $sale)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
@@ -137,7 +137,7 @@
                 @endforelse
             </div>
 
-            <div class="hidden overflow-x-auto xl:block">
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>

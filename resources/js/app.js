@@ -580,7 +580,8 @@ document.addEventListener('DOMContentLoaded', () => {
         root.dataset.alertsMarked = '1';
         const badge = root.querySelector('[data-alerts-badge]');
         if (badge) {
-            badge.classList.add('hidden');
+            badge.hidden = true;
+            badge.classList.add('is-empty', 'hidden');
             badge.textContent = '0';
         }
 
@@ -596,6 +597,15 @@ document.addEventListener('DOMContentLoaded', () => {
             root.dataset.alertsMarked = '0';
         });
     };
+
+    document.querySelectorAll('[data-dash-date-form]').forEach((form) => {
+        const input = form.querySelector('[data-dash-date-input]');
+        input?.addEventListener('change', () => {
+            if (input.value) {
+                form.submit();
+            }
+        });
+    });
 
     document.querySelectorAll('[data-alerts-root]').forEach((root) => {
         root.querySelectorAll('[data-alerts-open]').forEach((el) => {
@@ -618,9 +628,13 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('[data-dropdown-menu]').forEach((other) => {
                 other.classList.add('hidden');
             });
+            document.querySelectorAll('[data-dropdown-toggle]').forEach((otherToggle) => {
+                otherToggle.setAttribute('aria-expanded', 'false');
+            });
 
             if (isHidden) {
                 menu.classList.remove('hidden');
+                toggle.setAttribute('aria-expanded', 'true');
             }
         });
     });
@@ -628,6 +642,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('click', () => {
         document.querySelectorAll('[data-dropdown-menu]').forEach((menu) => {
             menu.classList.add('hidden');
+        });
+        document.querySelectorAll('[data-dropdown-toggle]').forEach((toggle) => {
+            toggle.setAttribute('aria-expanded', 'false');
         });
     });
 
@@ -1887,8 +1904,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const currentPack = () => packNameInput?.value || 'Bosta';
         const currentInner = () => pieceNameInput?.value || 'Packet';
-        const currentUnit = () => unitSelect?.selectedOptions?.[0]?.getAttribute('data-abbr')
-            || fallbackUnit;
+        const selectedUnitAbbr = () => unitSelect?.value
+            ? (unitSelect.selectedOptions?.[0]?.getAttribute('data-abbr') || '')
+            : '';
+        const unitFamilyOf = (unit) => {
+            const value = String(unit || '').trim().toLowerCase();
+            if (value === '') return '';
+            if (['kg', 'g', 'kilogram', 'kilograms', 'কেজি'].includes(value)) return 'kg';
+            if (['l', 'lt', 'ltr', 'liter', 'litre', 'liters', 'litres', 'ml', 'লিটার', 'লিঃ'].includes(value)) return 'l';
+            if (isCountUnit(value)) return 'count';
+            return 'other';
+        };
+        const currentUnit = () => {
+            const abbr = selectedUnitAbbr() || fallbackUnit;
+            return unitFamilyOf(abbr) === 'l' && abbr.toLowerCase() === 'l' ? 'L' : abbr;
+        };
         const isCartonPack = () => String(currentPack()).toLowerCase() === 'carton';
         const cartonPacking = () => {
             const value = cartonPackingInput?.value || 'whole';
@@ -1928,11 +1958,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (qtyCarton && (!qtyCarton.value || qtyCarton.value === '0')) {
                     qtyCarton.value = '1';
                 }
-                if (packing === 'bottles') {
+                // Only switch the base unit when it doesn't fit the packing — never turn liter oil into kg.
+                const family = unitFamilyOf(selectedUnitAbbr());
+                if (packing === 'bottles' && family !== 'l') {
                     selectUnitByAbbr('L');
-                } else if (packing === 'packets') {
+                } else if (packing === 'packets' && (family === '' || family === 'count')) {
                     selectUnitByAbbr('kg');
-                } else if (packing === 'pieces') {
+                } else if (packing === 'pieces' && family !== 'count') {
                     selectUnitByAbbr('pc');
                 }
             } else if (piecesInput) {
@@ -2062,9 +2094,10 @@ document.addEventListener('DOMContentLoaded', () => {
             cartonFields?.classList.toggle('is-single', pieceCartonCount);
             cartonQtyWrap?.classList.toggle('hidden', pieceCartonCount);
             if (cartonQtyLabel && !pieceCartonCount) {
-                const qtyText = packing === 'bottles'
+                const unitFamily = unitFamilyOf(unit);
+                const qtyText = packing === 'bottles' && unitFamily === 'l'
                     ? labelBottlesQty
-                    : (packing === 'packets'
+                    : (packing === 'packets' && unitFamily === 'kg'
                         ? labelPacketsQty
                         : fillTemplate(labelCartonQty, { unit, inner: innerLabel }));
                 cartonQtyLabel.innerHTML = `${qtyText} <span class="text-red-500">*</span>`;
@@ -2252,18 +2285,28 @@ document.addEventListener('DOMContentLoaded', () => {
         packNameInput?.addEventListener('change', () => {
             syncPackTypeChips();
             if (isCartonPack()) {
-                // Default to rice packets; user can switch to oil/shop/whole cards.
-                applyCartonPacking(cartonPackingInput?.value && cartonPackingInput.value !== 'whole'
+                // Inside follows the base unit: liter → bottles (oil), piece → pieces (soap), else packets.
+                const family = unitFamilyOf(selectedUnitAbbr());
+                let packing = cartonPackingInput?.value && cartonPackingInput.value !== 'whole'
                     ? cartonPackingInput.value
-                    : 'packets');
+                    : 'packets';
+                if (family === 'l' && packing === 'packets') packing = 'bottles';
+                if (family === 'count' && packing === 'packets') packing = 'pieces';
+                applyCartonPacking(packing);
                 return;
             }
             if (piecesInput) {
                 piecesInput.value = '1';
             }
-            if (String(currentPack()).toLowerCase() === 'piece') {
+            const packKey = String(currentPack()).toLowerCase();
+            const family = unitFamilyOf(selectedUnitAbbr());
+            if (packKey === 'piece') {
                 if (qtySimple) qtySimple.value = '1';
                 selectUnitByAbbr('pc');
+            } else if (packKey === 'bottle' && family !== 'l') {
+                selectUnitByAbbr('L');
+            } else if ((packKey === 'bosta' || packKey === 'packet') && (family === '' || family === 'count')) {
+                selectUnitByAbbr('kg');
             }
             updatePreview();
         });
@@ -2274,7 +2317,21 @@ document.addEventListener('DOMContentLoaded', () => {
         piecesInput?.addEventListener('input', updatePreview);
         qtySimple?.addEventListener('input', updatePreview);
         qtyCarton?.addEventListener('input', updatePreview);
-        unitSelect?.addEventListener('change', updatePreview);
+        unitSelect?.addEventListener('change', () => {
+            if (isCartonPack()) {
+                const family = unitFamilyOf(selectedUnitAbbr());
+                const packing = cartonPacking();
+                if (family === 'l' && packing === 'packets') {
+                    applyCartonPacking('bottles');
+                    return;
+                }
+                if (family === 'count' && packing === 'packets') {
+                    applyCartonPacking('pieces');
+                    return;
+                }
+            }
+            updatePreview();
+        });
         section.closest('form')?.addEventListener('submit', () => {
             updatePreview();
         });

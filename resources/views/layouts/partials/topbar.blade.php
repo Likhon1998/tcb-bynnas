@@ -52,18 +52,21 @@
             <div class="relative" data-alerts-root data-alerts-read-url="{{ route('alerts.read') }}">
                 <button
                     type="button"
-                    class="relative inline-flex rounded-2xl border border-slate-200 bg-white p-2.5 text-ink-muted shadow-sm transition hover:text-ink"
+                    class="topbar-alerts-btn"
                     data-dropdown-toggle="notifications-menu"
                     data-alerts-open
                     aria-label="{{ __('Notifications') }}"
+                    aria-haspopup="true"
+                    aria-expanded="false"
                 >
-                    <x-icon name="bell" :size="16" />
+                    <x-icon name="bell" :size="17" />
                     <span
                         data-alerts-badge
                         @class([
-                            'absolute right-1.5 top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-[#e11d2e] px-1 text-[9px] font-extrabold leading-4 text-white ring-2 ring-white',
-                            'hidden' => $unreadAlertCount < 1,
+                            'topbar-alerts-badge',
+                            'is-empty' => $unreadAlertCount < 1,
                         ])
+                        @if ($unreadAlertCount < 1) hidden @endif
                     >
                         {{ $unreadAlertCount > 9 ? '9+' : $unreadAlertCount }}
                     </span>
@@ -72,30 +75,58 @@
                 <div
                     id="notifications-menu"
                     data-dropdown-menu
-                    class="absolute right-0 z-30 mt-2 hidden w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.12)]"
+                    class="topbar-alerts-menu absolute right-0 z-30 mt-2 hidden"
+                    role="menu"
+                    aria-label="{{ __('Notifications') }}"
                 >
-                    <div class="border-b border-slate-100 px-3.5 py-2.5">
-                        <p class="text-[14px] font-bold text-ink">{{ __('Notifications') }}</p>
-                        <p class="text-[12px] text-ink-muted">
-                            {{ $alertCount > 0 ? __('Items that need your attention') : __('All clear for now') }}
-                        </p>
-                    </div>
-                    @forelse ($alerts as $alert)
-                        <a href="{{ $alert['url'] }}" class="flex items-start gap-2.5 border-b border-slate-100 px-3.5 py-3 transition hover:bg-slate-50 last:border-b-0" data-alerts-open>
-                            <span class="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full {{ $alert['type'] === 'warning' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700' }}">
-                                <x-icon :name="$alert['type'] === 'warning' ? 'triangle-alert' : 'circle-alert'" :size="14" />
-                            </span>
-                            <span class="min-w-0">
-                                <span class="block text-[13px] font-extrabold text-ink">{{ $alert['title'] }} · {{ $alert['count'] }}</span>
-                                <span class="mt-0.5 block text-[12px] font-medium text-ink-muted">{{ $alert['body'] }}</span>
-                            </span>
-                        </a>
-                    @empty
-                        <div class="px-3.5 py-6 text-center">
-                            <x-icon name="inbox" :size="20" class="mx-auto text-ink-muted" />
-                            <p class="mt-2 text-[13px] text-ink-muted">{{ __('No pending approvals or low-stock alerts.') }}</p>
+                    <div class="topbar-alerts-menu-head">
+                        <div class="min-w-0">
+                            <p class="topbar-alerts-menu-title">{{ __('Notifications') }}</p>
+                            <p class="topbar-alerts-menu-sub">
+                                {{ $alertCount > 0 ? __('Items that need your attention') : __('All clear for now') }}
+                            </p>
                         </div>
-                    @endforelse
+                        @if ($alertCount > 0)
+                            <span class="topbar-alerts-menu-count">{{ $alertCount }}</span>
+                        @endif
+                    </div>
+
+                    <div class="topbar-alerts-menu-list">
+                        @forelse ($alerts as $alert)
+                            <a
+                                href="{{ $alert['url'] }}"
+                                class="topbar-alerts-item"
+                                data-alerts-open
+                                role="menuitem"
+                            >
+                                <span @class([
+                                    'topbar-alerts-item-icon',
+                                    'is-warning' => ($alert['type'] ?? '') === 'warning',
+                                    'is-danger' => ($alert['type'] ?? '') !== 'warning',
+                                ])>
+                                    <x-icon :name="($alert['type'] ?? '') === 'warning' ? 'triangle-alert' : 'circle-alert'" :size="14" />
+                                </span>
+                                <span class="topbar-alerts-item-body">
+                                    <span class="topbar-alerts-item-title">
+                                        {{ $alert['title'] }}
+                                        <span class="topbar-alerts-item-qty">{{ $alert['count'] }}</span>
+                                    </span>
+                                    <span class="topbar-alerts-item-text">{{ $alert['body'] }}</span>
+                                </span>
+                                <span class="topbar-alerts-item-go" aria-hidden="true">
+                                    <x-icon name="chevron-right" :size="14" />
+                                </span>
+                            </a>
+                        @empty
+                            <div class="topbar-alerts-empty">
+                                <span class="topbar-alerts-empty-icon">
+                                    <x-icon name="bell" :size="18" />
+                                </span>
+                                <p class="topbar-alerts-empty-title">{{ __('All clear for now') }}</p>
+                                <p class="topbar-alerts-empty-text">{{ __('No pending approvals or low-stock alerts.') }}</p>
+                            </div>
+                        @endforelse
+                    </div>
                 </div>
             </div>
 

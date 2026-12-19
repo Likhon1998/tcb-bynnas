@@ -39,7 +39,7 @@ class DemoDataSeeder extends Seeder
         $demoPassword = Hash::make('12345678');
 
         $admin = User::query()->updateOrCreate(
-            ['email' => 'admin@tcb.com'],
+            ['email' => 'admin@eyasin.com'],
             [
                 'role_id' => $adminRole->id,
                 'location_id' => null,

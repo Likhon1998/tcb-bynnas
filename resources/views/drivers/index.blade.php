@@ -1,4 +1,4 @@
-﻿<x-layouts.app :title="__('Drivers')" :subtitle="__('Transporter profiles for shipments')">
+<x-layouts.app :title="__('Drivers')" :subtitle="__('Transporter profiles for shipments')">
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
@@ -41,7 +41,7 @@
         </x-card>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($drivers as $driver)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
@@ -82,7 +82,7 @@
                 @endforelse
             </div>
 
-            <div class="hidden overflow-x-auto xl:block">
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>

@@ -33,7 +33,7 @@
         </x-card>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($expenses as $expense)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
@@ -59,7 +59,7 @@
                 @endforelse
             </div>
 
-            <div class="hidden overflow-x-auto xl:block">
+            <div class="hidden overflow-x-auto lg:block">
                 <x-table.index class="rounded-none border-0 shadow-none">
                     <x-slot:head>
                         <x-table.th>{{ __('Date') }}</x-table.th>

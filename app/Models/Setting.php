@@ -43,6 +43,6 @@ class Setting extends Model
 
     public static function salesRequireApproval(): bool
     {
-        return static::getValue('sales_require_approval', '0') === '1';
+        return static::getValue('sales_require_approval', '1') === '1';
     }
 }

@@ -55,7 +55,7 @@ Open `http://127.0.0.1:8000`.
 
 | Email | Password | Role |
 |-------|----------|------|
-| `admin@tcb.com` | `12345678` | Super Admin (all locations) |
+| `admin@eyasin.com` | `12345678` | Super Admin (all locations) |
 | `manager.loc-central@tcb.local` | `12345678` | Location Manager (Central) |
 | `dataentry.loc-central@tcb.local` | `12345678` | Data Entry Operator (Central) |
 | `sales.loc-central@tcb.local` | `12345678` | Sales Operator (Central) |

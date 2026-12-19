@@ -1,4 +1,4 @@
-﻿<x-layouts.app :title="__('User Management')" :subtitle="__('Roles, location assignment and account access')">
+<x-layouts.app :title="__('User Management')" :subtitle="__('Roles, location assignment and account access')">
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
@@ -24,7 +24,7 @@
         </x-card>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($users as $user)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">

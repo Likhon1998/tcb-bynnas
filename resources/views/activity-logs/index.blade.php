@@ -1,4 +1,4 @@
-﻿<x-layouts.app :title="__('Activity Logs')" :subtitle="__('Audit trail of operational and security events')">
+<x-layouts.app :title="__('Activity Logs')" :subtitle="__('Audit trail of operational and security events')">
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
@@ -27,7 +27,7 @@
         </x-card>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($logs as $log)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">

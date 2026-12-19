@@ -36,15 +36,19 @@
         return ! $permission || auth()->user()?->hasPermission($permission);
     })->values();
 
-    $pendingCount = (int) (collect($appAlerts ?? [])
-        ->first(fn ($alert) => str_contains((string) ($alert['url'] ?? ''), 'status=pending'))['count'] ?? 0);
+    $alertCounts = collect($appAlerts ?? [])->pluck('count', 'key');
+    $tabBadges = [
+        'shipments.index' => (int) ($alertCounts['pending_chalans'] ?? 0),
+        'sales.index' => (int) ($alertCounts['pending_sales'] ?? 0),
+    ];
 @endphp
 
 <nav class="mobile-bottom-nav" aria-label="{{ __('Main Menu') }}">
     @foreach ($visibleTabs as $tab)
         @php
             $active = collect($tab['match'])->contains(fn ($pattern) => request()->routeIs($pattern));
-            $showBadge = $tab['route'] === 'shipments.index' && $pendingCount > 0;
+            $pendingCount = $tabBadges[$tab['route']] ?? 0;
+            $showBadge = $pendingCount > 0;
         @endphp
         <a
             href="{{ route($tab['route']) }}"

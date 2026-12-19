@@ -21,16 +21,27 @@
     $pieceNameValue = old('piece_name', $product->piece_name ?: 'Packet');
     $packPiecesValue = (int) old('pieces_per_carton', $product->pieces_per_carton ?: 1);
     $packPerPieceValue = (float) old('base_qty_per_piece', $product->base_qty_per_piece ?: 1);
-    $packUnitValue = $product->unit?->abbreviation ?: 'kg';
+    $selectedUnitId = old('product_unit_id', $product->product_unit_id);
+    $selectedUnit = $selectedUnitId ? $units->firstWhere('id', (int) $selectedUnitId) : null;
+    $packUnitValue = ($selectedUnit ?? $product->unit)?->abbreviation ?: 'kg';
+    if (\App\Support\QuantityMeasure::family($packUnitValue) === 'l') {
+        $packUnitValue = 'L';
+    }
     $packTotalValue = number_format(max(1, $packPiecesValue) * max(0.001, $packPerPieceValue), 3);
     $isCartonPack = strcasecmp((string) $packNameValue, 'Carton') === 0
         || in_array(mb_strtolower((string) $packNameValue), ['কার্টন', 'ctn'], true);
     // packets = rice/dal; bottles = oil; pieces = soap/shop; whole = total only.
-    $defaultCartonPacking = 'packets';
+    $defaultCartonPacking = match (true) {
+        \App\Support\QuantityMeasure::family($packUnitValue) === 'l' => 'bottles',
+        \App\Support\QuantityMeasure::isCountUnit($packUnitValue) => 'pieces',
+        default => 'packets',
+    };
     if ($isCartonPack && $packPiecesValue > 1 && in_array($pieceNameValue, ['Bottle', __('Bottle')], true)) {
         $defaultCartonPacking = 'bottles';
     } elseif ($isCartonPack && $packPiecesValue > 1 && in_array($pieceNameValue, ['Piece', __('Piece'), 'Soap'], true)) {
         $defaultCartonPacking = 'pieces';
+    } elseif ($isCartonPack && $packPiecesValue > 1 && in_array($pieceNameValue, ['Packet', __('Packet')], true)) {
+        $defaultCartonPacking = 'packets';
     } elseif ($isCartonPack && $packPiecesValue <= 1 && blank($product->piece_name)) {
         $defaultCartonPacking = 'whole';
     }
@@ -374,7 +385,7 @@
                             @elseif ($cartonPacking === 'pieces')
                                 {{ __('1 :inner = :unit', ['inner' => __('Piece'), 'unit' => $packUnitValue]) }}
                             @else
-                                {{ __('1 packet =') }} kg
+                                {{ __('1 packet =') }} {{ $packUnitValue }}
                             @endif
                             <span class="text-red-500">*</span>
                         </label>

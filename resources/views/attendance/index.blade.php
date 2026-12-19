@@ -1,4 +1,4 @@
-﻿<x-layouts.app :title="__('Daily Attendance')" :subtitle="__('Who worked where on each day')">
+<x-layouts.app :title="__('Daily Attendance')" :subtitle="__('Who worked where on each day')">
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy">
@@ -50,7 +50,7 @@
 
         <x-card :padding="false">
             {{-- Mobile cards --}}
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($attendances as $row)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">
@@ -103,7 +103,7 @@
             </div>
 
             {{-- Desktop table --}}
-            <div class="hidden overflow-x-auto xl:block">
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>

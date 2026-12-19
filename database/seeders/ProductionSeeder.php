@@ -17,7 +17,7 @@ class ProductionSeeder extends Seeder
         $adminRole = Role::query()->where('slug', 'super-admin')->firstOrFail();
 
         User::query()->updateOrCreate(
-            ['email' => 'admin@tcb.com'],
+            ['email' => 'admin@eyasin.com'],
             [
                 'role_id' => $adminRole->id,
                 'location_id' => null,

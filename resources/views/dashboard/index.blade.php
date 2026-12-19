@@ -10,6 +10,7 @@
         'transaction_type' => 'sale',
     ]);
     $isBranchView = (bool) ($dashboard['is_branch_view'] ?? false);
+    $isToday = ($dashboard['date'] ?? null) === \Carbon\Carbon::today()->toDateString();
 
     $heroCards = [
         [

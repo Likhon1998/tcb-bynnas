@@ -13,7 +13,7 @@ class WipeKeepAdminCommand extends Command
     protected $signature = 'tcb:wipe-demo
                             {--force : Run without confirmation}
                             {--fresh : Drop all tables and re-migrate before seeding production admin}
-                            {--admin-email=admin@tcb.com : Admin email to keep / recreate}';
+                            {--admin-email=admin@eyasin.com : Admin email to keep / recreate}';
 
     protected $description = 'Remove all demo/business data and keep only roles + admin login';
 
@@ -120,13 +120,15 @@ class WipeKeepAdminCommand extends Command
 
     protected function ensureAdminEmail(string $email): void
     {
-        if ($email === 'admin@tcb.com') {
+        if ($email === 'admin@eyasin.com') {
             return;
         }
 
-        $admin = User::query()->where('email', 'admin@tcb.com')->first();
-        if ($admin) {
+        $admin = User::query()->where('email', 'admin@eyasin.com')->first();
+        if ($admin && ! User::query()->where('email', $email)->exists()) {
             $admin->update(['email' => $email]);
+        } elseif ($admin) {
+            $admin->delete();
         }
     }
 }

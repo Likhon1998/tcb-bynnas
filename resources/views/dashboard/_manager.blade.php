@@ -16,9 +16,10 @@
                     <span>{{ $branchCode }}</span>
                     <span aria-hidden="true">·</span>
                 @endif
-                <span>{{ __('Today') }} · {{ \Carbon\Carbon::parse($dashboard['date'])->translatedFormat('d M Y') }}</span>
+                <span>{{ $isToday ? __('Today') : __('Selected day') }} · {{ \Carbon\Carbon::parse($dashboard['date'])->translatedFormat('d M Y') }}</span>
             </p>
         </div>
+        @include('dashboard._date-picker')
     </header>
 
     <section class="branch-dash-money" aria-label="{{ __("Today's money") }}">
@@ -36,7 +37,7 @@
                 <span @class(['is-up' => $cards['sales_delta']['up'] ?? true, 'is-down' => ! ($cards['sales_delta']['up'] ?? true)])>
                     {{ ($cards['sales_delta']['up'] ?? true) ? '▲' : '▼' }}
                     {{ $cards['sales_delta']['label'] ?? '0' }}
-                    {{ __('vs yesterday') }}
+                    {{ $isToday ? __('vs yesterday') : __('vs previous day') }}
                 </span>
             </p>
         </div>

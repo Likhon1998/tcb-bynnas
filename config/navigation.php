@@ -53,13 +53,6 @@ return [
                 'ready' => true,
                 'permission' => 'products.manage',
             ],
-            [
-                'label' => 'Pricing',
-                'route' => 'pricing.index',
-                'icon' => 'badge-dollar-sign',
-                'ready' => true,
-                'permission' => 'products.view',
-            ],
         ],
     ],
     [

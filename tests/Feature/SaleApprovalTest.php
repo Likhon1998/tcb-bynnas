@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\PricingService;
 use App\Services\SaleService;
 use App\Services\StockAdjustmentService;
+use App\Support\AppAlerts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -51,6 +52,40 @@ class SaleApprovalTest extends TestCase
         $sale->refresh();
         $this->assertSame(SaleStatus::Completed, $sale->status);
         $this->assertSame('18.000', $this->onHand($location->id, $product->id));
+    }
+
+    public function test_approval_is_on_by_default_and_admin_is_notified(): void
+    {
+        [$admin, $manager, $location, $product] = $this->seedActors(stock: 10, price: 40);
+
+        $this->assertTrue(Setting::salesRequireApproval());
+
+        $sale = app(SaleService::class)->create(
+            [
+                'location_id' => $location->id,
+                'sale_date' => now()->toDateString(),
+                'transaction_type' => SaleTransactionType::Sale->value,
+            ],
+            [['product_id' => $product->id, 'quantity' => 4, 'unit_price' => 40]],
+            $manager,
+            confirm: true,
+        );
+
+        $this->assertSame(SaleStatus::Pending, $sale->status);
+        $this->assertSame('10.000', $this->onHand($location->id, $product->id));
+
+        $adminAlert = collect(AppAlerts::for($admin))->firstWhere('key', 'pending_sales');
+        $this->assertNotNull($adminAlert);
+        $this->assertSame(1, $adminAlert['count']);
+        $this->assertSame(1, AppAlerts::unreadCount([$adminAlert]));
+
+        $this->actingAs($admin)
+            ->post(route('sales.confirm', $sale))
+            ->assertRedirect(route('sales.show', $sale));
+
+        $this->assertSame(SaleStatus::Completed, $sale->fresh()->status);
+        $this->assertSame('6.000', $this->onHand($location->id, $product->id));
+        $this->assertNull(collect(AppAlerts::for($admin))->firstWhere('key', 'pending_sales'));
     }
 
     public function test_admin_can_reject_pending_sale_and_manager_can_resubmit(): void

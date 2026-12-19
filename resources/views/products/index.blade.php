@@ -69,7 +69,7 @@
 
         <x-card :padding="false">
             {{-- Mobile product cards --}}
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($products as $product)
                     <article class="space-y-2.5 px-3 py-3">
                         <div class="flex items-start gap-2.5">
@@ -168,7 +168,7 @@
             </div>
 
             {{-- Desktop table --}}
-            <div class="hidden overflow-x-auto xl:block">
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>

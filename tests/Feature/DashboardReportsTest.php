@@ -48,6 +48,24 @@ class DashboardReportsTest extends TestCase
             ->assertSee(__('Locations'));
     }
 
+    public function test_dashboard_can_switch_to_a_past_date(): void
+    {
+        [$user] = $this->seedOps(stock: 40, price: 20, saleQty: 5);
+        $yesterday = now()->subDay()->toDateString();
+
+        $this->actingAs($user)
+            ->get(route('dashboard', ['date' => $yesterday]))
+            ->assertOk()
+            ->assertSee('value="'.$yesterday.'"', false)
+            ->assertSee(__('Selected day'));
+
+        $this->assertSame('0.00', (string) app(DashboardService::class)->build($user, $yesterday)['cards']['todays_sales']);
+
+        $this->actingAs($user)
+            ->get(route('dashboard', ['date' => now()->addDay()->toDateString()]))
+            ->assertSessionHasErrors('date');
+    }
+
     public function test_daily_summary_aggregates_all_locations_for_selected_date(): void
     {
         [$user, $locations, $product] = $this->seedOps(stock: 30, price: 10, saleQty: 2);

@@ -28,7 +28,7 @@
         </x-card>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($history as $row)
                     <article class="space-y-2 px-3 py-3">
                         <div class="min-w-0">
@@ -61,7 +61,7 @@
                 @endforelse
             </div>
 
-            <div class="hidden overflow-x-auto xl:block">
+            <div class="hidden overflow-x-auto lg:block">
                 <table class="ui-table">
                     <thead>
                         <tr>

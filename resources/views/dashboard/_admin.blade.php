@@ -1,17 +1,11 @@
 <div class="space-y-2.5">
-        <div class="leading-tight">
-            <p class="brand-wordmark text-[10px] font-bold uppercase tracking-[0.08em]">
-                <span class="brand-wordmark-green">BYNNAS</span>
-                <span class="brand-wordmark-red"> TCB</span>
-                <span class="brand-wordmark-steel"> {{ __('Business Manager') }}</span>
-            </p>
-            <h1 class="text-[16px] font-bold tracking-tight text-ink">{{ __('Dashboard') }}</h1>
-            <p class="text-[11px] font-medium text-ink-muted">{{ __('Live operations across all locations') }}</p>
+        <div class="flex justify-end">
+            @include('dashboard._date-picker')
         </div>
 
         <section class="dash-sales-today" aria-label="{{ __("Today's net after expenses") }}">
             <div class="dash-sales-today-main">
-                <p class="dash-sales-today-kicker">{{ __('Today') }} · {{ \Carbon\Carbon::parse($dashboard['date'])->translatedFormat('d M Y') }}</p>
+                <p class="dash-sales-today-kicker">{{ $isToday ? __('Today') : __('Selected day') }} · {{ \Carbon\Carbon::parse($dashboard['date'])->translatedFormat('d M Y') }}</p>
                 <p class="dash-sales-today-label">{{ __("Today's net after expenses") }}</p>
                 <p class="dash-sales-today-value">৳ {{ number_format($todaysSalesNet, 2) }}</p>
                 <div class="dash-sales-today-breakdown" aria-label="{{ __('Sales and expenses') }}">
@@ -41,7 +35,7 @@
                     ])>
                         <span aria-hidden="true">{{ ($cards['sales_delta']['up'] ?? true) ? '▲' : '▼' }}</span>
                         {{ $cards['sales_delta']['label'] ?? '0' }}
-                        <span>{{ __('vs yesterday') }}</span>
+                        <span>{{ $isToday ? __('vs yesterday') : __('vs previous day') }}</span>
                     </span>
                 </div>
             </div>
@@ -188,7 +182,7 @@
                     </div>
                 </x-slot:header>
 
-                <div class="dash-recent-list xl:hidden">
+                <div class="dash-recent-list lg:hidden">
                     @forelse ($recentShipments as $shipment)
                         <a href="{{ route('shipments.show', $shipment) }}" class="dash-recent-row">
                             <div>
@@ -216,7 +210,7 @@
                     @endforelse
                 </div>
 
-                <div class="hidden overflow-x-auto xl:block">
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -270,7 +264,7 @@
                     </div>
                 </x-slot:header>
 
-                <div class="dash-recent-list xl:hidden">
+                <div class="dash-recent-list lg:hidden">
                     @forelse ($recentSales as $sale)
                         <a href="{{ route('sales.show', $sale) }}" class="dash-recent-row">
                             <div>
@@ -298,7 +292,7 @@
                     @endforelse
                 </div>
 
-                <div class="hidden overflow-x-auto xl:block">
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>

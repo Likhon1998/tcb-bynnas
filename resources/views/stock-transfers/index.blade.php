@@ -1,4 +1,4 @@
-﻿<x-layouts.app :title="__('Stock Transfers')" :subtitle="__('Move stock between locations with audit trail')">
+<x-layouts.app :title="__('Stock Transfers')" :subtitle="__('Move stock between locations with audit trail')">
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
@@ -14,7 +14,7 @@
         </div>
 
         <x-card :padding="false">
-            <div class="divide-y divide-[#e4ebe6] xl:hidden">
+            <div class="divide-y divide-[#e4ebe6] lg:hidden">
                 @forelse ($transfers as $transfer)
                     <article class="space-y-2 px-3 py-3">
                         <div class="flex items-start justify-between gap-2">

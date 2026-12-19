@@ -1,4 +1,4 @@
-﻿<x-layouts.app :title="__('Inventory')" :subtitle="__('Location-wise stock across independent business sites')">
+<x-layouts.app :title="__('Inventory')" :subtitle="__('Location-wise stock across independent business sites')">
     <div class="page-stack">
         <div class="page-toolbar">
             <div class="page-toolbar-copy min-w-0">
@@ -96,7 +96,7 @@
         @if ($viewMode === 'combined' && $matrix)
             <x-card :padding="false" class="inventory-matrix-card">
                 {{-- Mobile: product cards with per-location stock --}}
-                <div class="divide-y divide-[#e4ebe6] xl:hidden">
+                <div class="divide-y divide-[#e4ebe6] lg:hidden">
                     @forelse ($matrix['rows'] as $row)
                         <article class="space-y-2.5 px-3 py-3">
                             <div class="flex items-start justify-between gap-2">
@@ -143,7 +143,7 @@
                 </div>
 
                 {{-- Desktop matrix --}}
-                <div class="hidden overflow-x-auto xl:block">
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table inventory-matrix-table">
                         <thead>
                             <tr>
@@ -216,7 +216,7 @@
                     </div>
                 </x-slot:header>
 
-                <div class="divide-y divide-[#e4ebe6] xl:hidden">
+                <div class="divide-y divide-[#e4ebe6] lg:hidden">
                     @forelse ($rows as $row)
                         <article class="space-y-2 px-3 py-3">
                             <div class="flex items-start justify-between gap-2">
@@ -258,7 +258,7 @@
                     @endforelse
                 </div>
 
-                <div class="hidden overflow-x-auto xl:block">
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
@@ -324,7 +324,7 @@
                     </div>
                 </x-slot:header>
 
-                <div class="divide-y divide-[#e4ebe6] xl:hidden">
+                <div class="divide-y divide-[#e4ebe6] lg:hidden">
                     @foreach ($rows as $row)
                         <article class="space-y-2 px-3 py-3">
                             <div class="flex items-start justify-between gap-2">
@@ -360,7 +360,7 @@
                     @endforeach
                 </div>
 
-                <div class="hidden overflow-x-auto xl:block">
+                <div class="hidden overflow-x-auto lg:block">
                     <table class="ui-table">
                         <thead>
                             <tr>
