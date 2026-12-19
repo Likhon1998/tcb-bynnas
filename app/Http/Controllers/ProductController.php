@@ -57,6 +57,8 @@ class ProductController extends Controller
 
     public function create(): View
     {
+        ProductUnit::ensureBaseUnits();
+
         return view('products.create', [
             'categories' => ProductCategory::query()->where('is_active', true)->orderBy('name')->get(),
             'units' => ProductUnit::query()->where('is_active', true)->orderBy('name')->get(),
@@ -142,6 +144,8 @@ class ProductController extends Controller
         if ($product->category && $categories->where('id', $product->product_category_id)->isEmpty()) {
             $categories->prepend($product->category);
         }
+
+        ProductUnit::ensureBaseUnits();
 
         $units = ProductUnit::query()->where('is_active', true)->orderBy('name')->get();
         if ($product->unit && $units->where('id', $product->product_unit_id)->isEmpty()) {
